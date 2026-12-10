@@ -1,0 +1,47 @@
+name: make-release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SENTINEL-F-windows
+          path: dist
+          run-id: 48515818990
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish release v1.1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          ls -l dist
+          cat > notes.md <<'NOTES'
+          ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
+
+          | Download | For |
+          |---|---|
+          | **SENTINEL-F-…-Setup-win64.exe** | Normal install: Start menu, optional desktop icon, right-click *Analyze with SENTINEL-F*, uninstaller. No admin rights needed. |
+          | **SENTINEL-F-…-Portable-win64.zip** | Unzip and run `DGKN-FileForensic.exe`. All data stays in `UserData\` next to the EXE (USB stick). |
+
+          Windows 10/11, 64-bit. No Python needed. Check your download against `SHA256SUMS.txt`.
+          The builds are not code-signed yet, so SmartScreen may warn on first start: *More info → Run anyway*.
+
+          Built and tested by GitHub Actions on Windows: full test suite including the sandbox probes (AppContainer without network, Job Object limits).
+
+          GPL-3.0-or-later with attribution (see `NOTICE`) · Developed by DGKN@Labs with AI assistance.
+          NOTES
+          gh release create v1.1.0 dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SENTINEL-F v1.1.0" \
+            --verify-tag \
+            --notes-file notes.md
