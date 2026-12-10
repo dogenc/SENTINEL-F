@@ -11,7 +11,7 @@ import os
 
 from PyQt6.QtCore import Qt, QTimer, QRectF, QPointF, pyqtSignal, QSize
 from PyQt6.QtGui import (
-    QPainter, QColor, QPen, QFont, QRadialGradient, QBrush
+    QPainter, QColor, QPen, QFont, QRadialGradient, QLinearGradient, QBrush
 )
 from PyQt6.QtWidgets import (
     QWidget, QLabel, QVBoxLayout, QHBoxLayout, QFrame, QSizePolicy
@@ -633,8 +633,12 @@ class DropZone(QFrame):
         rect = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
         base = tint(T['accent'], int(70 + 140 * self._glow))
         p.setPen(QPen(base, 1.4, Qt.PenStyle.DashLine))
-        p.setBrush(QBrush(tint(T['card'] if not self._hover else T['card_hover'], 235)))
-        p.drawRoundedRect(rect, 6, 6)
+        # Glas-Fläche wie die Panels: oben heller, unten dunkler
+        glass = QLinearGradient(0, rect.top(), 0, rect.bottom())
+        glass.setColorAt(0.0, tint(T['card_hover'], 240))
+        glass.setColorAt(1.0, tint(T['card'], 232))
+        p.setBrush(QBrush(glass))
+        p.drawRoundedRect(rect, 10, 10)
         p.end()
 
     def dragEnterEvent(self, e):

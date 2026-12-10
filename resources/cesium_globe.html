@@ -305,10 +305,12 @@
       creditContainer: document.createElement("div"),
       baseLayer: false,                       // Cesium ≥1.104: disable default
       imageryProvider: false,                 // Cesium <1.104: disable default
-      skyBox: false,                          // we tint our own atmosphere
+      skyBox: false,                          // deep space; the CSS halo adds the glow
     });
 
     // ── Attach our own imagery layers ────────────────────────────────────────
+    // Night view: a dark basemap keeps coastlines, borders and city labels
+    // readable, then OSM is only the fallback when the dark tiles fail.
     const maptilerKey = "__MAPTILER_KEY__";
     const layers = viewer.imageryLayers;
 
@@ -319,8 +321,24 @@
         maximumLevel: 19,
         credit: ""
       });
-      layers.addImageryProvider(osm);
-      return osm;
+      const layer = layers.addImageryProvider(osm);
+      layer.brightness = 0.45;         // bright OSM palette, dimmed to night
+      layer.contrast = 1.35;
+      layer.saturation = 0.45;
+      layer.hue = 0.12;
+      return layer;
+    }
+
+    // Night styling on the OSM layer: some dark-tile services watermark or
+    // need a key, and NASA GIBS leaves the polar rows empty, so the reliable
+    // base stays OSM – dim, cold and with crisp coastlines.
+    function addNightEarth() {
+      const layer = addOSM();
+      layer.brightness = 0.40;         // dark, but the coastlines stay clear
+      layer.contrast = 1.40;
+      layer.saturation = 0.65;         // teal sea against grey land
+      layer.hue = 0.04;
+      layer.gamma = 1.02;
     }
 
     let primary = null;
@@ -331,7 +349,9 @@
         maximumLevel: 18,
         credit: ""
       });
-      layers.addImageryProvider(primary);
+      const layer = layers.addImageryProvider(primary);
+      layer.brightness = 0.62;         // satellite picture, toned down for night
+      layer.saturation = 0.75;
 
       // If MapTiler fails on the first tiles, drop it and add OSM as base.
       let mapTilerFailed = false;
@@ -344,26 +364,31 @@
         } catch (e) {}
       });
     } else {
-      addOSM();
+      addNightEarth();
     }
 
     const scene = viewer.scene;
-    scene.globe.enableLighting = true;
-    scene.globe.showGroundAtmosphere = true;
+    // No sun shading: the whole world stays legible in the night view.
+    scene.globe.enableLighting = false;
+    scene.globe.dynamicAtmosphereLighting = false;
+    // No ground haze: it greys the whole globe at this altitude and hides
+    // the continents. The sky atmosphere alone gives the thin limb glow.
+    scene.globe.showGroundAtmosphere = false;
     scene.skyAtmosphere.show = true;
-    scene.fog.enabled = true;
-    scene.fog.density = 0.0002;
-    scene.globe.baseColor = Cesium.Color.fromCssColorString("#05070a");
+    scene.fog.enabled = false;           // fog would grey out the continents
+    scene.globe.baseColor = Cesium.Color.fromCssColorString("#070d18");
 
-    // subtle green tint through atmosphere
-    scene.skyAtmosphere.hueShift = 0.35;
-    scene.skyAtmosphere.saturationShift = -0.3;
-    scene.skyAtmosphere.brightnessShift = -0.1;
+    scene.skyAtmosphere.hueShift = 0.20;
+    scene.skyAtmosphere.saturationShift = -0.20;
+    scene.skyAtmosphere.brightnessShift = -0.25;
 
     // Start camera high above
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(10.0, 15.0, 22000000.0),
     });
+
+    // Handle for host-side scripting and screenshot capture
+    window.__sentinelGlobe = { viewer: viewer, scene: scene };
 
     // ── Auto-rotation ────────────────────────────────────────────────────────
     let rotating = true;
@@ -399,20 +424,23 @@
       viewer.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
         point: {
-          pixelSize: 10,
+          pixelSize: 11,
           color: Cesium.Color.fromCssColorString("#35ff8a"),
-          outlineColor: Cesium.Color.fromCssColorString("#4de6ff"),
+          outlineColor: Cesium.Color.fromCssColorString("#05070a"),
           outlineWidth: 2,
         },
         label: {
           text: label || "TARGET",
-          font: "10px JetBrains Mono",
-          fillColor: Cesium.Color.fromCssColorString("#4de6ff"),
+          font: "11px JetBrains Mono",
+          fillColor: Cesium.Color.fromCssColorString("#c8ffe2"),
           outlineColor: Cesium.Color.BLACK,
           outlineWidth: 2,
           style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          showBackground: true,
+          backgroundColor: new Cesium.Color(0.02, 0.04, 0.07, 0.82),
+          backgroundPadding: new Cesium.Cartesian2(7, 4),
           verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-          pixelOffset: new Cesium.Cartesian2(0, -14),
+          pixelOffset: new Cesium.Cartesian2(0, -16),
         },
       });
     };

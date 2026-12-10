@@ -1,11 +1,23 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
-║        SHARED QT STYLESHEETS — CIA / PALANTIR AESTHETIC      ║
-║  One design system for every view: radius 6 · 1 px borders   ║
-║  · accent rails · phosphor glow · dense mono typography      ║
+║     SHARED QT STYLESHEETS — APPLE-GLOSSY DARK GLASS          ║
+║  Glas-Panels (Radius 12) · Lichtkante oben · Hairline-Rahmen ║
+║  · Accent-Ring bei Hover/Fokus · Mono-Typografie             ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from config.settings import T, FONT_MONO, FONT_MONO_ALT
+
+# Glanz-Bausteine. Qt liest #AARRGGBB, also Alpha zuerst – so bleibt der
+# Glas-Effekt auch ohne box-shadow (den Qt-Stylesheets nicht kennen).
+GLASS_TOP  = "#1affffff"   # weißer Glanz oben (≈10 %)
+GLASS_MID  = "#0affffff"   # halber Glanz (≈4 %)
+HAIRLINE   = "#1fffffff"   # Lichtkante (≈12 %)
+HAIRLINE_2 = "#0dffffff"   # ruhige Kante (≈5 %)
+RING       = "#3335ff8a"   # Accent-Ring, transparentes Phosphor-Grün
+WASH       = "#1f35ff8a"   # Auswahl-Wäsche in Listen
+GLOSS_BTN_TOP = "#1f2b3a"  # hellster Button-Stop
+GLOSS_BTN_MID = "#161e28"
+GLOSS_BTN_LOW = "#0f151d"
 
 
 def qss_main():
@@ -22,22 +34,25 @@ def qss_main():
     }}
 
     QToolTip {{
-        background: {T['card']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #161e28, stop:1 {T['card']});
         color: {T['text_hot']};
-        border: 1px solid {T['accent_dim']};
-        border-radius: 4px;
-        padding: 5px 8px;
+        border: 1px solid {T['border_hot']};
+        border-top: 1px solid {HAIRLINE};
+        border-radius: 8px;
+        padding: 6px 9px;
         font-size: 8pt;
     }}
 
     QDialog, QMessageBox {{
-        background: {T['bg_alt']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['bg_alt']}, stop:1 {T['bg']});
     }}
 
     /* ── Custom title bar ──────────────────────────────────────────── */
     QWidget#TitleBar {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {T['bg_alt']}, stop:1 {T['bg']});
+                    stop:0 #18212c, stop:0.55 {T['bg_alt']}, stop:1 {T['bg']});
         border-bottom: 1px solid {T['border']};
     }}
     QLabel#TitleText {{
@@ -52,40 +67,60 @@ def qss_main():
         padding-left: 10px;
     }}
     QPushButton#WinBtn {{
-        background: transparent;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {GLASS_MID}, stop:1 transparent);
         color: {T['text_dim']};
-        border: none;
-        border-radius: 4px;
+        border: 1px solid transparent;
+        border-radius: 7px;
         min-width: 38px;
         min-height: 26px;
         font-size: 13pt;
     }}
-    QPushButton#WinBtn:hover {{ background: {T['card_hover']}; color: {T['text_hot']}; }}
-    QPushButton#WinBtnClose:hover {{ background: {T['err']}; color: #ffffff; }}
+    QPushButton#WinBtn:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #26333f, stop:1 {T['card_hover']});
+        border: 1px solid {HAIRLINE};
+        color: {T['text_hot']};
+    }}
+    QPushButton#WinBtn:pressed {{ background: {T['bg']}; border-color: {T['border_hot']}; }}
+    QPushButton#WinBtnClose:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #ff6a80, stop:1 {T['err']});
+        border: 1px solid #ff8b9c;
+        color: #ffffff;
+    }}
 
-    /* ── Panels & Cards ────────────────────────────────────────────── */
+    /* ── Panels & Cards (Glas) ─────────────────────────────────────── */
     QFrame#Panel {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {T['panel']}, stop:1 {T['bg_alt']});
+                    stop:0 #1b2531, stop:0.45 {T['panel']}, stop:1 {T['bg_alt']});
         border: 1px solid {T['border']};
-        border-radius: 6px;
+        border-top: 1px solid #2affffff;
+        border-radius: 12px;
     }}
     QFrame#Card {{
-        background: {T['card']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1e2a36, stop:1 {T['card']});
         border: 1px solid {T['border']};
-        border-radius: 6px;
+        border-top: 1px solid {HAIRLINE_2};
+        border-radius: 10px;
     }}
     QFrame#Card:hover {{
-        background: {T['card_hover']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1d2833, stop:1 {T['card_hover']});
         border: 1px solid {T['border_hot']};
+        border-top: 1px solid {HAIRLINE};
     }}
     QFrame#CardHot {{
-        background: {T['card']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #17232a, stop:1 {T['card']});
         border: 1px solid {T['accent_dim']};
-        border-radius: 6px;
+        border-top: 1px solid {HAIRLINE};
+        border-radius: 10px;
     }}
     QFrame#Divider {{
-        background: {T['border']};
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                    stop:0 transparent, stop:0.5 {T['border_hot']}, stop:1 transparent);
         border: none;
         max-height: 1px;
     }}
@@ -108,8 +143,8 @@ def qss_main():
 
     /* ── Sidebar ───────────────────────────────────────────────────── */
     QWidget#Sidebar {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 {T['bg_alt']}, stop:1 {T['bg']});
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #101821, stop:0.45 {T['bg_alt']}, stop:1 {T['bg']});
         border-right: 1px solid {T['border']};
     }}
     QPushButton#NavBtn {{
@@ -117,20 +152,22 @@ def qss_main():
         color: {T['text_dim']};
         border: none;
         border-left: 3px solid transparent;
-        border-radius: 0px;
+        border-radius: 8px;
         padding: 8px 16px;
+        margin: 1px 6px;
         text-align: left;
         font-size: 9pt;
         letter-spacing: 1.6px;
         font-weight: bold;
     }}
     QPushButton#NavBtn:hover {{
-        background: {T['card']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['card_hover']}, stop:1 {T['card']});
         color: {T['text_hot']};
     }}
     QPushButton#NavBtn:checked {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 {T['card_hover']}, stop:1 {T['bg_alt']});
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1b2a2c, stop:1 #0f1a19);
         color: {T['accent']};
         border-left: 3px solid {T['accent']};
     }}
@@ -141,85 +178,140 @@ def qss_main():
         padding: 14px 16px 4px 16px;
     }}
 
-    /* ── Buttons ───────────────────────────────────────────────────── */
+    /* ── Buttons (Glas-Pillen) ─────────────────────────────────────── */
     QPushButton {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {T['card']}, stop:1 {T['bg_alt']});
+                    stop:0 {GLOSS_BTN_TOP}, stop:0.5 {GLOSS_BTN_MID}, stop:1 {GLOSS_BTN_LOW});
         color: {T['text']};
         border: 1px solid {T['border']};
-        border-radius: 4px;
+        border-top: 1px solid {HAIRLINE_2};
+        border-radius: 8px;
         padding: 6px 13px;
         font-size: 9pt;
         letter-spacing: 1px;
     }}
     QPushButton:hover {{
-        background: {T['card_hover']};
-        border-color: {T['accent_dim']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #24313f, stop:1 #131b24);
+        border: 1px solid {T['accent_dim']};
+        border-top: 1px solid {HAIRLINE};
         color: {T['accent']};
     }}
-    QPushButton:pressed {{ background: {T['bg']}; border-color: {T['accent']}; }}
-    QPushButton:checked {{ color: {T['accent']}; border-color: {T['accent_dim']}; }}
-    QPushButton:disabled {{ color: {T['text_mute']}; border-color: {T['border']}; background: {T['bg_alt']}; }}
+    QPushButton:pressed {{
+        background: {T['bg']};
+        border-color: {T['accent']};
+    }}
+    QPushButton:focus {{ border: 1px solid {T['accent_dim']}; }}
+    QPushButton:checked {{
+        color: {T['accent']};
+        border: 1px solid {T['accent_dim']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1a2a25, stop:1 #0e1714);
+    }}
+    QPushButton:disabled {{
+        color: {T['text_mute']};
+        border-color: {T['border']};
+        background: {T['bg_alt']};
+    }}
     QPushButton#PrimaryBtn {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {T['accent']}, stop:1 {T['accent_dim']});
+                    stop:0 #8affc0, stop:0.35 {T['accent']}, stop:1 {T['accent_dim']});
         color: #04140a;
-        border: 1px solid {T['accent']};
+        border: 1px solid #9dffcd;
+        border-top: 1px solid #e8fff4;
+        border-radius: 8px;
         font-weight: bold;
     }}
     QPushButton#PrimaryBtn:hover {{
-        background: {T['accent']};
-        color: #04140a;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #b5ffd6, stop:1 #46ffa0);
+        border: 1px solid #d6ffee;
+        color: #02120a;
+    }}
+    QPushButton#PrimaryBtn:pressed {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['accent_dim']}, stop:1 #0f5c32);
+        color: #eafff3;
     }}
     QPushButton#PrimaryBtn:disabled {{
         background: {T['card']}; color: {T['text_mute']}; border-color: {T['border']};
     }}
     QPushButton#DangerBtn {{
-        background: transparent;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #2a1620, stop:1 #140b10);
         color: {T['err']};
-        border: 1px solid {T['err']};
+        border: 1px solid #6a2634;
+        border-top: 1px solid #8a3546;
+        border-radius: 8px;
     }}
-    QPushButton#DangerBtn:hover {{ background: {T['err']}; color: #ffffff; }}
+    QPushButton#DangerBtn:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #ff5c78, stop:1 {T['err']});
+        color: #ffffff;
+        border: 1px solid #ff8fa2;
+    }}
     QPushButton#GhostBtn {{
-        background: transparent;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {HAIRLINE_2}, stop:1 transparent);
         border: 1px solid {T['border']};
+        border-radius: 8px;
+    }}
+    QPushButton#GhostBtn:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1e2935, stop:1 {T['card']});
+        border: 1px solid {T['accent_dim']};
     }}
 
     /* ── Text inputs ───────────────────────────────────────────────── */
     QLineEdit, QPlainTextEdit, QTextEdit {{
-        background: {T['bg']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #06090d, stop:1 #0c1118);
         color: {T['text']};
         border: 1px solid {T['border']};
-        border-radius: 5px;
+        border-top: 1px solid {T['bg']};
+        border-radius: 7px;
         selection-background-color: {T['accent_dim']};
         selection-color: #04140a;
         padding: 5px 8px;
     }}
+    QLineEdit:hover, QPlainTextEdit:hover, QTextEdit:hover {{
+        border-color: {T['border_hot']};
+    }}
     QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus {{
-        border-color: {T['accent_dim']};
+        border: 1px solid {T['accent_dim']};
         background: {T['bg_alt']};
     }}
     QLineEdit:disabled {{ color: {T['text_mute']}; }}
 
     /* ── Lists & trees ─────────────────────────────────────────────── */
     QListWidget, QTreeWidget, QTableWidget {{
-        background: {T['bg']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #06090d, stop:1 {T['bg_alt']});
         color: {T['text']};
         border: 1px solid {T['border']};
-        border-radius: 5px;
+        border-radius: 9px;
         alternate-background-color: {T['bg_alt']};
         gridline-color: {T['border']};
     }}
-    QListWidget::item, QTreeWidget::item {{ padding: 4px; border-radius: 3px; }}
+    QListWidget::item, QTreeWidget::item {{
+        padding: 4px;
+        border-radius: 6px;
+    }}
     QListWidget::item:hover, QTreeWidget::item:hover {{ background: {T['card']}; }}
     QListWidget::item:selected, QTreeWidget::item:selected {{
-        background: {T['card_hover']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {WASH}, stop:1 {HAIRLINE_2});
         color: {T['accent']};
     }}
     QTableWidget::item {{ padding: 3px 4px; }}
-    QTableWidget::item:selected {{ background: {T['card_hover']}; color: {T['accent']}; }}
+    QTableWidget::item:selected {{
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {WASH}, stop:1 {HAIRLINE_2});
+        color: {T['accent']};
+    }}
     QHeaderView::section {{
-        background: {T['bg_alt']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #131c26, stop:1 {T['bg_alt']});
         color: {T['cyan']};
         border: 0;
         border-right: 1px solid {T['border']};
@@ -230,59 +322,75 @@ def qss_main():
     }}
     QTableCornerButton::section {{ background: {T['bg_alt']}; border: 0; }}
 
-    /* ── Tabs ──────────────────────────────────────────────────────── */
+    /* ── Tabs (glossy pills) ───────────────────────────────────────── */
     QTabWidget::pane {{
         border: 1px solid {T['border']};
-        border-radius: 6px;
-        background: {T['panel']};
+        border-top: 1px solid {HAIRLINE_2};
+        border-radius: 12px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['panel']}, stop:1 {T['bg_alt']});
         top: -1px;
     }}
     QTabBar {{ qproperty-drawBase: 0; }}
     QTabBar::tab {{
-        background: {T['bg_alt']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {GLASS_MID}, stop:1 {T['bg_alt']});
         color: {T['text_dim']};
         padding: 7px 15px;
-        margin-right: 2px;
+        margin-right: 3px;
         border: 1px solid {T['border']};
+        border-top: 1px solid {HAIRLINE_2};
         border-bottom: none;
-        border-top-left-radius: 5px;
-        border-top-right-radius: 5px;
+        border-top-left-radius: 9px;
+        border-top-right-radius: 9px;
         font-size: 9pt;
         letter-spacing: 1.2px;
     }}
+    QTabBar::tab:hover:!selected {{
+        color: {T['text_hot']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1d2733, stop:1 {T['card']});
+    }}
     QTabBar::tab:selected {{
-        background: {T['panel']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #1c2b2b, stop:0.6 {T['panel']}, stop:1 {T['bg_alt']});
         color: {T['accent']};
         border-color: {T['border_hot']};
+        border-top: 1px solid {T['accent_dim']};
         border-bottom: 2px solid {T['accent']};
     }}
-    QTabBar::tab:hover:!selected {{ color: {T['text_hot']}; background: {T['card']}; }}
     QTabWidget#AnalysisTabs QTabBar::tab {{ padding: 6px 9px; letter-spacing: 0.4px; }}
 
     /* ── Progress ──────────────────────────────────────────────────── */
     QProgressBar {{
-        background: {T['bg']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #06090d, stop:1 {T['bg_alt']});
         border: 1px solid {T['border']};
-        border-radius: 4px;
+        border-radius: 6px;
         text-align: center;
         color: {T['text']};
         height: 12px;
         font-size: 8pt;
     }}
     QProgressBar::chunk {{
-        border-radius: 3px;
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 {T['accent_dim']}, stop:1 {T['accent']});
+        border-radius: 5px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #8affc0, stop:0.4 {T['accent']}, stop:1 {T['accent_dim']});
     }}
 
     /* ── Scrollbars ────────────────────────────────────────────────── */
     QScrollBar:vertical, QScrollBar:horizontal {{
-        background: transparent; border: none; width: 9px; height: 9px; margin: 0;
+        background: transparent; border: none; width: 10px; height: 10px; margin: 0;
     }}
     QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{
-        background: {T['border_hot']}; border-radius: 4px; min-height: 24px; min-width: 24px;
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                    stop:0 #2a3b4f, stop:1 #1c2a38);
+        border-radius: 5px; min-height: 24px; min-width: 24px;
     }}
-    QScrollBar::handle:hover {{ background: {T['accent_dim']}; }}
+    QScrollBar::handle:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                    stop:0 {T['accent_dim']}, stop:1 #2a8fa8);
+    }}
     QScrollBar::add-line, QScrollBar::sub-line {{ background: none; border: none; height: 0; width: 0; }}
     QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 
@@ -302,30 +410,43 @@ def qss_main():
 
     /* ── Combo / spin ──────────────────────────────────────────────── */
     QComboBox {{
-        background: {T['card']}; color: {T['text']};
-        border: 1px solid {T['border']}; border-radius: 4px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {GLOSS_BTN_TOP}, stop:1 {GLOSS_BTN_LOW});
+        color: {T['text']};
+        border: 1px solid {T['border']};
+        border-top: 1px solid {HAIRLINE_2};
+        border-radius: 7px;
         padding: 4px 8px;
     }}
     QComboBox:hover {{ border-color: {T['accent_dim']}; }}
     QComboBox::drop-down {{ border: none; width: 18px; }}
     QComboBox QAbstractItemView {{
-        background: {T['panel']}; color: {T['text']};
-        border: 1px solid {T['accent_dim']}; border-radius: 4px;
-        selection-background-color: {T['card_hover']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['panel']}, stop:1 {T['bg_alt']});
+        color: {T['text']};
+        border: 1px solid {T['accent_dim']};
+        border-radius: 8px;
+        selection-background-color: {WASH};
         selection-color: {T['accent']};
         padding: 2px;
     }}
     QSpinBox {{
-        background: {T['card']}; border: 1px solid {T['border']};
-        border-radius: 4px; padding: 3px 6px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {GLOSS_BTN_TOP}, stop:1 {GLOSS_BTN_LOW});
+        border: 1px solid {T['border']};
+        border-radius: 7px; padding: 3px 6px;
     }}
     QSpinBox:focus {{ border-color: {T['accent_dim']}; }}
     QSpinBox::up-button, QSpinBox::down-button {{
-        background: {T['bg_alt']}; border: 1px solid {T['border']};
-        border-radius: 2px; width: 14px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['card_hover']}, stop:1 {T['bg_alt']});
+        border: 1px solid {T['border']};
+        border-radius: 3px; width: 14px;
     }}
     QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
-        background: {T['card_hover']}; border-color: {T['accent_dim']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #26333f, stop:1 {T['card_hover']});
+        border-color: {T['accent_dim']};
     }}
 
     /* ── Checkbox / radio ──────────────────────────────────────────── */
@@ -334,25 +455,33 @@ def qss_main():
     QCheckBox::indicator, QRadioButton::indicator {{
         width: 13px; height: 13px;
         border: 1px solid {T['border_hot']};
-        background: {T['bg']};
-        border-radius: 3px;
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #06090d, stop:1 {T['bg_alt']});
+        border-radius: 4px;
     }}
     QRadioButton::indicator {{ border-radius: 7px; }}
     QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
-        background: {T['accent']};
-        border: 1px solid {T['accent']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #9dffcd, stop:1 {T['accent']});
+        border: 1px solid #d6ffee;
     }}
     QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {T['accent']}; }}
 
     /* ── Menus ─────────────────────────────────────────────────────── */
     QMenu {{
-        background: {T['panel']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 #171f2a, stop:1 {T['panel']});
         border: 1px solid {T['border_hot']};
-        border-radius: 5px;
-        padding: 4px;
+        border-top: 1px solid {HAIRLINE};
+        border-radius: 10px;
+        padding: 5px;
     }}
-    QMenu::item {{ padding: 6px 22px 6px 14px; border-radius: 3px; }}
-    QMenu::item:selected {{ background: {T['card_hover']}; color: {T['accent']}; }}
+    QMenu::item {{ padding: 6px 22px 6px 14px; border-radius: 6px; }}
+    QMenu::item:selected {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                    stop:0 {WASH}, stop:1 {HAIRLINE_2});
+        color: {T['accent']};
+    }}
     QMenu::separator {{ height: 1px; background: {T['border']}; margin: 4px 6px; }}
 
     /* ── Splitter / scroll area ────────────────────────────────────── */
@@ -363,8 +492,10 @@ def qss_main():
 
     /* ── Status bar ────────────────────────────────────────────────── */
     QWidget#StatusBar {{
-        background: {T['bg_alt']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {T['bg']}, stop:1 {T['bg_alt']});
         border-top: 1px solid {T['border']};
+        border-bottom: 1px solid {HAIRLINE_2};
     }}
     QLabel#StatusText {{ color: {T['text_dim']}; font-size: 8pt; letter-spacing: 1px; }}
     QLabel#StatusOK   {{ color: {T['ok']};   font-size: 8pt; font-weight: bold; }}
