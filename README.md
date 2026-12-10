@@ -105,7 +105,7 @@
 <tr>
 <td><img src="docs/screenshots/20-mailbox.png" alt="Mailbox scan"><br><sub>📧 Mailbox scan</sub></td>
 <td><img src="docs/screenshots/06-batch-scan.png" alt="Batch scan"><br><sub>📂 Batch scan</sub></td>
-<td><img src="docs/screenshots/13-report.png" alt="Forensic report"><br><sub>📄 Signed report</sub></td>
+<td><img src="docs/screenshots/13-report-signed.png" alt="Forensic report"><br><sub>📄 Signed report</sub></td>
 </tr>
 </table>
 
@@ -401,7 +401,7 @@ The report has no JavaScript and no external resources. Indicators are **defange
 
 Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.org/tsr`) to get an **RFC 3161 time-stamp** (`.tsr`) that proves the report existed at that moment. Only the report's SHA-256 is sent. For full chain verification, use `openssl ts -verify -data report.html -in report.html.tsr -CAfile tsa.pem`.
 
-<img src="docs/screenshots/13-report.png" alt="Forensic HTML report with verdict, evidence, chain of custody, findings and ATT&CK" width="100%">
+<img src="docs/screenshots/13-report-signed.png" alt="Forensic HTML report with verdict, evidence, chain of custody, findings and ATT&CK" width="100%">
 
 <img src="docs/screenshots/21-report-pdf.png" alt="Page 1 of the PDF report: verdict, chain of custody, evidence item and investigator narrative" width="100%">
 <sub>The same report as a PDF. Chromium prints it, so a table row is never cut at a page break and a heading never stays alone at the bottom of a page.</sub>

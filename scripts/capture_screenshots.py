@@ -615,6 +615,7 @@ def main():
         cap.load(demo["mail"])
         yield wait_for(lambda: cap.analysis_done(demo["mail"]), 90000, "mail chain analysis")
         flow_out["chain"] = w._current_result
+        flow_out["chain_id"] = w._last_history_id
         cap.goto(1, "CHAIN")
         yield delay(900)
         cap.shot("14-payload-chain.png")
@@ -767,28 +768,32 @@ def main():
         cap.shot("08-watch-folder.png")
         w.watch.stop()
 
-        # ── 16 · Forensic report (real HTML from the app) ────────────
+        # ── 16 · Forensic report (real HTML + Ed25519 .sig) ──────────
         try:
             from core.report import file_report_html, write_report
+            from gui.report_dialog import sign_and_stamp
             from PyQt6.QtWebEngineWidgets import QWebEngineView
-            chain_res = flow_out.get("chain") or {}
-            similar = db.similar(w._last_history_id or 0) if w._last_history_id else []
+            chain_id = flow_out.get("chain_id")
+            chain_res = db.get_result(chain_id) if chain_id else (flow_out.get("chain") or {})
+            similar = db.similar(chain_id) if chain_id else []
             html_text = file_report_html(chain_res, examiner="M. Wagner · DGKN@Labs", similar=similar)
             report_path = Path(USER_DIR) / "reports" / "report_demo.html"
             write_report(html_text, report_path)
+            sign_and_stamp(report_path, "M. Wagner · DGKN@Labs")   # real .sig next to the file
             view = QWebEngineView()
             view.setWindowTitle("SENTINEL-F · forensic report")
-            view.resize(1240, 900)
+            view.resize(1680, 1000)
             loaded = {"ok": False}
             view.loadFinished.connect(lambda ok: loaded.update(ok=bool(ok)))
             view.load(QUrl.fromLocalFile(str(report_path.resolve())))
             view.show()
             yield wait_for(lambda: loaded["ok"], 30000, "report rendering")
+            view.page().runJavaScript("document.documentElement.style.overflow='hidden';")
             yield delay(1500)
-            cap.shot("13-report.png", view)
+            cap.shot("13-report-signed.png", view)
             view.close()
         except Exception as e:
-            cap.skip("13-report.png", f"report window failed: {e}")
+            cap.skip("13-report-signed.png", f"report window failed: {e}")
 
         # ── done ────────────────────────────────────────────────────
         yield delay(300)
@@ -835,7 +840,7 @@ ALL_SHOTS = [
     "01-dashboard-zipbomb.png", "02-threats-zipbomb.png", "03-overview-disguised-exe.png",
     "04-dashboard-globe-gps.png", "05-sandbox-preview.png", "06-batch-scan.png",
     "07-history-cases.png", "08-watch-folder.png", "09-attack-matrix.png", "10-timeline.png",
-    "11-similar.png", "12-ioc-graph.png", "13-report.png", "14-payload-chain.png",
+    "11-similar.png", "12-ioc-graph.png", "13-report-signed.png", "14-payload-chain.png",
     "15-yara-rule.png", "16-detective.png", "17-lineage.png", "18-route.png", "19-diff.png",
     "20-mailbox.png",
 ]
