@@ -109,7 +109,7 @@
 </tr>
 </table>
 
-<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. The capture host has no WebGL, so the geo panel shows its wireframe globe in every image, with the GPS pin of a Berlin photo in screenshot 04. On a machine with WebGL the same panel draws the Cesium night earth.</sub>
+<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night earth with the GPS pin of a Berlin photo.</sub>
 
 ---
 
@@ -346,8 +346,8 @@ A leg faster than an airliner, or two places in the same second, is marked **IMP
 
 The 2-D map needs no key and no internet. **SHOW ON 3-D GLOBE** draws the same route on the Cesium earth, with impossible legs in red. If WebGL is not available, the same points and legs appear on the built-in wireframe globe.
 
-<img src="docs/screenshots/04-dashboard-globe-gps.png" alt="Dashboard with a GPS photo pinned on the geo panel" width="100%">
-<sub>Geo-track: the geo panel after the camera fly-to, with the GPS pin and file name of a Berlin photo. The capture host has no WebGL, so the panel draws its wireframe globe here. On a machine with WebGL the same pin and route legs sit on the Cesium night earth.</sub>
+<img src="docs/screenshots/04-dashboard-globe-gps.png" alt="Dashboard with a GPS photo pinned on the Cesium 3-D globe" width="100%">
+<sub>Geo-track: the Cesium night earth after the camera fly-to, with the GPS pin and file name of a Berlin photo. On a host without WebGL the same pin and route legs appear on the built-in wireframe globe.</sub>
 
 <img src="docs/screenshots/18-route.png" alt="Movement profile: Berlin, Leipzig, a 769 km leg to Paris in 1.1 h, back to Leipzig" width="100%">
 <sub>An alibi check: one photo claims Paris just over an hour after Leipzig. That is only possible by plane, and the next photo is back in Leipzig.</sub>
