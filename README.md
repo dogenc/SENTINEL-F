@@ -109,7 +109,7 @@
 </tr>
 </table>
 
-<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the wireframe geo panel that the app uses when WebGL is not available.</sub>
+<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night globe with the GPS pin of a Berlin photo.</sub>
 
 ---
 
@@ -135,11 +135,11 @@
 | 📧 **Mailbox scan** | Outlook PST/OST/MSG, Thunderbird/mbox and EML folders: every mail and attachment is analysed in the sandbox and filed into its own case. |
 | 📂 **Batch & 👁 watch** | Scan whole folders in parallel, or guard Downloads live with tray alerts. |
 | 🗂 **History & cases** | Everything is stored locally and searchable by hash or IOC. Known files are recognised instantly. |
-| 📄 **Forensic reports** | HTML/PDF per file or per case, with chain of custody and defanged IOCs, **signed with Ed25519**. An RFC 3161 time-stamp is optional. |
+| 📄 **Forensic reports** | HTML/PDF per file or per case as a dossier: dark cover band, numbered sections, verdict panel and a colour-coded chain of custody, with defanged IOCs, **signed with Ed25519**. The PDF is printed by Chromium, so a table row is never cut at a page break. An RFC 3161 time-stamp is optional. |
 | 🕵 **Detective mode** | An incident narrative in which every statement cites a numbered piece of evidence. It works offline, and any model output is checked sentence by sentence. |
 | 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection. |
 | 🎛 **One design system** | Every view shares the same operator console: rounded panels with accent rails, a phosphor risk ramp on the gauge, live status chips for sandbox, network, scope and AI, and a numbered navigation that shows each shortcut. |
-| 🌐 **A globe that never fails** | The geo panel draws the Cesium 3-D earth when WebGL is available. Without WebGL it falls back to an animated wireframe globe with GPS pins and route legs, so a headless or GPU-less machine still shows the position. |
+| 🌐 **A globe that never fails** | The geo panel draws the Cesium night earth when WebGL is available: dark continents, a thin halo and readable labels. Without WebGL, or without a network for the map tiles, it falls back to an animated wireframe globe with GPS pins and route legs, so a headless, offline or GPU-less machine still shows the position. |
 
 ---
 

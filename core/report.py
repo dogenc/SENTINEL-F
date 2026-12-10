@@ -22,6 +22,7 @@ import getpass
 import hashlib
 import html
 import platform
+import re
 import uuid
 from pathlib import Path
 
@@ -100,6 +101,12 @@ td.num { width: 34px; text-align: center; color: #5b6675; background: #f2f5f8; f
 .muted { color: #5b6675; }
 .small { font-size: 8pt; }
 a { color: #0b57d0; }
+/* Druck (Chromium): Abschnitte nie vom Inhalt trennen, Zeilen nie zerteilen */
+@page { size: A4; margin: 0; }
+h2, h3 { break-after: avoid; page-break-after: avoid; }
+tr, img { break-inside: avoid; page-break-inside: avoid; }
+.pb { break-before: page; page-break-before: always; height: 0; margin: 0; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 """
 
 
@@ -508,11 +515,14 @@ def case_report_html(db, case_id, examiner="", per_file_findings=5):
         if not res:
             continue
         hs = res.get("hashes") or {}
-        parts += [f'<h3>{esc(r["name"])}</h3>', _verdict_box(res),
-                  _kv([("SHA-256", esc(hs.get("sha256")), True),
-                       ("Path", esc((res.get("file") or {}).get("path")), True),
-                       ("Analysed", esc(r["analyzed_at"]))]),
-                  _findings(res, limit=per_file_findings)]
+        # Eine Datei bleibt als Block zusammen: Überschrift, Verdikt, Hashes und
+        # Befunde rutschen gemeinsam auf die nächste Seite.
+        parts.append('<div class="group">'
+                     + f'<h3>{esc(r["name"])}</h3>' + _verdict_box(res)
+                     + _kv([("SHA-256", esc(hs.get("sha256")), True),
+                            ("Path", esc((res.get("file") or {}).get("path")), True),
+                            ("Analysed", esc(r["analyzed_at"]))])
+                     + _findings(res, limit=per_file_findings) + '</div>')
     parts.append(_footer())
     return _wrap(f"{APP_CODENAME} case report · {case['name']}", "".join(parts))
 
@@ -532,6 +542,116 @@ def write_report(html_text, path):
 
 
 def _write_pdf(html_text, path):
+    """PDF schreiben: Chromium druckt (echtes CSS-Paging), sonst Qt."""
+    if not _pdf_via_webengine(html_text, path):
+        _pdf_via_qt(html_text, path)
+
+
+_PAGINATE_JS = """
+(function () {
+  const PAGE_H = 990;                      // 273 mm minus Reserve (96 dpi)
+  const body = document.body;
+  body.style.width = "703px";              // 210 - 24 mm
+  body.style.margin = "0";
+  const pb = document.createElement("div");
+  pb.className = "pb";
+  const kids = Array.from(body.children);
+  const H = kids.map(function (el) {
+    const cs = getComputedStyle(el);
+    return el.getBoundingClientRect().height
+         + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  });
+  let pos = 0, breaks = 0;
+  for (let i = 0; i < kids.length; i++) {
+    const el = kids[i];
+    if (el.classList.contains("pb")) continue;
+    const h = H[i];
+    let need = h;
+    if (el.tagName === "H2") {             // Überschrift nur mit ihrem Inhalt umbrechen
+      for (let j = i + 1; j < kids.length; j++) {
+        if (kids[j].classList.contains("pb")) continue;
+        need = h + H[j];
+        break;
+      }
+    }
+    const unit = el.tagName === "H2" || el.classList.contains("group");
+    if (unit && pos > 4 && pos + need > PAGE_H - 4) {
+      el.before(pb.cloneNode());
+      pos = 0;
+      breaks++;
+    }
+    pos += h;
+    if (pos > PAGE_H) pos = pos % PAGE_H;
+  }
+  return breaks;
+})()
+"""
+
+
+def _pdf_via_webengine(html_text, path):
+    """HTML mit Chromium als PDF drucken.
+
+    Qt zerreißt beim eigenen PDF-Druck Tabellenzeilen und lässt Überschriften
+    allein am Seitenende stehen. Chromium versteht `break-inside: avoid` und
+    druckt die Seiten wie im Browser. Ohne QtWebEngine → False.
+    """
+    import os
+    import tempfile
+    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS",
+                          "--no-sandbox --disable-gpu --disable-dev-shm-usage")
+    try:
+        from PyQt6.QtCore import QEventLoop, QMarginsF, QTimer, QUrl
+        from PyQt6.QtGui import QPageLayout, QPageSize
+        from PyQt6.QtWidgets import QApplication
+        from PyQt6.QtWebEngineWidgets import QWebEngineView
+    except ImportError:
+        return False
+    app = QApplication.instance()
+    if app is None or not app.arguments():
+        return False      # Chromium bricht ohne Programmnamen im argv ab
+    fd, tmp_name = tempfile.mkstemp(suffix=".html")
+    os.close(fd)
+    tmp = Path(tmp_name)
+    view = None
+    try:
+        tmp.write_text(html_text.replace("margin: 24px;", "margin: 0;"), encoding="utf-8")
+        view = QWebEngineView()
+        page = view.page()
+        state = {}
+        loaded = QEventLoop()
+        page.loadFinished.connect(lambda ok: (state.update(loaded=ok), loaded.quit()))
+        view.load(QUrl.fromLocalFile(str(tmp)))
+        QTimer.singleShot(20000, loaded.quit)
+        loaded.exec()
+        if not state.get("loaded"):
+            return False
+        measured = QEventLoop()
+        result = {}
+        page.runJavaScript(_PAGINATE_JS, lambda n: (result.update(breaks=n), measured.quit()))
+        QTimer.singleShot(10000, measured.quit)
+        measured.exec()
+        printed = QEventLoop()
+        page.pdfPrintingFinished.connect(
+            lambda _p, ok: (state.update(printed=ok), printed.quit()))
+        page.printToPdf(str(path), QPageLayout(
+            QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Portrait,
+            QMarginsF(12, 12, 12, 12), QPageLayout.Unit.Millimeter))
+        QTimer.singleShot(40000, printed.quit)
+        printed.exec()
+        data = Path(path).read_bytes() if Path(path).is_file() else b""
+        return bool(state.get("printed")) and data.startswith(b"%PDF") and len(data) > 2000
+    except Exception:
+        return False
+    finally:
+        if view is not None:
+            view.deleteLater()
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def _pdf_via_qt(html_text, path):
     from PyQt6.QtGui import QTextDocument, QPageSize, QPageLayout
     from PyQt6.QtCore import QMarginsF
     from PyQt6.QtPrintSupport import QPrinter

@@ -484,16 +484,32 @@
   }
 
   // ── Boot: 3-D when possible, wireframe otherwise ───────────────────────────
+  // Ohne Netz lädt Cesium keine Kacheln: dann sofort das eigene Wireframe
+  // zeigen, statt einen leeren Globus. Die Sonde ist ein Bild, damit CORS
+  // keine Rolle spielt.
+  function tileProbe(cb) {
+    const img = new Image();
+    let done = false;
+    const finish = function (ok) { if (!done) { done = true; cb(ok); } };
+    img.onload = function () { finish(true); };
+    img.onerror = function () { finish(false); };
+    setTimeout(function () { finish(false); }, 4000);
+    img.src = "https://tile.openstreetmap.org/0/0/0.png?probe=" + Date.now();
+  }
+
   if (!GL_OK) {
     startFallback("WEBGL UNAVAILABLE");
   } else if (typeof Cesium === "undefined") {
     startFallback("CESIUM OFFLINE");
   } else {
-    try {
-      startCesium();
-    } catch (e) {
-      startFallback("3-D FAILED · " + String(e && e.message || e).slice(0, 40));
-    }
+    tileProbe(function (online) {
+      if (!online) { startFallback("NETWORK OFFLINE"); return; }
+      try {
+        startCesium();
+      } catch (e) {
+        startFallback("3-D FAILED · " + String(e && e.message || e).slice(0, 40));
+      }
+    });
   }
 </script>
 </body>
