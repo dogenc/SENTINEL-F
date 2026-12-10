@@ -19,6 +19,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --tags --force origin || true
           if git rev-parse -q --verify refs/tags/v1.1.0 >/dev/null; then
             echo "tag v1.1.0 already exists"
