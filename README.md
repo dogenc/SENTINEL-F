@@ -403,6 +403,9 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 
 <img src="docs/screenshots/13-report.png" alt="Forensic HTML report with verdict, evidence, chain of custody, findings and ATT&CK" width="100%">
 
+<img src="docs/screenshots/21-report-pdf.png" alt="Page 1 of the PDF report: verdict, chain of custody, evidence item and investigator narrative" width="100%">
+<sub>The same report as a PDF. Chromium prints it, so a table row is never cut at a page break and a heading never stays alone at the bottom of a page.</sub>
+
 ---
 
 ## 💾 Download

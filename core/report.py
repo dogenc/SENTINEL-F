@@ -547,47 +547,6 @@ def _write_pdf(html_text, path):
         _pdf_via_qt(html_text, path)
 
 
-_PAGINATE_JS = """
-(function () {
-  const PAGE_H = 990;                      // 273 mm minus Reserve (96 dpi)
-  const body = document.body;
-  body.style.width = "703px";              // 210 - 24 mm
-  body.style.margin = "0";
-  const pb = document.createElement("div");
-  pb.className = "pb";
-  const kids = Array.from(body.children);
-  const H = kids.map(function (el) {
-    const cs = getComputedStyle(el);
-    return el.getBoundingClientRect().height
-         + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
-  });
-  let pos = 0, breaks = 0;
-  for (let i = 0; i < kids.length; i++) {
-    const el = kids[i];
-    if (el.classList.contains("pb")) continue;
-    const h = H[i];
-    let need = h;
-    if (el.tagName === "H2") {             // Überschrift nur mit ihrem Inhalt umbrechen
-      for (let j = i + 1; j < kids.length; j++) {
-        if (kids[j].classList.contains("pb")) continue;
-        need = h + H[j];
-        break;
-      }
-    }
-    const unit = el.tagName === "H2" || el.classList.contains("group");
-    if (unit && pos > 4 && pos + need > PAGE_H - 4) {
-      el.before(pb.cloneNode());
-      pos = 0;
-      breaks++;
-    }
-    pos += h;
-    if (pos > PAGE_H) pos = pos % PAGE_H;
-  }
-  return breaks;
-})()
-"""
-
-
 def _pdf_via_webengine(html_text, path):
     """HTML mit Chromium als PDF drucken.
 
@@ -625,11 +584,9 @@ def _pdf_via_webengine(html_text, path):
         loaded.exec()
         if not state.get("loaded"):
             return False
-        measured = QEventLoop()
-        result = {}
-        page.runJavaScript(_PAGINATE_JS, lambda n: (result.update(breaks=n), measured.quit()))
-        QTimer.singleShot(10000, measured.quit)
-        measured.exec()
+        settled = QEventLoop()          # Schriften und Layout abwarten
+        QTimer.singleShot(600, settled.quit)
+        settled.exec()
         printed = QEventLoop()
         page.pdfPrintingFinished.connect(
             lambda _p, ok: (state.update(printed=ok), printed.quit()))
