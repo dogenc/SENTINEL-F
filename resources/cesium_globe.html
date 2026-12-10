@@ -10,11 +10,12 @@
     font-family: 'JetBrains Mono', Consolas, monospace;
     color: #35ff8a;
   }
-  #cesiumContainer {
+  #cesiumContainer, #fallback {
     position: absolute; top: 0; left: 0;
     width: 100%; height: 100%;
     background: radial-gradient(ellipse at center, #0d1218 0%, #05070a 70%);
   }
+  #fallback { display: none; }
   .cesium-viewer-toolbar,
   .cesium-viewer-animationContainer,
   .cesium-viewer-timelineContainer,
@@ -46,6 +47,15 @@
     opacity: 0.7;
     z-index: 10;
   }
+  #mode {
+    position: absolute;
+    bottom: 8px; left: 10px;
+    font-size: 9px;
+    color: #7a8a98;
+    letter-spacing: 1.5px;
+    opacity: 0.6;
+    z-index: 10;
+  }
   #status-dot {
     display: inline-block; width: 6px; height: 6px;
     background: #35ff8a; border-radius: 50%;
@@ -68,10 +78,12 @@
 </head>
 <body>
 <div id="cesiumContainer"></div>
+<canvas id="fallback"></canvas>
 <div id="overlay">
   <span id="status-dot"></span><span class="label">SENTINEL</span> · GEO-TRACK · LIVE
 </div>
 <div id="coords">LON <span id="lon">0.00</span>° / LAT <span id="lat">0.00</span>°</div>
+<div id="mode">MODE · INITIALISING</div>
 <svg id="reticle" viewBox="0 0 100 100">
   <circle cx="50" cy="50" r="48" fill="none" stroke="#35ff8a" stroke-width="0.5"/>
   <circle cx="50" cy="50" r="35" fill="none" stroke="#35ff8a" stroke-width="0.3"/>
@@ -85,177 +97,376 @@
 <link href="https://cesium.com/downloads/cesiumjs/releases/1.115/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 
 <script>
-  // Token injected by host at load
-  Cesium.Ion.defaultAccessToken = "__CESIUM_TOKEN__";
-
-  // Create viewer WITHOUT default imagery — we will attach our own layer
-  // manually. This avoids Ion asset calls entirely (which fail silently
-  // and leave a blue globe when the token lacks world-imagery access).
-  const viewer = new Cesium.Viewer("cesiumContainer", {
-    animation: false,
-    baseLayerPicker: false,
-    fullscreenButton: false,
-    geocoder: false,
-    homeButton: false,
-    infoBox: false,
-    sceneModePicker: false,
-    selectionIndicator: false,
-    timeline: false,
-    navigationHelpButton: false,
-    scene3DOnly: true,
-    creditContainer: document.createElement("div"),
-    baseLayer: false,                       // Cesium ≥1.104: disable default
-    imageryProvider: false,                 // Cesium <1.104: disable default
-    skyBox: false,                          // we tint our own atmosphere
-  });
-
-  // ── Attach our own imagery layers ──────────────────────────────────────
-  const maptilerKey = "__MAPTILER_KEY__";
-  const layers = viewer.imageryLayers;
-
-  function addOSM() {
-    const osm = new Cesium.UrlTemplateImageryProvider({
-      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      tilingScheme: new Cesium.WebMercatorTilingScheme(),
-      maximumLevel: 19,
-      credit: ""
-    });
-    layers.addImageryProvider(osm);
-    return osm;
-  }
-
-  let primary = null;
-  if (maptilerKey && maptilerKey.length > 4 && maptilerKey.indexOf("__") === -1) {
-    primary = new Cesium.UrlTemplateImageryProvider({
-      url: "https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=" + maptilerKey,
-      tilingScheme: new Cesium.WebMercatorTilingScheme(),
-      maximumLevel: 18,
-      credit: ""
-    });
-    layers.addImageryProvider(primary);
-
-    // If MapTiler fails on the first tiles, drop it and add OSM as base.
-    let mapTilerFailed = false;
-    primary.errorEvent.addEventListener(function () {
-      if (mapTilerFailed) return;
-      mapTilerFailed = true;
-      try {
-        layers.removeAll();
-        addOSM();
-      } catch (e) {}
-    });
-  } else {
-    addOSM();
-  }
-
-  const scene = viewer.scene;
-  scene.globe.enableLighting = true;
-  scene.globe.showGroundAtmosphere = true;
-  scene.skyAtmosphere.show = true;
-  scene.fog.enabled = true;
-  scene.fog.density = 0.0002;
-  scene.globe.baseColor = Cesium.Color.fromCssColorString("#05070a");
-
-  // subtle green tint through atmosphere
-  scene.skyAtmosphere.hueShift = 0.35;
-  scene.skyAtmosphere.saturationShift = -0.3;
-  scene.skyAtmosphere.brightnessShift = -0.1;
-
-  // Start camera high above
-  viewer.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(10.0, 15.0, 22000000.0),
-  });
-
-  // ── Auto-rotation ──────────────────────────────────────────────────────────
-  let rotating = true;
-  const rotationSpeed = 0.00035; // radians per tick
+  const modeLabel = document.getElementById("mode");
   const coordsLon = document.getElementById("lon");
   const coordsLat = document.getElementById("lat");
 
-  scene.postRender.addEventListener(function () {
-    if (rotating) {
-      viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, -rotationSpeed);
-    }
-    // Update coords display
+  // ── Capability probe ───────────────────────────────────────────────────────
+  // Cesium needs WebGL. Headless hosts, remote sessions and old GPUs do not
+  // have it, so we fall back to our own 2-D wireframe globe instead of an
+  // error page. The API for the Qt host stays exactly the same.
+  const GL_OK = (function () {
     try {
-      const c = viewer.camera.positionCartographic;
-      if (c) {
-        coordsLon.textContent = Cesium.Math.toDegrees(c.longitude).toFixed(2);
-        coordsLat.textContent = Cesium.Math.toDegrees(c.latitude).toFixed(2);
-      }
-    } catch (e) {}
-  });
+      const c = document.createElement("canvas");
+      return !!(window.WebGLRenderingContext &&
+                (c.getContext("webgl") || c.getContext("experimental-webgl")));
+    } catch (e) { return false; }
+  })();
 
-  // Pause rotation on user interaction, resume after 4s idle
-  let resumeTimer = null;
-  function pauseRotation() {
-    rotating = false;
-    if (resumeTimer) clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { rotating = true; }, 4000);
-  }
-  const canvas = viewer.scene.canvas;
-  canvas.addEventListener("mousedown", pauseRotation);
-  canvas.addEventListener("wheel",     pauseRotation);
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Fallback: dot-matrix wireframe globe on a 2-D canvas
+  // ═══════════════════════════════════════════════════════════════════════════
+  const pins = [];        // {lon, lat, label, color}
+  const routes = [];      // [{lon, lat, label, flag}]
+  let rot = 0;            // degrees of rotation
+  let targetRot = null;
 
-  // ── Public API for Qt bridge ───────────────────────────────────────────────
-  window.pinLocation = function (lon, lat, label) {
-    viewer.entities.add({
-      position: Cesium.Cartesian3.fromDegrees(lon, lat),
-      point: {
-        pixelSize: 10,
-        color: Cesium.Color.fromCssColorString("#35ff8a"),
-        outlineColor: Cesium.Color.fromCssColorString("#4de6ff"),
-        outlineWidth: 2,
-      },
-      label: {
-        text: label || "TARGET",
-        font: "10px JetBrains Mono",
-        fillColor: Cesium.Color.fromCssColorString("#4de6ff"),
-        outlineColor: Cesium.Color.BLACK,
-        outlineWidth: 2,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        pixelOffset: new Cesium.Cartesian2(0, -14),
-      },
-    });
-  };
+  function startFallback(reason) {
+    document.getElementById("cesiumContainer").style.display = "none";
+    const cv = document.getElementById("fallback");
+    cv.style.display = "block";
+    modeLabel.textContent = "MODE · WIREFRAME 2-D  ·  " + (reason || "WEBGL OFF");
+    document.getElementById("reticle").style.display = "none";
 
-  // Route: [{lon, lat, label, flag}] – Linie + Punkte, unmögliche Etappen rot
-  let routeEntities = [];
-  window.drawRoute = function (pts) {
-    routeEntities.forEach(function (e) { viewer.entities.remove(e); });
-    routeEntities = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      routeEntities.push(viewer.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat),
-        point: { pixelSize: 9, color: Cesium.Color.fromCssColorString("#35ff8a"),
-                 outlineColor: Cesium.Color.BLACK, outlineWidth: 1 },
-        label: { text: String(i + 1) + " · " + String(p.label || "").slice(0, 24), font: "10px JetBrains Mono",
-                 fillColor: Cesium.Color.fromCssColorString("#c9d4dc"), outlineColor: Cesium.Color.BLACK,
-                 outlineWidth: 2, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                 pixelOffset: new Cesium.Cartesian2(0, -14) },
-      }));
-      if (i > 0) {
-        const q = pts[i - 1];
-        routeEntities.push(viewer.entities.add({
-          polyline: { positions: Cesium.Cartesian3.fromDegreesArray([q.lon, q.lat, p.lon, p.lat]),
-                      width: p.flag === "impossible" ? 4 : 2, arcType: Cesium.ArcType.GEODESIC,
-                      material: Cesium.Color.fromCssColorString(p.flag === "impossible" ? "#ff2a3f" :
-                                                                p.flag === "flight" ? "#ffb648" : "#4de6ff") },
-        }));
-      }
+    const ctx = cv.getContext("2d");
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = Math.max(1, Math.floor(cv.clientWidth * dpr));
+      cv.height = Math.max(1, Math.floor(cv.clientHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    if (routeEntities.length) { viewer.flyTo(routeEntities, { duration: 2.0 }); pauseRotation(); }
-  };
+    window.addEventListener("resize", resize);
+    resize();
 
-  window.flyTo = function (lon, lat, height) {
-    viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(lon, lat, height || 1500000),
-      duration: 2.0,
+    function project(lon, lat, R, cx, cy) {
+      const la = lat * Math.PI / 180;
+      const lo = (lon + rot) * Math.PI / 180;
+      const x = Math.cos(la) * Math.sin(lo);
+      const y = Math.sin(la);
+      const z = Math.cos(la) * Math.cos(lo);   // > 0 → front side
+      return { x: cx + R * x, y: cy - R * y, z: z };
+    }
+
+    let sweep = 0;
+    function draw() {
+      const w = cv.clientWidth, h = cv.clientHeight;
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.37;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // backdrop grid
+      ctx.strokeStyle = "#0f1620";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // halo
+      const g = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.9);
+      g.addColorStop(0, "rgba(53,255,138,0.13)");
+      g.addColorStop(0.55, "rgba(77,230,255,0.05)");
+      g.addColorStop(1, "rgba(5,7,10,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // sphere outline with a soft rim glow
+      ctx.save();
+      ctx.shadowColor = "rgba(53,255,138,0.55)";
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = "rgba(53,255,138,0.75)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // dot matrix (8° grid, brighter towards the camera)
+      for (let lat = -80; lat <= 80; lat += 8) {
+        for (let lon = 0; lon < 360; lon += 8) {
+          const p = project(lon, lat, R, cx, cy);
+          if (p.z <= 0.02) continue;
+          const a = (0.12 + 0.55 * p.z).toFixed(3);
+          ctx.fillStyle = Math.abs(lat) < 1 ? "rgba(77,230,255," + a + ")"
+                                           : "rgba(53,255,138," + a + ")";
+          const s = 1.4 + 0.9 * p.z;
+          ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+        }
+      }
+
+      // equator ring — only the visible half, with a break at the limb
+      ctx.strokeStyle = "rgba(77,230,255,0.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      let pen = false;
+      for (let lon = 0; lon <= 360; lon += 3) {
+        const p = project(lon, 0, R, cx, cy);
+        if (p.z > 0.03) {
+          if (!pen) { ctx.moveTo(p.x, p.y); pen = true; } else { ctx.lineTo(p.x, p.y); }
+        } else {
+          pen = false;
+        }
+      }
+      ctx.stroke();
+
+      // radar sweep
+      sweep = (sweep + 0.9) % 360;
+      const sx = cx + R * Math.sin(sweep * Math.PI / 180);
+      const sy = cy - R * Math.sin(20 * Math.PI / 180);
+      const grad = ctx.createLinearGradient(cx, cy, sx, sy);
+      grad.addColorStop(0, "rgba(53,255,138,0.55)");
+      grad.addColorStop(1, "rgba(53,255,138,0)");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sx, sy); ctx.stroke();
+
+      // route legs
+      for (let i = 1; i < routes.length; i++) {
+        const a = project(routes[i - 1].lon, routes[i - 1].lat, R, cx, cy);
+        const b = project(routes[i].lon, routes[i].lat, R, cx, cy);
+        if (a.z <= 0 || b.z <= 0) continue;
+        const flag = routes[i].flag;
+        ctx.strokeStyle = flag === "impossible" ? "#ff2a3f"
+                        : flag === "flight" ? "#ffb648" : "#4de6ff";
+        ctx.lineWidth = flag === "impossible" ? 3 : 1.6;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
+      // pins
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      for (const pin of pins) {
+        const p = project(pin.lon, pin.lat, R, cx, cy);
+        if (p.z <= 0.02) continue;
+        ctx.fillStyle = pin.color || "#35ff8a";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(53,255,138,0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.stroke();
+        if (pin.label) {
+          ctx.fillStyle = "#4de6ff";
+          ctx.fillText(String(pin.label).slice(0, 26), p.x + 11, p.y + 3);
+        }
+      }
+
+      if (targetRot !== null) {
+        rot += (targetRot - rot) * 0.08;
+        if (Math.abs(targetRot - rot) < 0.2) targetRot = null;
+      } else {
+        rot += 0.12;
+      }
+      if (rot > 360) rot -= 360;
+
+      coordsLon.textContent = ((rot % 360) - 180).toFixed(2);
+      coordsLat.textContent = "0.00";
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    // Same API as the Cesium branch
+    window.pinLocation = function (lon, lat, label) {
+      pins.push({ lon: lon, lat: lat, label: label });
+    };
+    window.flyTo = function (lon, lat) {
+      targetRot = -lon;
+      rot = -lon - 90;                 // start a quarter turn away, then fly in
+    };
+    window.drawRoute = function (pts) {
+      routes.length = 0;
+      for (const p of pts) {
+        routes.push(p);
+        pins.push({ lon: p.lon, lat: p.lat, label: p.label });
+      }
+      if (pts.length) { targetRot = -pts[0].lon; }
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Primary: Cesium 3-D globe
+  // ═══════════════════════════════════════════════════════════════════════════
+  function startCesium() {
+    modeLabel.textContent = "MODE · CESIUM 3-D";
+
+    // Token injected by host at load
+    Cesium.Ion.defaultAccessToken = "__CESIUM_TOKEN__";
+
+    // Create viewer WITHOUT default imagery — we will attach our own layer
+    // manually. This avoids Ion asset calls entirely (which fail silently
+    // and leave a blue globe when the token lacks world-imagery access).
+    const viewer = new Cesium.Viewer("cesiumContainer", {
+      animation: false,
+      baseLayerPicker: false,
+      fullscreenButton: false,
+      geocoder: false,
+      homeButton: false,
+      infoBox: false,
+      sceneModePicker: false,
+      selectionIndicator: false,
+      timeline: false,
+      navigationHelpButton: false,
+      scene3DOnly: true,
+      creditContainer: document.createElement("div"),
+      baseLayer: false,                       // Cesium ≥1.104: disable default
+      imageryProvider: false,                 // Cesium <1.104: disable default
+      skyBox: false,                          // we tint our own atmosphere
     });
-    pauseRotation();
-  };
+
+    // ── Attach our own imagery layers ────────────────────────────────────────
+    const maptilerKey = "__MAPTILER_KEY__";
+    const layers = viewer.imageryLayers;
+
+    function addOSM() {
+      const osm = new Cesium.UrlTemplateImageryProvider({
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        tilingScheme: new Cesium.WebMercatorTilingScheme(),
+        maximumLevel: 19,
+        credit: ""
+      });
+      layers.addImageryProvider(osm);
+      return osm;
+    }
+
+    let primary = null;
+    if (maptilerKey && maptilerKey.length > 4 && maptilerKey.indexOf("__") === -1) {
+      primary = new Cesium.UrlTemplateImageryProvider({
+        url: "https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=" + maptilerKey,
+        tilingScheme: new Cesium.WebMercatorTilingScheme(),
+        maximumLevel: 18,
+        credit: ""
+      });
+      layers.addImageryProvider(primary);
+
+      // If MapTiler fails on the first tiles, drop it and add OSM as base.
+      let mapTilerFailed = false;
+      primary.errorEvent.addEventListener(function () {
+        if (mapTilerFailed) return;
+        mapTilerFailed = true;
+        try {
+          layers.removeAll();
+          addOSM();
+        } catch (e) {}
+      });
+    } else {
+      addOSM();
+    }
+
+    const scene = viewer.scene;
+    scene.globe.enableLighting = true;
+    scene.globe.showGroundAtmosphere = true;
+    scene.skyAtmosphere.show = true;
+    scene.fog.enabled = true;
+    scene.fog.density = 0.0002;
+    scene.globe.baseColor = Cesium.Color.fromCssColorString("#05070a");
+
+    // subtle green tint through atmosphere
+    scene.skyAtmosphere.hueShift = 0.35;
+    scene.skyAtmosphere.saturationShift = -0.3;
+    scene.skyAtmosphere.brightnessShift = -0.1;
+
+    // Start camera high above
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(10.0, 15.0, 22000000.0),
+    });
+
+    // ── Auto-rotation ────────────────────────────────────────────────────────
+    let rotating = true;
+    const rotationSpeed = 0.00035; // radians per tick
+
+    scene.postRender.addEventListener(function () {
+      if (rotating) {
+        viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, -rotationSpeed);
+      }
+      // Update coords display
+      try {
+        const c = viewer.camera.positionCartographic;
+        if (c) {
+          coordsLon.textContent = Cesium.Math.toDegrees(c.longitude).toFixed(2);
+          coordsLat.textContent = Cesium.Math.toDegrees(c.latitude).toFixed(2);
+        }
+      } catch (e) {}
+    });
+
+    // Pause rotation on user interaction, resume after 4s idle
+    let resumeTimer = null;
+    function pauseRotation() {
+      rotating = false;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => { rotating = true; }, 4000);
+    }
+    const canvas = viewer.scene.canvas;
+    canvas.addEventListener("mousedown", pauseRotation);
+    canvas.addEventListener("wheel",     pauseRotation);
+
+    // ── Public API for Qt bridge ─────────────────────────────────────────────
+    window.pinLocation = function (lon, lat, label) {
+      viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(lon, lat),
+        point: {
+          pixelSize: 10,
+          color: Cesium.Color.fromCssColorString("#35ff8a"),
+          outlineColor: Cesium.Color.fromCssColorString("#4de6ff"),
+          outlineWidth: 2,
+        },
+        label: {
+          text: label || "TARGET",
+          font: "10px JetBrains Mono",
+          fillColor: Cesium.Color.fromCssColorString("#4de6ff"),
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 2,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          pixelOffset: new Cesium.Cartesian2(0, -14),
+        },
+      });
+    };
+
+    // Route: [{lon, lat, label, flag}] – Linie + Punkte, unmögliche Etappen rot
+    let routeEntities = [];
+    window.drawRoute = function (pts) {
+      routeEntities.forEach(function (e) { viewer.entities.remove(e); });
+      routeEntities = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        routeEntities.push(viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat),
+          point: { pixelSize: 9, color: Cesium.Color.fromCssColorString("#35ff8a"),
+                   outlineColor: Cesium.Color.BLACK, outlineWidth: 1 },
+          label: { text: String(i + 1) + " · " + String(p.label || "").slice(0, 24), font: "10px JetBrains Mono",
+                   fillColor: Cesium.Color.fromCssColorString("#c9d4dc"), outlineColor: Cesium.Color.BLACK,
+                   outlineWidth: 2, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                   pixelOffset: new Cesium.Cartesian2(0, -14) },
+        }));
+        if (i > 0) {
+          const q = pts[i - 1];
+          routeEntities.push(viewer.entities.add({
+            polyline: { positions: Cesium.Cartesian3.fromDegreesArray([q.lon, q.lat, p.lon, p.lat]),
+                        width: p.flag === "impossible" ? 4 : 2, arcType: Cesium.ArcType.GEODESIC,
+                        material: Cesium.Color.fromCssColorString(p.flag === "impossible" ? "#ff2a3f" :
+                                                                  p.flag === "flight" ? "#ffb648" : "#4de6ff") },
+          }));
+        }
+      }
+      if (routeEntities.length) { viewer.flyTo(routeEntities, { duration: 2.0 }); pauseRotation(); }
+    };
+
+    window.flyTo = function (lon, lat, height) {
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(lon, lat, height || 1500000),
+        duration: 2.0,
+      });
+      pauseRotation();
+    };
+  }
+
+  // ── Boot: 3-D when possible, wireframe otherwise ───────────────────────────
+  if (!GL_OK) {
+    startFallback("WEBGL UNAVAILABLE");
+  } else if (typeof Cesium === "undefined") {
+    startFallback("CESIUM OFFLINE");
+  } else {
+    try {
+      startCesium();
+    } catch (e) {
+      startFallback("3-D FAILED · " + String(e && e.message || e).slice(0, 40));
+    }
+  }
 </script>
 </body>
 </html>

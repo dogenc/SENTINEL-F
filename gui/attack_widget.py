@@ -42,7 +42,7 @@ class AttackMatrix(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(10, 10, 10, 10)
         root.setSpacing(8)
-        self.lbl_summary = QLabel("  —  no file analyzed")
+        self.lbl_summary = QLabel(" —  no file analyzed")
         self.lbl_summary.setWordWrap(True)
         self.lbl_summary.setStyleSheet(
             f"color:{T['text_dim']}; font-size:10pt; letter-spacing:1px; padding:8px;"
@@ -87,15 +87,15 @@ class AttackMatrix(QWidget):
         techs = self.data["techniques"]
         hot = [t for t in techs if t["severity"] != "INFO"]
         if result is None:
-            self.lbl_summary.setText("  —  no file analyzed")
+            self.lbl_summary.setText(" —  no file analyzed")
         elif not techs:
-            self.lbl_summary.setText("  No signal maps to an ATT&CK technique.")
+            self.lbl_summary.setText(" No signal maps to an ATT&CK technique.")
         else:
             active = [n for n, c in self.data["tactics"].items() if c]
             self.lbl_summary.setText(
-                f"  {len(hot)} TECHNIQUE(S) across {len(active)} TACTIC(S)"
-                + (f"  ·  {' → '.join(active)}" if active else "")
-                + (f"  ·  +{len(techs) - len(hot)} context" if len(techs) > len(hot) else ""))
+                f" {len(hot)} TECHNIQUE(S) across {len(active)} TACTIC(S)"
+                + (f" ·  {' → '.join(active)}" if active else "")
+                + (f" ·  +{len(techs) - len(hot)} context" if len(techs) > len(hot) else ""))
         peak = max(self.data["tactics"].values() or [0]) or 1
         for tactic in TACTIC_NAMES:
             col = QFrame()

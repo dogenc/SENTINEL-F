@@ -106,7 +106,12 @@ def _human(delta):
 
 
 def build_timeline(result, now=None):
+    # Alle Ereignisse liegen ohne Zone in Ortszeit vor – ein zonenbehaftetes `now`
+    # (z. B. datetime.now(timezone.utc) aus einem Aufrufer) würde beim Vergleich
+    # mit TypeError abbrechen. Deshalb hier genauso normalisieren wie parse_ts().
     now = now or datetime.datetime.now()
+    if now.tzinfo is not None:
+        now = now.astimezone().replace(tzinfo=None)
     events, anomalies = [], []
     fi = result.get("file") or {}
     rep = result.get("report") or {}

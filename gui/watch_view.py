@@ -95,10 +95,10 @@ class WatchView(QWidget):
         self.lst_folders.itemSelectionChanged.connect(self._update_buttons)
         ll.addWidget(self.lst_folders)
         row = QHBoxLayout()
-        self.btn_add = QPushButton("＋ ADD")
+        self.btn_add = QPushButton("+ ADD")
         self.btn_add.setObjectName("NavBtn")
         self.btn_add.clicked.connect(self._add_folder)
-        self.btn_dl = QPushButton("＋  ADD MY DOWNLOADS FOLDER")
+        self.btn_dl = QPushButton("+  ADD MY DOWNLOADS FOLDER")
         self.btn_dl.setObjectName("NavBtn")
         self.btn_dl.clicked.connect(lambda: self.add_folder(default_download_dir()))
         self.btn_remove = QPushButton("REMOVE")
@@ -135,8 +135,8 @@ class WatchView(QWidget):
         ll.addWidget(self.btn_toggle)
 
         note = QLabel("Only files that appear AFTER watching starts are checked. Unfinished downloads "
-                      "(.crdownload, .part …) are ignored until they are complete. Every file is "
-                      "analysed in its own sandbox and saved to the case “Watch-Folder”.")
+                        "(.crdownload, .part …) are ignored until they are complete. Every file is "
+                        "analysed in its own sandbox and saved to the case “Watch-Folder”.")
         note.setWordWrap(True)
         note.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         ll.addWidget(note)
@@ -267,7 +267,7 @@ class WatchView(QWidget):
         w, self._watcher = self._watcher, None
         w.stop()
         self.chk_recursive.setEnabled(True)
-        LOG.log("◌ Folder watch stopped", "INFO")
+        LOG.log("○ Folder watch stopped", "INFO")
         self._after_state_change()
 
     def _after_state_change(self):
@@ -310,9 +310,9 @@ class WatchView(QWidget):
     def _on_result(self, path, res):
         self._checked += 1
         row = {"time": datetime.datetime.now().strftime("%H:%M:%S"), "path": path,
-               "name": Path(path).name, "folder": str(Path(path).parent), "id": None,
-               "ok": bool(res.get("ok")), "score": None, "level": "ERROR",
-               "headline": res.get("error") or ""}
+                "name": Path(path).name, "folder": str(Path(path).parent), "id": None,
+                "ok": bool(res.get("ok")), "score": None, "level": "ERROR",
+                "headline": res.get("error") or ""}
         if row["ok"]:
             sc, th = res.get("score") or {}, res.get("threat") or {}
             row.update(score=int(sc.get("score") or 0), level=sc.get("level") or "",

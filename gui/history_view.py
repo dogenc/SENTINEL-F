@@ -75,16 +75,16 @@ class HistoryView(QWidget):
         self.cmb_case.setMinimumWidth(240)
         self.cmb_case.currentIndexChanged.connect(self._on_case_changed)
         bar.addWidget(self.cmb_case)
-        self.btn_new_case = QPushButton("＋  NEW CASE")
+        self.btn_new_case = QPushButton("+  NEW CASE")
         self.btn_new_case.setObjectName("NavBtn")
         self.btn_new_case.clicked.connect(self._new_case)
         bar.addWidget(self.btn_new_case)
-        self.btn_route = QPushButton("🗺  ROUTE")
+        self.btn_route = QPushButton("ROUTE")
         self.btn_route.setObjectName("NavBtn")
         self.btn_route.setToolTip("Movement profile of all geotagged photos in the selected scope")
         self.btn_route.clicked.connect(lambda: self.show_route())
         bar.addWidget(self.btn_route)
-        self.btn_case_report = QPushButton("📄  CASE REPORT")
+        self.btn_case_report = QPushButton("CASE REPORT")
         self.btn_case_report.setObjectName("NavBtn")
         self.btn_case_report.clicked.connect(lambda: self.export_case_report())
         bar.addWidget(self.btn_case_report)
@@ -161,7 +161,7 @@ class HistoryView(QWidget):
         self.btn_assign.setObjectName("NavBtn")
         self.btn_assign.clicked.connect(self._assign_selected)
         act.addWidget(self.btn_assign)
-        self.btn_compare = QPushButton("⇄  COMPARE")
+        self.btn_compare = QPushButton("COMPARE")
         self.btn_compare.setObjectName("NavBtn")
         self.btn_compare.setToolTip("Select exactly two analyses: before/after comparison")
         self.btn_compare.clicked.connect(lambda: self.compare_selected())
@@ -171,7 +171,7 @@ class HistoryView(QWidget):
         self.btn_delete.clicked.connect(self._delete_selected)
         act.addWidget(self.btn_delete)
         act.addStretch(1)
-        self.btn_refresh = QPushButton("↻  REFRESH")
+        self.btn_refresh = QPushButton("REFRESH")
         self.btn_refresh.setObjectName("NavBtn")
         self.btn_refresh.clicked.connect(self.refresh)
         act.addWidget(self.btn_refresh)
@@ -296,7 +296,7 @@ class HistoryView(QWidget):
         t.setSortingEnabled(True)
         if st:
             self.lbl_stats.setText(
-                f"{st['analyses']} ANALYSES  ·  {st['files']} UNIQUE FILES  ·  "
+                f"{st['analyses']} ANALYSES  ·  {st['files']} UNIQUE FILES  · "
                 f"{st['high'] or 0} HIGH/CRIT  ·  {st['cases']} CASES")
         self._update_buttons()
 

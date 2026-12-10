@@ -15,6 +15,7 @@ import datetime
 import json
 import sqlite3
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
@@ -130,7 +131,7 @@ class HistoryDB:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        with self._connect() as con:
+        with self._conn() as con:
             con.executescript(SCHEMA)
             if con.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
                 self._backfill_fingerprints(con)
@@ -165,8 +166,23 @@ class HistoryDB:
         con.execute("PRAGMA foreign_keys = ON")
         return con
 
+    @contextmanager
+    def _conn(self):
+        """Verbindung öffnen, als Transaktion nutzen und danach schließen.
+
+        `with connection` committed nur, es schließt die Verbindung nicht – ohne das
+        explizite close() blieb pro Aufruf ein Dateihandle offen (auf Windows wird
+        die DB-Datei dadurch gesperrt).
+        """
+        con = self._connect()
+        try:
+            with con:
+                yield con
+        finally:
+            con.close()
+
     def _query(self, sql, args=()):
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             return [dict(r) for r in con.execute(sql, args).fetchall()]
 
     # ── Analysen ──────────────────────────────────────────────────────
@@ -185,7 +201,7 @@ class HistoryDB:
             json.dumps(th.get("families") or [], ensure_ascii=False),
             json.dumps(stored, ensure_ascii=False, default=_json_default),
         )
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             cur = con.execute(
                 "INSERT INTO analyses (case_id, analyzed_at, path, name, size, kind, md5, sha1, sha256,"
                 " score, level, headline, families, result_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
@@ -283,7 +299,7 @@ class HistoryDB:
     def update_result(self, analysis_id, result):
         """Gespeichertes Ergebnis ergänzen (z. B. Hash-Abfrage) – Kennzahlen bleiben unverändert."""
         stored = {k: v for k, v in result.items() if k != "history"}
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             con.execute("UPDATE analyses SET result_json = ? WHERE id = ?",
                         (json.dumps(stored, ensure_ascii=False, default=_json_default), analysis_id))
 
@@ -347,11 +363,11 @@ class HistoryDB:
     def assign(self, analysis_ids, case_id):
         """Analysen einem Fall zuordnen (case_id=None löst die Zuordnung)."""
         ids = list(analysis_ids)
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             con.executemany("UPDATE analyses SET case_id = ? WHERE id = ?", [(case_id, i) for i in ids])
 
     def delete_analyses(self, analysis_ids):
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             con.executemany("DELETE FROM analyses WHERE id = ?", [(i,) for i in analysis_ids])
 
     # ── Fälle ─────────────────────────────────────────────────────────
@@ -359,7 +375,7 @@ class HistoryDB:
         name = (name or "").strip()
         if not name:
             raise ValueError("Fallname darf nicht leer sein")
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             try:
                 return con.execute("INSERT INTO cases (name, description, created_at) VALUES (?,?,?)",
                                    (name, description or "", _now())).lastrowid
@@ -374,12 +390,12 @@ class HistoryDB:
 
     def delete_case(self, case_id):
         """Löscht den Fall; seine Analysen bleiben erhalten (ohne Fall)."""
-        with self._lock, self._connect() as con:
+        with self._lock, self._conn() as con:
             con.execute("DELETE FROM cases WHERE id = ?", (case_id,))
 
     def stats(self):
         r = self._query("SELECT COUNT(*) AS analyses, COUNT(DISTINCT sha256) AS files, "
-                        "SUM(CASE WHEN level IN ('HIGH RISK','CRITICAL') THEN 1 ELSE 0 END) AS high "
+                        "COALESCE(SUM(CASE WHEN level IN ('HIGH RISK','CRITICAL') THEN 1 ELSE 0 END), 0) AS high "
                         "FROM analyses")[0]
         r["cases"] = self._query("SELECT COUNT(*) AS n FROM cases")[0]["n"]
         return r

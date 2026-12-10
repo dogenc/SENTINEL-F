@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
 from config.settings import (
     T, APP_NAME, APP_VERSION, APP_CODENAME, APP_BUILD, FONT_MONO
 )
+from .widgets import Chip
 
 
 class BrandGlyph(QWidget):
@@ -95,19 +96,25 @@ class TitleBar(QWidget):
 
         lay.addStretch(1)
 
+        # Live state: isolated worker + classification banner
+        self.chip_state = Chip("ISOLATED WORKER · NO NETWORK", "ok")
+        lay.addWidget(self.chip_state)
+        lay.addSpacing(10)
+
         # Classification banner (purely aesthetic)
         self.lbl_class = QLabel("◈  CLASSIFIED · OPERATOR ONLY  ◈")
         self.lbl_class.setStyleSheet(
             f"color:{T['accent']}; font-size:8pt; letter-spacing:3px; font-weight:bold;"
             f"font-family:'{FONT_MONO}',monospace;"
-            f"border:1px solid {T['accent_dim']}; padding:2px 10px;"
+            f"border:1px solid {T['accent_dim']}; border-radius:4px; padding:2px 10px;"
+            f"background:rgba(53,255,138,0.06);"
         )
         lay.addWidget(self.lbl_class)
         lay.addSpacing(12)
 
         # Min/Max/Close
         self.btn_min = QPushButton("—", self)
-        self.btn_max = QPushButton("▢", self)
+        self.btn_max = QPushButton("□", self)
         self.btn_cls = QPushButton("✕", self)
         for b in (self.btn_min, self.btn_max, self.btn_cls):
             b.setObjectName("WinBtn")

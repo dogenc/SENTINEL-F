@@ -36,7 +36,7 @@ class IntelView(QWidget):
         self.lbl.setStyleSheet(f"color:{T['text_dim']}; font-size:10pt; padding:8px;"
                                f"border:1px solid {T['border']}; background:{T['card']};")
         top.addWidget(self.lbl, stretch=1)
-        self.btn = QPushButton("☁  LOOK UP HASHES")
+        self.btn = QPushButton("LOOK UP HASHES")
         self.btn.setObjectName("PrimaryBtn")
         self.btn.clicked.connect(lambda: self.run_lookup())
         top.addWidget(self.btn)
@@ -52,8 +52,8 @@ class IntelView(QWidget):
         self.table = t
         lay.addWidget(t, stretch=1)
         note = QLabel("Only the SHA-256 is sent – the file itself never leaves this computer. "
-                      "Enable with HASH_LOOKUP_ENABLED (or env DGKN_HASH_LOOKUP=1); VirusTotal/MalwareBazaar need "
-                      "your own keys (VT_API_KEY / MB_AUTH_KEY in config/local_secrets.py).")
+                        "Enable with HASH_LOOKUP_ENABLED (or env DGKN_HASH_LOOKUP=1); VirusTotal/MalwareBazaar need "
+                        "your own keys (VT_API_KEY / MB_AUTH_KEY in config/local_secrets.py).")
         note.setWordWrap(True)
         note.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         lay.addWidget(note)

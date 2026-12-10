@@ -96,10 +96,10 @@ class AIPanel(QWidget):
 
         cfg_lay.addStretch(1)
 
-        self.btn_detective = QPushButton("🕵  DETECTIVE")
+        self.btn_detective = QPushButton("DETECTIVE")
         self.btn_detective.setObjectName("PrimaryBtn")
         self.btn_detective.setToolTip("Evidence-linked incident narrative – every statement cites a finding.\n"
-                                      "Works offline (rule-based) and with the local model (verified).")
+                                        "Works offline (rule-based) and with the local model (verified).")
         self.btn_detective.clicked.connect(self.run_detective)
         self.btn_detective.setEnabled(False)
         cfg_lay.addWidget(self.btn_detective)
@@ -121,10 +121,10 @@ class AIPanel(QWidget):
         self.txt.setReadOnly(True)
         self.txt.setFont(QFont(FONT_MONO, 10))
         self.txt.setPlaceholderText(
-            "  SENTINEL-F standing by.\n"
-            "  ▸  Load a file & run a forensic analysis, then press "
+            " SENTINEL-F standing by.\n"
+            " ▸  Load a file & run a forensic analysis, then press "
             "'RUN SECOND-OPINION' to have the local AI review the findings.\n"
-            "  ▸  Or use the chat box below for freeform forensic questions."
+            " ▸  Or use the chat box below for freeform forensic questions."
         )
         root.addWidget(self.txt, stretch=1)
 
@@ -173,7 +173,8 @@ class AIPanel(QWidget):
                 f"font-family:'{FONT_MONO}',monospace;"
             )
         else:
-            self.lbl_status.setText(f"◉  OFFLINE  ·  {info}")
+            self.lbl_status.setText("OFFLINE  ·  OLLAMA NOT REACHED")
+            self.lbl_status.setToolTip(f"{info}\nStart Ollama with: ollama serve")
             self.lbl_status.setStyleSheet(
                 f"color:{T['err']}; font-size:9pt; letter-spacing:1.5px; font-weight:bold;"
                 f"font-family:'{FONT_MONO}',monospace;"
@@ -229,7 +230,7 @@ class AIPanel(QWidget):
             return
         ev = self.evidence()
         name = (self._last_result.get("file") or {}).get("name", "?")
-        self._write_system(f"─── 🕵 DETECTIVE  ·  {name}  ·  {len(ev)} evidence items  ·  "
+        self._write_system(f"─── DETECTIVE  ·  {name}  ·  {len(ev)} evidence items  · "
                            f"{datetime.datetime.now().strftime('%H:%M:%S')}  ────────")
         self._write_evidence(ev)
         if not self._online:
@@ -244,7 +245,7 @@ class AIPanel(QWidget):
     def _write_evidence(self, ev):
         self.txt.appendPlainText("EVIDENCE:")
         for e in ev:
-            self.txt.appendPlainText(f"  [{e['id']}] {e['kind']:<8} {e['text']}")
+            self.txt.appendPlainText(f" [{e['id']}] {e['kind']:<8} {e['text']}")
         self.txt.appendPlainText("")
 
     def _stream_llm(self, prompt, ev, header=""):
@@ -280,7 +281,7 @@ class AIPanel(QWidget):
         self.client.model = model
 
         self._write_system(
-            f"─── SENTINEL-F SECOND-OPINION  ·  {model}  "
+            f"─── SENTINEL-F SECOND-OPINION  ·  {model} "
             f"·  {datetime.datetime.now().strftime('%H:%M:%S')}  ────────"
         )
         self._busy = True

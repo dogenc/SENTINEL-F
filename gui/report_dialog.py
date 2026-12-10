@@ -81,19 +81,19 @@ def verify_dialog(parent, path=None):
     from core.signing import verify_file, own_fingerprint, KEY_DIR
     if path is None:
         path, _ = QFileDialog.getOpenFileName(parent, "Verify signed report", str(REPORT_DIR),
-                                              "Reports (*.html *.pdf);;All files (*.*)")
+                                                "Reports (*.html *.pdf);;All files (*.*)")
         if not path:
             return None
     res = verify_file(path)
-    lines = [("✔ " if res["valid"] else "✘ ") + res["reason"]]
+    lines = [("✔ " if res["valid"] else "✗ ") + res["reason"]]
     if res["signer"] is not None:
         lines.append(f"Signed by: {res['signer'] or '—'} · at {res['signed_at']}")
-        lines.append(f"Key: {res['key_fingerprint']}" + ("  (this workstation's key)" if res["own_key"] else
-                                                          "  (FOREIGN key – compare with the sender's fingerprint)"))
+        lines.append(f"Key: {res['key_fingerprint']}" + (" (this workstation's key)" if res["own_key"] else
+                                                            " (FOREIGN key – compare with the sender's fingerprint)"))
     ts = res.get("timestamp")
     if ts:
         lines.append(f"RFC 3161 time-stamp: {ts['gen_time']} · hash {'matches' if ts['hash_match'] else 'DOES NOT match'}"
-                     " (full chain check: openssl ts -verify)")
+                    " (full chain check: openssl ts -verify)")
     try:
         lines.append(f"\nYour public key: {own_fingerprint()}  ({KEY_DIR / 'ed25519_public.pem'})")
     except Exception:

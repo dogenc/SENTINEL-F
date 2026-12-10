@@ -32,8 +32,10 @@ def collect_files(paths, recursive=True, max_files=DEFAULT_MAX_FILES, skip_dirs=
         if key in seen:
             return True
         seen.add(key)
+        if len(out) >= max_files:        # erst ein wirklich übriger Treffer kürzt den Lauf
+            return False
         out.append(str(p))
-        return len(out) < max_files
+        return True
 
     for raw in paths:
         p = Path(raw)
@@ -46,7 +48,8 @@ def collect_files(paths, recursive=True, max_files=DEFAULT_MAX_FILES, skip_dirs=
             if recursive:
                 walker = os.walk(p, followlinks=False)
             else:
-                walker = [(str(p), [], [e.name for e in os.scandir(p) if e.is_file(follow_symlinks=False)])]
+                with os.scandir(p) as it:      # Iterator schließen, sonst bleibt das Verzeichnis-Handle offen
+                    walker = [(str(p), [], [e.name for e in it if e.is_file(follow_symlinks=False)])]
             for dirpath, dirnames, filenames in walker:
                 dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs)
                 for name in sorted(filenames):

@@ -1,15 +1,16 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║          DASHBOARD VIEW                                      ║
-║  Live clock · 3D Cesium globe · Manipulation gauge · stats   ║
+║  Mission header · 3D globe · manipulation gauge · stat tiles ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtCore import Qt, QUrl, QRectF
+from PyQt6.QtGui import QPainter, QColor, QPen, QBrush
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QFrame,
-    QScrollArea
+    QScrollArea,
 )
 
 try:
@@ -23,37 +24,71 @@ from config.settings import (
     T, CESIUM_ION_TOKEN, MAPTILER_KEY, RESOURCE_DIR, FONT_MONO, FONT_MONO_ALT,
     APP_CODENAME
 )
-from .widgets import LiveClock, ScoreGauge, StatCard, MiniBar, SeverityPill
+from .widgets import (
+    LiveClock, ScoreGauge, StatCard, MiniBar, SeverityPill, Chip, PulseDot,
+    GeoFallback, tint
+)
+
+
+class _GaugePanel(QFrame):
+    """Panel behind the gauge — painted corner marks like an instrument."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("Panel")
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(QColor(T['border_hot']), 1))
+        w, h, s = self.width(), self.height(), 10
+        for x, y, dx, dy in ((0, 0, 1, 1), (w - 1, 0, -1, 1),
+                             (0, h - 1, 1, -1), (w - 1, h - 1, -1, -1)):
+            p.drawLine(x, y, x + dx * s, y)
+            p.drawLine(x, y, x, y + dy * s)
+        p.end()
 
 
 class DashboardView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("DashboardView")
-        self._build()
         self._last_result = None
+        self._build()
 
     # ─── UI ────────────────────────────────────────────────────────────
     def _build(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
-        root.setSpacing(12)
+        root.setSpacing(11)
 
-        # Header: codename + clock
+        root.addWidget(self._build_header())
+
+        # Main grid: assessment | globe
+        grid_wrap = QHBoxLayout()
+        grid_wrap.setSpacing(11)
+        grid_wrap.addWidget(self._build_assessment())
+        grid_wrap.addWidget(self._build_globe(), stretch=1)
+        root.addLayout(grid_wrap, stretch=1)
+
+        root.addLayout(self._build_stats())
+
+    def _build_header(self):
         header = QFrame()
         header.setObjectName("Panel")
         header.setMinimumHeight(84)
         header_l = QHBoxLayout(header)
-        header_l.setContentsMargins(14, 6, 14, 6)
+        header_l.setContentsMargins(16, 8, 16, 8)
         header_l.setSpacing(18)
 
         left_col = QVBoxLayout()
-        left_col.setSpacing(0)
+        left_col.setSpacing(1)
         l1 = QLabel("OPERATION DESIGNATION")
         l1.setObjectName("CardTitle")
         l2 = QLabel(f"▶ {APP_CODENAME}  ·  FILE-FORENSIC INTELLIGENCE SUITE")
         l2.setStyleSheet(
-            f"color:{T['accent']}; font-size:13pt; font-weight:bold; letter-spacing:2px;"
+            f"color:{T['accent']}; font-size:12pt; font-weight:bold; letter-spacing:2px;"
             f"font-family:'{FONT_MONO}','{FONT_MONO_ALT}',monospace;"
         )
         l3 = QLabel("TIER-1 · CLEAR-EYES · OPERATOR-GRADE FORENSIC TELEMETRY")
@@ -61,74 +96,132 @@ class DashboardView(QWidget):
         left_col.addWidget(l1)
         left_col.addWidget(l2)
         left_col.addWidget(l3)
-        header_l.addLayout(left_col, stretch=2)
+        header_l.addLayout(left_col, stretch=0)
+
+        header_l.addStretch(1)
+
+        # Live posture chips
+        chips = QVBoxLayout()
+        chips.setSpacing(4)
+        row1 = QHBoxLayout()
+        row1.setSpacing(6)
+        self.chip_sandbox = Chip("SANDBOX · ISOLATED", "ok")
+        self.chip_network = Chip("NET · BLOCKED", "ok")
+        row1.addWidget(self.chip_sandbox)
+        row1.addWidget(self.chip_network)
+        row2 = QHBoxLayout()
+        row2.setSpacing(6)
+        self.chip_scope = Chip("SCOPE · FILE", "cyan")
+        self.chip_ai = Chip("AI · PROBING", "mute")
+        row2.addWidget(self.chip_scope)
+        row2.addWidget(self.chip_ai)
+        chips.addLayout(row1)
+        chips.addLayout(row2)
+        chips_w = QWidget()
+        chips_w.setLayout(chips)
+        header_l.addWidget(chips_w)
 
         self.clock = LiveClock(self)
-        header_l.addWidget(self.clock, stretch=1)
+        header_l.addWidget(self.clock)
+        return header
 
-        root.addWidget(header)
+    def _build_assessment(self):
+        left_panel = _GaugePanel()
+        left_panel.setMinimumWidth(330)
+        left_panel.setMaximumWidth(372)
 
-        # Main grid
-        grid_wrap = QHBoxLayout()
-        grid_wrap.setSpacing(12)
-
-        # LEFT — score gauge + findings panel
-        left_panel = QFrame()
-        left_panel.setObjectName("Panel")
-        left_panel.setMinimumWidth(320)
-        left_panel.setMaximumWidth(360)
         lp_lay = QVBoxLayout(left_panel)
-        lp_lay.setContentsMargins(10, 10, 10, 10)
+        lp_lay.setContentsMargins(12, 10, 12, 10)
         lp_lay.setSpacing(8)
 
+        hdr_row = QHBoxLayout()
         hdr = QLabel("▸  MANIPULATION ASSESSMENT")
         hdr.setObjectName("SectionHeader")
-        lp_lay.addWidget(hdr)
+        hdr_row.addWidget(hdr)
+        hdr_row.addStretch(1)
+        lp_lay.addLayout(hdr_row)
 
-        self.gauge = ScoreGauge(size=240)
+        self.gauge = ScoreGauge(size=236)
         lp_lay.addWidget(self.gauge, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        # Verdict strip
         self.lbl_verdict = QLabel("—  AWAITING FILE INPUT  —")
         self.lbl_verdict.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_verdict.setStyleSheet(
-            f"color:{T['text_dim']}; font-size:9pt; letter-spacing:3px; "
-            f"padding:6px; border-top:1px solid {T['border']};"
-            f"border-bottom:1px solid {T['border']}; font-weight:bold;"
-        )
+        self.lbl_verdict.setMinimumHeight(30)
+        self._verdict_style(T['text_dim'])
         lp_lay.addWidget(self.lbl_verdict)
 
-        # Top signals list
+        # Signal mix bars
+        mix_hdr = QLabel("▸  SIGNAL MIX")
+        mix_hdr.setObjectName("SectionHeader")
+        lp_lay.addWidget(mix_hdr)
+
+        self._mix_rows = {}
+        mix = QFrame()
+        mix.setObjectName("Card")
+        mix_l = QVBoxLayout(mix)
+        mix_l.setContentsMargins(10, 8, 10, 8)
+        mix_l.setSpacing(5)
+        for key, label, color in (("crit", "CRITICAL", T['crit']),
+                                  ("warn", "WARN", T['warn']),
+                                  ("info", "INFO", T['info']),
+                                  ("ok",  "OK",   T['ok'])):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            lbl = QLabel(label)
+            lbl.setStyleSheet(
+                f"color:{color}; font-size:8pt; font-weight:bold; letter-spacing:1px; background:transparent;"
+            )
+            lbl.setFixedWidth(66)
+            bar = MiniBar(0, 1, color)
+            val = QLabel("0")
+            val.setStyleSheet(
+                f"color:{T['text_dim']}; font-size:8pt; background:transparent;"
+            )
+            val.setFixedWidth(28)
+            val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(lbl)
+            row.addWidget(bar, stretch=1)
+            row.addWidget(val)
+            mix_l.addLayout(row)
+            self._mix_rows[key] = (bar, val)
+        lp_lay.addWidget(mix)
+
+        # Top signals
         sig_hdr = QLabel("▸  TOP SIGNALS")
         sig_hdr.setObjectName("SectionHeader")
         lp_lay.addWidget(sig_hdr)
 
         self.findings_frame = QFrame()
-        self.findings_frame.setObjectName("Card")
+        self.findings_frame.setStyleSheet("background: transparent;")
         self.findings_layout = QVBoxLayout(self.findings_frame)
-        self.findings_layout.setContentsMargins(8, 8, 8, 8)
-        self.findings_layout.setSpacing(5)
+        self.findings_layout.setContentsMargins(0, 0, 0, 0)
+        self.findings_layout.setSpacing(6)
         self._empty_findings_label()
 
         scroll = QScrollArea()
         scroll.setWidget(self.findings_frame)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet(f"background:{T['panel']};")
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("background: transparent;")
         lp_lay.addWidget(scroll, stretch=1)
+        return left_panel
 
-        grid_wrap.addWidget(left_panel)
-
-        # CENTER — globe
+    def _build_globe(self):
         center_panel = QFrame()
         center_panel.setObjectName("Panel")
         cp_lay = QVBoxLayout(center_panel)
-        cp_lay.setContentsMargins(10, 10, 10, 10)
-        cp_lay.setSpacing(6)
+        cp_lay.setContentsMargins(12, 10, 12, 10)
+        cp_lay.setSpacing(8)
 
+        head = QHBoxLayout()
         globe_hdr = QLabel("▸  SENTINEL GEO-TRACK  ·  LIVE GLOBE")
         globe_hdr.setObjectName("SectionHeader")
-        cp_lay.addWidget(globe_hdr)
+        head.addWidget(globe_hdr)
+        head.addStretch(1)
+        self.chip_geo = Chip("GEO · IDLE", "mute")
+        head.addWidget(self.chip_geo)
+        cp_lay.addLayout(head)
 
         if WEB_OK:
             self.web = QWebEngineView()
@@ -144,45 +237,36 @@ class DashboardView(QWidget):
             self.web.setMinimumHeight(380)
             cp_lay.addWidget(self.web, stretch=1)
         else:
-            warn = QLabel(
-                "⚠  PyQt6-WebEngine not installed.\n"
-                "    Install with:  pip install PyQt6-WebEngine\n"
-                "    3D globe will be available after restart."
-            )
-            warn.setStyleSheet(
-                f"color:{T['warn']}; padding:40px; background:{T['card']};"
-                f"border:1px solid {T['warn']}; letter-spacing:1px; font-size:10pt;"
-            )
-            warn.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            cp_lay.addWidget(warn, stretch=1)
+            self.geo = GeoFallback("PyQt6-WebEngine not installed · pip install PyQt6-WebEngine")
+            self.geo.setMinimumHeight(380)
+            cp_lay.addWidget(self.geo, stretch=1)
+        return center_panel
 
-        grid_wrap.addWidget(center_panel, stretch=2)
-        root.addLayout(grid_wrap, stretch=1)
-
-        # Bottom stat grid
+    def _build_stats(self):
         stat_grid = QGridLayout()
         stat_grid.setSpacing(10)
 
-        self.card_file     = StatCard("FILE",        "—",  "no file loaded")
-        self.card_size     = StatCard("SIZE",        "—",  "bytes / human-readable")
-        self.card_type     = StatCard("TYPE",        "—",  "detected category · magic")
-        self.card_hash     = StatCard("SHA-256",     "—",  "cryptographic digest",
-                                      color=T['cyan'])
-        self.card_signals  = StatCard("SIGNALS",     "0",  "heuristic findings",
-                                      color=T['accent'])
-        self.card_ai       = StatCard("OLLAMA",      "…",  "probing local AI",
-                                      color=T['text_dim'])
+        self.card_file    = StatCard("FILE",   "—", "no file loaded")
+        self.card_size    = StatCard("SIZE",   "—", "bytes / human-readable")
+        self.card_type    = StatCard("TYPE",   "—", "detected category · magic")
+        self.card_hash    = StatCard("SHA-256", "—", "cryptographic digest", color=T['cyan'])
+        self.card_signals = StatCard("SIGNALS", "0", "heuristic findings", color=T['accent'])
+        self.card_ai      = StatCard("OLLAMA", "…", "probing local AI", color=T['text_dim'])
 
-        stats = [
-            self.card_file, self.card_size, self.card_type,
-            self.card_hash, self.card_signals, self.card_ai,
-        ]
-        for i, card in enumerate(stats):
+        for i, card in enumerate((self.card_file, self.card_size, self.card_type,
+                                  self.card_hash, self.card_signals, self.card_ai)):
             stat_grid.addWidget(card, 0, i)
+        return stat_grid
 
-        root.addLayout(stat_grid)
+    # ─── Helpers ──────────────────────────────────────────────────────
+    def _verdict_style(self, color, hot=False):
+        border = color if hot else T['border']
+        self.lbl_verdict.setStyleSheet(
+            f"color:{color}; font-size:9pt; letter-spacing:2.5px; padding:5px;"
+            f"border-top:1px solid {border}; border-bottom:1px solid {border};"
+            f"font-weight:bold; background:{tint(color, 16).name(QColor.NameFormat.HexArgb)};"
+        )
 
-    # ─── Findings list helpers ────────────────────────────────────────
     def _clear_findings_layout(self):
         while self.findings_layout.count():
             item = self.findings_layout.takeAt(0)
@@ -192,13 +276,20 @@ class DashboardView(QWidget):
 
     def _empty_findings_label(self):
         self._clear_findings_layout()
-        lbl = QLabel("  No signals — run an analysis to populate this panel.")
-        lbl.setStyleSheet(
-            f"color:{T['text_mute']}; font-size:9pt; padding:10px 4px;"
-        )
+        lbl = QLabel(" No signals — run an analysis to populate this panel.")
         lbl.setWordWrap(True)
+        lbl.setStyleSheet(
+            f"color:{T['text_mute']}; font-size:9pt; padding:10px 4px; background:transparent;"
+        )
         self.findings_layout.addWidget(lbl)
         self.findings_layout.addStretch(1)
+
+    def _set_mix(self, counts):
+        peak = max(list(counts.values()) + [1])
+        for key, (bar, val) in self._mix_rows.items():
+            n = counts.get(key, 0)
+            bar.set_value(n, max(peak, 1))
+            val.setText(str(n))
 
     # ─── Cesium globe loader ──────────────────────────────────────────
     def _load_globe(self):
@@ -227,7 +318,17 @@ class DashboardView(QWidget):
     def set_ollama_status(self, ok, info):
         color = T['ok'] if ok else T['err']
         label = "ONLINE" if ok else "OFFLINE"
-        self.card_ai.set_value(label, info, color=color)
+        sub = info
+        if not ok:
+            sub = "not running · ollama serve"
+        self.card_ai.set_value(label, sub, color=color)
+        self.chip_ai.set(("AI · ONLINE" if ok else "AI · OFFLINE"),
+                        "ok" if ok else "err")
+
+    def set_scope(self, text, tone="cyan"):
+        self.chip_scope.set(f"SCOPE · {text}", tone)
+        self.chip_geo.set(f"GEO · {text}" if text == "ROUTE" else "GEO · IDLE",
+                            "warn" if text == "ROUTE" else "mute")
 
     def load_result(self, result):
         """result = dict from engines.run_forensic()"""
@@ -258,47 +359,54 @@ class DashboardView(QWidget):
             self.gauge.set_score(score.get("score", 0),
                                  score.get("level", "—"),
                                  score.get("color", T['text_mute']))
+            findings = score.get("findings") or []
+            top_w = max([f.get("weight", 0) for f in findings] + [0])
             self.card_signals.set_value(
                 str(score.get("total_signals", 0)),
-                f"Top weight {score.get('top', [{}])[0].get('weight', 0) if score.get('top') else 0}",
+                f"Top weight {round(top_w, 1)}",
                 color=score.get("color", T['accent'])
             )
             verdict = score.get("level", "—")
-            vcolor  = score.get("color", T['text_dim'])
+            vcolor = score.get("color", T['text_dim'])
             th = result.get("threat") or {}
-            self.lbl_verdict.setText(f"  VERDICT  ·  {verdict}  ")
+            self.lbl_verdict.setText(f" VERDICT  ·  {verdict} ")
             # Bereiche + Kernaussage als Tooltip: das Label ist schmal
+            tip = []
             if th.get("families"):
-                self.lbl_verdict.setToolTip(" · ".join(th["families"]) + "\n" + th.get("headline", ""))
-            self.lbl_verdict.setStyleSheet(
-                f"color:{vcolor}; font-size:9pt; letter-spacing:3px; "
-                f"padding:6px; border-top:1px solid {vcolor};"
-                f"border-bottom:1px solid {vcolor}; font-weight:bold;"
-            )
+                tip.append(" · ".join(th["families"]))
+            if th.get("headline"):
+                tip.append(th["headline"])
+            self.lbl_verdict.setToolTip("\n".join(tip))
+            self._verdict_style(vcolor, hot=(score.get("score", 0) >= 40))
+
+            counts = {"crit": 0, "warn": 0, "info": 0, "ok": 0}
+            for f in findings:
+                sev = (f.get("severity") or "INFO").upper()
+                key = {"CRIT": "crit", "WARN": "warn", "OK": "ok"}.get(sev, "info")
+                counts[key] += 1
+            self._set_mix(counts)
             self._populate_findings(score)
         else:
             self.gauge.reset()
             self.card_signals.set_value("0", "—")
             self.lbl_verdict.setText("—  ANALYSIS FAILED  —")
+            self._set_mix({})
             self._empty_findings_label()
 
     def reset(self):
         self._last_result = None
         self.gauge.reset()
         for card, title, sub in [
-            (self.card_file,    "—", "no file loaded"),
-            (self.card_size,    "—", "bytes / human-readable"),
-            (self.card_type,    "—", "detected category · magic"),
-            (self.card_hash,    "—", "cryptographic digest"),
+            (self.card_file,   "—", "no file loaded"),
+            (self.card_size,   "—", "bytes / human-readable"),
+            (self.card_type,   "—", "detected category · magic"),
+            (self.card_hash,   "—", "cryptographic digest"),
             (self.card_signals, "0", "heuristic findings"),
         ]:
             card.set_value(title, sub)
         self.lbl_verdict.setText("—  AWAITING FILE INPUT  —")
-        self.lbl_verdict.setStyleSheet(
-            f"color:{T['text_dim']}; font-size:9pt; letter-spacing:3px; "
-            f"padding:6px; border-top:1px solid {T['border']};"
-            f"border-bottom:1px solid {T['border']}; font-weight:bold;"
-        )
+        self._verdict_style(T['text_dim'])
+        self._set_mix({})
         self._empty_findings_label()
 
     # ─── Populate findings list ───────────────────────────────────────
@@ -309,55 +417,53 @@ class DashboardView(QWidget):
             self._empty_findings_label()
             return
 
-        # Sort by weight desc
         findings = sorted(findings, key=lambda f: f.get("weight", 0), reverse=True)
         max_w = max(f.get("weight", 1) for f in findings) or 1
 
         for f in findings[:30]:
+            sev = (f.get("severity") or "INFO").upper()
+            sev_color = {
+                "CRIT": T['err'], "WARN": T['warn'], "INFO": T['info'], "OK": T['ok'],
+            }.get(sev, T['info'])
+
             row = QFrame()
             row.setStyleSheet(
-                f"background:{T['bg']}; border:1px solid {T['border']}; padding:2px;"
+                f"background:{T['bg']}; border:1px solid {T['border']};"
+                f"border-left:2px solid {sev_color}; border-radius:4px;"
             )
             rl = QVBoxLayout(row)
-            rl.setContentsMargins(8, 6, 8, 6)
+            rl.setContentsMargins(8, 5, 8, 6)
             rl.setSpacing(3)
 
             top_row = QHBoxLayout()
             top_row.setSpacing(6)
 
-            pill = SeverityPill(f.get("severity", "INFO"))
+            pill = SeverityPill(sev)
             top_row.addWidget(pill)
-
-            code = QLabel(f.get("code", "?").upper())
-            code.setStyleSheet(
-                f"color:{T['cyan']}; font-size:8pt; font-weight:bold; letter-spacing:1.5px;"
-            )
-            top_row.addWidget(code)
             top_row.addStretch(1)
 
             w = QLabel(f"+{f.get('weight', 0):.1f}")
             w.setStyleSheet(
-                f"color:{T['accent']}; font-size:8pt; font-weight:bold;"
+                f"color:{T['accent']}; font-size:8pt; font-weight:bold; background:transparent;"
             )
             top_row.addWidget(w)
 
             rl.addLayout(top_row)
 
+            code = QLabel(f.get("code", "?").upper())
+            code.setWordWrap(True)
+            code.setStyleSheet(
+                f"color:{T['cyan']}; font-size:8pt; font-weight:bold; letter-spacing:1px;"
+                f"background:transparent;"
+            )
+            rl.addWidget(code)
+
             desc = QLabel(f.get("desc", ""))
             desc.setWordWrap(True)
-            desc.setStyleSheet(
-                f"color:{T['text']}; font-size:8pt;"
-            )
+            desc.setStyleSheet(f"color:{T['text']}; font-size:8pt; background:transparent;")
             rl.addWidget(desc)
 
-            bar = MiniBar(
-                f.get("weight", 0), max_w,
-                color={
-                    "CRIT": T['err'], "WARN": T['warn'],
-                    "INFO": T['info'], "OK": T['ok'],
-                }.get(f.get("severity", "INFO"), T['info'])
-            )
-            rl.addWidget(bar)
+            rl.addWidget(MiniBar(f.get("weight", 0), max_w, color=sev_color))
 
             self.findings_layout.addWidget(row)
 
@@ -371,14 +477,25 @@ class DashboardView(QWidget):
             js = (f"pinLocation({float(lon)}, {float(lat)}, {json.dumps(str(label))}); "
                   f"flyTo({float(lon)}, {float(lat)}, 2500000);")
             self.web.page().runJavaScript(js)
+            self.chip_geo.set(f"GEO · {float(lat):.2f} / {float(lon):.2f}", "ok")
+        elif not WEB_OK:
+            self.geo.add_pin(lon, lat, label)
+            self.chip_geo.set(f"GEO · {float(lat):.2f} / {float(lon):.2f}", "ok")
 
     def show_route(self, route):
         """Bewegungsprofil (core.geo.build_route) auf dem Globus zeichnen."""
+        points = route.get("points", [])
         if not (WEB_OK and hasattr(self, "web")):
+            if not WEB_OK:
+                for p in points:
+                    self.geo.add_pin(p["lon"], p["lat"], p["name"])
+                self.chip_geo.set(f"ROUTE · {len(points)} PINS", "warn")
+                return True
             return False
         import json
         flags = {leg["to_id"]: leg["flag"] for leg in route.get("legs", [])}
         pts = [{"lon": float(p["lon"]), "lat": float(p["lat"]), "label": str(p["name"]),
-                "flag": flags.get(p["id"])} for p in route.get("points", [])]
+                "flag": flags.get(p["id"])} for p in points]
         self.web.page().runJavaScript(f"window.drawRoute && drawRoute({json.dumps(pts)});")
+        self.chip_geo.set(f"ROUTE · {len(pts)} PINS", "warn")
         return True

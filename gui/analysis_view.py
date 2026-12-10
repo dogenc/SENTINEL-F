@@ -58,7 +58,7 @@ class AnalysisView(QWidget):
         self.btn_export_json.clicked.connect(self._export_json)
         self.btn_export_txt  = QPushButton("EXPORT TXT")
         self.btn_export_txt.clicked.connect(self._export_txt)
-        self.btn_report = QPushButton("📄  REPORT")
+        self.btn_report = QPushButton("REPORT")
         self.btn_report.setObjectName("PrimaryBtn")
         self.btn_report.setToolTip("Forensic report (HTML/PDF) with chain of custody")
         self.btn_report.clicked.connect(lambda: self.export_report())
@@ -72,25 +72,25 @@ class AnalysisView(QWidget):
         # Tabs
         self.tabs = QTabWidget()
         self.tabs.setObjectName("AnalysisTabs")      # kompakte Tabs: 14 Reiter passen auch bei 1400 px
-        self.tabs.addTab(self._build_preview_tab(),    "PREVIEW")
-        self.tabs.addTab(self._build_overview_tab(),   "OVERVIEW")
-        self.tabs.addTab(self._build_threats_tab(),    "THREATS")
+        self.tabs.addTab(self._build_preview_tab(),   "PREVIEW")
+        self.tabs.addTab(self._build_overview_tab(),  "OVERVIEW")
+        self.tabs.addTab(self._build_threats_tab(),   "THREATS")
         self.chain = ChainView()
-        self.tabs.addTab(self.chain,                   "CHAIN")
+        self.tabs.addTab(self.chain,                  "CHAIN")
         self.attack = AttackMatrix()
-        self.tabs.addTab(self.attack,                  "ATT&&CK")
+        self.tabs.addTab(self.attack,                 "ATT&&CK")
         self.timeline = TimelineView()
-        self.tabs.addTab(self.timeline,                "TIMELINE")
+        self.tabs.addTab(self.timeline,               "TIMELINE")
         self.similar = SimilarView()
-        self.tabs.addTab(self.similar,                 "SIMILAR")
+        self.tabs.addTab(self.similar,                "SIMILAR")
         self.lineage = LineageView()
-        self.tabs.addTab(self.lineage,                 "LINEAGE")
+        self.tabs.addTab(self.lineage,                "LINEAGE")
         self.intel = IntelView(db_fn=_history_db)
-        self.tabs.addTab(self.intel,                   "INTEL")
-        self.tabs.addTab(self._build_metadata_tab(),   "META")
-        self.tabs.addTab(self._build_findings_tab(),   "FINDINGS")
-        self.tabs.addTab(self._build_hashes_tab(),     "HASHES")
-        self.tabs.addTab(self._build_raw_tab(),        "JSON")
+        self.tabs.addTab(self.intel,                  "INTEL")
+        self.tabs.addTab(self._build_metadata_tab(),  "META")
+        self.tabs.addTab(self._build_findings_tab(),  "FINDINGS")
+        self.tabs.addTab(self._build_hashes_tab(),    "HASHES")
+        self.tabs.addTab(self._build_raw_tab(),       "JSON")
         root.addWidget(self.tabs, stretch=1)
 
     # ── Tab: Preview ─────────────────────────────────────────────────
@@ -100,7 +100,7 @@ class AnalysisView(QWidget):
         lay.setContentsMargins(10, 10, 10, 10)
         lay.setSpacing(6)
 
-        self.preview_header = QLabel("  —  no file loaded")
+        self.preview_header = QLabel(" —  no file loaded")
         self.preview_header.setStyleSheet(
             f"color:{T['text_dim']}; font-size:9pt; letter-spacing:2px; padding:4px;"
         )
@@ -131,9 +131,9 @@ class AnalysisView(QWidget):
         )
         self.preview_text.setMinimumHeight(180)
         self.preview_text.setPlainText(
-            "  No file loaded.\n\n"
-            "  → Any file type appears here after analysis (images, PDFs, Office,\n"
-            "    programs, archives, scripts, mails … as rendering or hex view)."
+            " No file loaded.\n\n"
+            " → Any file type appears here after analysis (images, PDFs, Office,\n"
+            "   programs, archives, scripts, mails … as rendering or hex view)."
         )
         lay.addWidget(self.preview_text)
         return w
@@ -145,7 +145,7 @@ class AnalysisView(QWidget):
         lay.setContentsMargins(10, 10, 10, 10)
         lay.setSpacing(6)
 
-        self.lbl_threat = QLabel("  —  no file analyzed")
+        self.lbl_threat = QLabel(" —  no file analyzed")
         self.lbl_threat.setWordWrap(True)
         self.lbl_threat.setStyleSheet(
             f"color:{T['text_dim']}; font-size:10pt; letter-spacing:1px; padding:8px;"
@@ -172,11 +172,11 @@ class AnalysisView(QWidget):
         self.txt_overview.setReadOnly(True)
         self.txt_overview.setFont(QFont(FONT_MONO, 10))
         self.txt_overview.setPlainText(
-            "  No file analyzed yet.\n\n"
-            "  → Drop a file on the dashboard, or open one via the sidebar.\n"
-            "  → Supported: ANY file type — deep forensics for images, PDFs and Office;\n"
-            "    threat analysis for programs, archives (zip bombs), scripts, web,\n"
-            "    shortcuts, RTF, e-mails, databases and everything else."
+            " No file analyzed yet.\n\n"
+            " → Drop a file on the dashboard, or open one via the sidebar.\n"
+            " → Supported: ANY file type — deep forensics for images, PDFs and Office;\n"
+            "   threat analysis for programs, archives (zip bombs), scripts, web,\n"
+            "   shortcuts, RTF, e-mails, databases and everything else."
         )
         lay.addWidget(self.txt_overview)
         return w
@@ -227,7 +227,7 @@ class AnalysisView(QWidget):
         lay.addWidget(self.tbl_hash)
 
         info = QLabel(
-            "  Cryptographic digests — copy to clipboard by selecting + Ctrl+C."
+            " Cryptographic digests — copy to clipboard by selecting + Ctrl+C."
         )
         info.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt; padding:6px;")
         lay.addWidget(info)
@@ -307,8 +307,8 @@ class AnalysisView(QWidget):
         self.btn_export_txt.setEnabled(False)
         self.btn_report.setEnabled(False)
         self.txt_overview.setPlainText(
-            "  No file analyzed yet.\n\n"
-            "  → Drop a file on the dashboard, or open one via the sidebar."
+            " No file analyzed yet.\n\n"
+            " → Drop a file on the dashboard, or open one via the sidebar."
         )
         self.tbl_meta.setRowCount(0)
         self.tbl_find.setRowCount(0)
@@ -323,14 +323,14 @@ class AnalysisView(QWidget):
         self.lineage.set_data(None, None)
         self.tabs.setTabText(self.tabs.indexOf(self.lineage), "LINEAGE")
         self.tabs.setTabText(self.tabs.indexOf(self.timeline), "TIMELINE")
-        self.lbl_threat.setText("  —  no file analyzed")
+        self.lbl_threat.setText(" —  no file analyzed")
         self.txt_raw.setPlainText("// no data")
-        self.preview_header.setText("  —  no file loaded")
+        self.preview_header.setText(" —  no file loaded")
         self.preview_image.clear()
         self.preview_image.setText("")
         self.preview_text.setPlainText(
-            "  No file loaded.\n\n"
-            "  → Any file type appears here after analysis."
+            " No file loaded.\n\n"
+            " → Any file type appears here after analysis."
         )
 
     # ─────────────────────────────────────────────────────────────────
@@ -349,17 +349,17 @@ class AnalysisView(QWidget):
         self.preview_text.clear()
 
         if not path or not Path(path).exists():
-            self.preview_header.setText("  —  file unavailable")
-            self.preview_text.setPlainText("  File no longer accessible at recorded path.")
+            self.preview_header.setText(" —  file unavailable")
+            self.preview_text.setPlainText(" File no longer accessible at recorded path.")
             return
 
-        self.preview_header.setText(f"  PREVIEW  ·  {name}  ·  {ext or kind}")
+        self.preview_header.setText(f" PREVIEW  ·  {name}  ·  {ext or kind}")
 
         sb = r.get("sandbox") or {}
         if sb.get("isolated"):
             # Sicherer Pfad: das Original wird in der App NIE geparst – nur das
             # in der Sandbox neu kodierte PNG bzw. deren Textauszug wird gezeigt.
-            self.preview_header.setText(f"  PREVIEW  ·  {name}  ·  {ext or kind}  ·  🛡 SANDBOX-RENDERED")
+            self.preview_header.setText(f" PREVIEW  ·  {name}  ·  {ext or kind}  ·  SANDBOX-RENDERED")
             self._preview_sandboxed(path, r, sb)
             return
 
@@ -374,7 +374,7 @@ class AnalysisView(QWidget):
                 self._preview_generic(path, r)
         except Exception as e:
             self.preview_text.setPlainText(
-                f"  Preview error: {e}\n\n  (Analysis itself is unaffected.)"
+                f" Preview error: {e}\n\n  (Analysis itself is unaffected.)"
             )
 
     def _preview_image_file(self, path):
@@ -388,10 +388,10 @@ class AnalysisView(QWidget):
                 qimg = QImage.fromData(buf.getvalue(), "PNG")
                 pm = QPixmap.fromImage(qimg)
             except Exception as e:
-                self.preview_text.setPlainText(f"  Could not decode image: {e}")
+                self.preview_text.setPlainText(f" Could not decode image: {e}")
                 return
         if pm.isNull():
-            self.preview_text.setPlainText("  Image could not be decoded.")
+            self.preview_text.setPlainText(" Image could not be decoded.")
             return
         scaled = pm.scaled(
             1200, 900,
@@ -400,7 +400,7 @@ class AnalysisView(QWidget):
         )
         self.preview_image.setPixmap(scaled)
         self.preview_text.setPlainText(
-            f"  {pm.width()} × {pm.height()} px  ·  rendered from source image."
+            f" {pm.width()} × {pm.height()} px  ·  rendered from source image."
         )
 
     def _preview_pdf(self, path):
@@ -423,35 +423,35 @@ class AnalysisView(QWidget):
                 self.preview_image.setPixmap(pm)
                 rendered = True
         except Exception as e:
-            text_lines.append(f"  [pdf2image unavailable: {e}]")
-            text_lines.append("  Install poppler to enable visual PDF preview.")
+            text_lines.append(f" [pdf2image unavailable: {e}]")
+            text_lines.append(" Install poppler to enable visual PDF preview.")
             text_lines.append("")
 
         # Always try to extract text for the lower pane
         try:
             import pikepdf
             with pikepdf.open(path) as pdf:
-                text_lines.append(f"  Pages: {len(pdf.pages)}")
+                text_lines.append(f" Pages: {len(pdf.pages)}")
                 try:
                     with pdf.open_metadata() as md:
                         for k, v in list(md.items())[:20]:
-                            text_lines.append(f"  {k}: {str(v)[:200]}")
+                            text_lines.append(f" {k}: {str(v)[:200]}")
                 except Exception:
                     pass
         except Exception as e:
-            text_lines.append(f"  (pikepdf read error: {e})")
+            text_lines.append(f" (pikepdf read error: {e})")
 
         if not rendered:
             self.preview_image.setText(
-                "  PDF visual preview unavailable.\n"
-                "  Install poppler-windows + pdf2image for page rendering."
+                " PDF visual preview unavailable.\n"
+                " Install poppler-windows + pdf2image for page rendering."
             )
             self.preview_image.setStyleSheet(
                 f"background:{T['bg']}; border:1px solid {T['border']};"
                 f"color:{T['text_mute']}; font-size:10pt; padding:40px;"
             )
 
-        self.preview_text.setPlainText("\n".join(text_lines) or "  (no text extracted)")
+        self.preview_text.setPlainText("\n".join(text_lines) or " (no text extracted)")
 
     def _preview_document(self, path, ext):
         lines = []
@@ -459,60 +459,60 @@ class AnalysisView(QWidget):
             if ext == ".docx":
                 from docx import Document
                 doc = Document(path)
-                lines.append(f"  DOCX  ·  {len(doc.paragraphs)} paragraphs  ·  "
+                lines.append(f" DOCX  ·  {len(doc.paragraphs)} paragraphs  · "
                              f"{len(doc.tables)} tables")
-                lines.append("  " + "─" * 60)
+                lines.append(" " + "─" * 60)
                 lines.append("")
                 shown = 0
                 for p in doc.paragraphs:
                     txt = (p.text or "").strip()
                     if txt:
-                        lines.append("  " + txt[:400])
+                        lines.append(" " + txt[:400])
                         shown += 1
                         if shown >= 120:
-                            lines.append("  …")
+                            lines.append(" …")
                             break
             elif ext == ".xlsx":
                 from openpyxl import load_workbook
                 wb = load_workbook(path, data_only=True, read_only=True)
-                lines.append(f"  XLSX  ·  sheets: {wb.sheetnames}")
-                lines.append("  " + "─" * 60)
+                lines.append(f" XLSX  ·  sheets: {wb.sheetnames}")
+                lines.append(" " + "─" * 60)
                 for sname in wb.sheetnames[:6]:
                     ws = wb[sname]
-                    lines.append(f"\n  ── SHEET: {sname} ──")
+                    lines.append(f"\n ── SHEET: {sname} ──")
                     rowcount = 0
                     for row in ws.iter_rows(values_only=True):
                         cells = [str(c) if c is not None else "" for c in row[:10]]
-                        lines.append("  " + " | ".join(cells)[:400])
+                        lines.append(" " + " | ".join(cells)[:400])
                         rowcount += 1
                         if rowcount >= 40:
-                            lines.append("  …")
+                            lines.append(" …")
                             break
             elif ext == ".pptx":
                 from pptx import Presentation
                 pres = Presentation(path)
-                lines.append(f"  PPTX  ·  {len(pres.slides)} slides")
-                lines.append("  " + "─" * 60)
+                lines.append(f" PPTX  ·  {len(pres.slides)} slides")
+                lines.append(" " + "─" * 60)
                 for i, slide in enumerate(pres.slides[:40], 1):
-                    lines.append(f"\n  ── SLIDE {i} ──")
+                    lines.append(f"\n ── SLIDE {i} ──")
                     for shape in slide.shapes:
                         if shape.has_text_frame:
                             for para in shape.text_frame.paragraphs:
                                 txt = (para.text or "").strip()
                                 if txt:
-                                    lines.append("  " + txt[:300])
+                                    lines.append(" " + txt[:300])
             elif ext in (".doc", ".xls", ".ppt"):
-                lines.append(f"  Legacy OLE document ({ext}).")
-                lines.append("  Textual preview not supported for legacy binary "
-                             "Office formats — see OVERVIEW / METADATA tabs.")
+                lines.append(f" Legacy OLE document ({ext}).")
+                lines.append(" Textual preview not supported for legacy binary "
+                            "Office formats — see OVERVIEW / METADATA tabs.")
             else:
-                lines.append(f"  Unsupported document extension: {ext}")
+                lines.append(f" Unsupported document extension: {ext}")
         except Exception as e:
-            lines.append(f"  Document parse error: {e}")
+            lines.append(f" Document parse error: {e}")
 
-        self.preview_text.setPlainText("\n".join(lines) or "  (empty document)")
+        self.preview_text.setPlainText("\n".join(lines) or " (empty document)")
         self.preview_image.setText(
-            f"  {ext.upper().lstrip('.')} DOCUMENT\n\n  Text preview shown below."
+            f" {ext.upper().lstrip('.')} DOCUMENT\n\n  Text preview shown below."
         )
         self.preview_image.setStyleSheet(
             f"background:{T['bg']}; border:1px solid {T['border']};"
@@ -527,28 +527,28 @@ class AnalysisView(QWidget):
         base = an.get("baseline") or {}
         with open(path, "rb") as f:
             head = f.read(2048)
-        lines = [f"  {ft.get('description', 'Unknown')}  ·  {len(head)} of "
+        lines = [f" {ft.get('description', 'Unknown')}  ·  {len(head)} of "
                  f"{(r.get('file') or {}).get('size', 0):,} bytes shown", ""]
         for off in range(0, len(head), 16):
             chunk = head[off:off + 16]
             hx = " ".join(f"{b:02X}" for b in chunk)
             asc = "".join(chr(b) if 32 <= b < 127 else "·" for b in chunk)
-            lines.append(f"  {off:08X}  {hx:<47}  {asc}")
+            lines.append(f" {off:08X}  {hx:<47}  {asc}")
         iocs = base.get("iocs") or {}
         if iocs:
-            lines += ["", "  ─── INDICATORS ───────────────────────────────"]
+            lines += ["", " ─── INDICATORS ───────────────────────────────"]
             for k, vals in iocs.items():
                 for v in vals[:8]:
-                    lines.append(f"    {k:<9} {v.get('sample', v) if isinstance(v, dict) else v}")
+                    lines.append(f"   {k:<9} {v.get('sample', v) if isinstance(v, dict) else v}")
         if ft.get("is_text"):
             try:
                 txt = head.decode("utf-8", "replace")
-                lines += ["", "  ─── TEXT (first 2 KB, never executed) ───────", txt]
+                lines += ["", " ─── TEXT (first 2 KB, never executed) ───────", txt]
             except Exception:
                 pass
         self.preview_text.setPlainText("\n".join(lines))
-        self.preview_image.setText(f"  {ft.get('description', 'BINARY').upper()}\n\n"
-                                   f"  {r.get('threat', {}).get('verdict', '')}\n\n  Hex view below.")
+        self.preview_image.setText(f" {ft.get('description', 'BINARY').upper()}\n\n"
+                                   f" {r.get('threat', {}).get('verdict', '')}\n\n  Hex view below.")
         self.preview_image.setStyleSheet(
             f"background:{T['bg']}; border:1px solid {T['border']};"
             f"color:{T['text_dim']}; font-size:11pt; letter-spacing:2px; padding:60px;"
@@ -558,7 +558,7 @@ class AnalysisView(QWidget):
         self._preview_generic(path, r)          # Hexdump + IOCs (nur rohe Bytes, kein Parser)
         text = sb.get("preview_text")
         if text:
-            self.preview_text.setPlainText("  ─── CONTENT (extracted inside sandbox) ───\n\n" + text
+            self.preview_text.setPlainText(" ─── CONTENT (extracted inside sandbox) ───\n\n" + text
                                            + "\n\n" + self.preview_text.toPlainText())
         png = sb.get("preview_png")
         if png and Path(png).is_file():
@@ -572,7 +572,7 @@ class AnalysisView(QWidget):
                     self.preview_image.setStyleSheet(f"background:{T['bg']}; border:1px solid {T['border']};")
                     self.preview_image.setPixmap(pm)
         if sb.get("violation"):
-            self.preview_image.setText(f"  🛡 SANDBOX STOPPED THE ANALYSIS\n\n  {sb['violation']}")
+            self.preview_image.setText(f" SANDBOX STOPPED THE ANALYSIS\n\n  {sb['violation']}")
 
     def _render_threats(self, r):
         th = r.get("threat") or {}
@@ -580,9 +580,9 @@ class AnalysisView(QWidget):
         color = score.get("color", T['text_dim'])
         fam = " · ".join(th.get("families") or []) or "—"
         self.lbl_threat.setText(
-            f"  VERDICT  {th.get('verdict', '—')}  ·  {th.get('score', 0)}/100  ·  "
+            f" VERDICT  {th.get('verdict', '—')}  ·  {th.get('score', 0)}/100  · "
             f"{th.get('critical', 0)} CRIT / {th.get('warnings', 0)} WARN\n"
-            f"  AREAS    {fam}\n  ▸ {th.get('headline', '—')}"
+            f" AREAS    {fam}\n  ▸ {th.get('headline', '—')}"
         )
         self.lbl_threat.setStyleSheet(
             f"color:{color}; font-size:10pt; letter-spacing:1px; padding:8px;"
@@ -601,7 +601,7 @@ class AnalysisView(QWidget):
             worst = fs[0]["severity"] if fs else "OK"
             top = QTreeWidgetItem([f"{name.upper()}", f"{len(fs)} signal(s) · worst: {worst}"])
             top.setForeground(0, self._qc({"CRIT": T['err'], "WARN": T['warn'],
-                                           "INFO": T['info']}.get(worst, T['ok'])))
+                                            "INFO": T['info']}.get(worst, T['ok'])))
             self.tree_threats.addTopLevelItem(top)
             if fs:
                 fnode = QTreeWidgetItem(["signals", str(len(fs))])
@@ -656,83 +656,83 @@ class AnalysisView(QWidget):
         lines.append("║           FORENSIC INTELLIGENCE REPORT — SENTINEL-F          ║")
         lines.append("╚══════════════════════════════════════════════════════════════╝")
         lines.append("")
-        lines.append(f"  TIMESTAMP  : {r.get('timestamp', datetime.datetime.now().isoformat(sep=' '))}")
+        lines.append(f" TIMESTAMP  : {r.get('timestamp', datetime.datetime.now().isoformat(sep=' '))}")
         if r.get("history"):
-            lines.append(f"  SOURCE     : HISTORY #{r['history']['id']} — stored result, file not re-analysed")
-        lines.append(f"  FILE       : {fi.get('name', '—')}")
-        lines.append(f"  PATH       : {fi.get('path', '—')}")
-        lines.append(f"  SIZE       : {fi.get('size_h', '—')}  ({fi.get('size', 0):,} bytes)")
-        lines.append(f"  MODIFIED   : {fi.get('modified', '—')}")
-        lines.append(f"  EXT        : {fi.get('extension', '—')}")
+            lines.append(f" SOURCE     : HISTORY #{r['history']['id']} — stored result, file not re-analysed")
+        lines.append(f" FILE       : {fi.get('name', '—')}")
+        lines.append(f" PATH       : {fi.get('path', '—')}")
+        lines.append(f" SIZE       : {fi.get('size_h', '—')}  ({fi.get('size', 0):,} bytes)")
+        lines.append(f" MODIFIED   : {fi.get('modified', '—')}")
+        lines.append(f" EXT        : {fi.get('extension', '—')}")
         ft = r.get("filetype") or {}
         cat = (f"{ft['category']} / {ft['subtype']}" if ft and magic[0] == "unknown"
                else f"{magic[0]} / {magic[1]}")
-        lines.append(f"  CATEGORY   : {cat}")
-        lines.append(f"  MAGIC      : {magic[2]}")
+        lines.append(f" CATEGORY   : {cat}")
+        lines.append(f" MAGIC      : {magic[2]}")
         if ft:
-            lines.append(f"  TRUE TYPE  : {ft.get('description', '—')}"
-                         + ("   ⚠ EXTENSION MISMATCH" if ft.get("extension_mismatch") else ""))
+            lines.append(f" TRUE TYPE  : {ft.get('description', '—')}"
+                         + ("  ⚠ EXTENSION MISMATCH" if ft.get("extension_mismatch") else ""))
         lines.append("")
         th = r.get("threat") or {}
         if th:
-            lines.append("  ─── THREAT ANALYSIS ─────────────────────────────────────────")
-            lines.append(f"    VERDICT  : {th.get('verdict', '—')}   "
+            lines.append(" ─── THREAT ANALYSIS ─────────────────────────────────────────")
+            lines.append(f"   VERDICT  : {th.get('verdict', '—')}  "
                          f"({th.get('critical', 0)} critical · {th.get('warnings', 0)} warnings)")
             if th.get("families"):
-                lines.append(f"    AREAS    : {' · '.join(th['families'])}")
-            lines.append(f"    HEADLINE : {th.get('headline', '—')}")
+                lines.append(f"   AREAS    : {' · '.join(th['families'])}")
+            lines.append(f"   HEADLINE : {th.get('headline', '—')}")
             tl_warn = [a for a in (r.get("timeline") or {}).get("anomalies", []) if a["severity"] == "WARN"]
             for a in tl_warn[:3]:
-                lines.append(f"    TIMELINE : ⚠ {a['desc']}")
+                lines.append(f"   TIMELINE : ⚠ {a['desc']}")
             hot = [t for t in attack_map(r)["techniques"] if t["severity"] != "INFO"]
             if hot:
-                lines.append(f"    ATT&CK   : {' · '.join(t['id'] for t in hot[:8])}"
+                lines.append(f"   ATT&CK   : {' · '.join(t['id'] for t in hot[:8])}"
                              + (f" (+{len(hot) - 8})" if len(hot) > 8 else ""))
             an = (r.get("report") or {}).get("analyzers") or {}
             ran = [f"{k} ({v.get('_ms', '?')} ms)" for k, v in an.items() if isinstance(v, dict)]
             if ran:
-                lines.append(f"    ENGINES  : {', '.join(ran)}")
+                lines.append(f"   ENGINES  : {', '.join(ran)}")
             sb = r.get("sandbox") or {}
             if sb.get("isolated"):
-                lines.append(f"    SANDBOX  : isolated · integrity {sb.get('integrity', '?')} · no child processes · "
+                lines.append(f"   SANDBOX  : isolated · integrity {sb.get('integrity', '?')} · no child processes · "
                              f"RAM ≤ {(sb.get('memory_limit') or 0) >> 30} GiB · peak "
                              f"{(sb.get('peak_memory') or 0) >> 20} MiB · {sb.get('seconds', '?')} s")
                 if sb.get("violation"):
-                    lines.append(f"    ⚠ STOPPED: {sb['violation']}")
+                    lines.append(f"   ⚠ STOPPED: {sb['violation']}")
             elif sb:
-                lines.append("    SANDBOX  : not available — analysed in-process")
+                lines.append("   SANDBOX  : not available — analysed in-process")
             arc = (an.get("archive") or {}).get("stats")
             if arc:
-                lines.append(f"    ARCHIVE  : {arc.get('entries', 0)} entries · ratio "
+                lines.append(f"   ARCHIVE  : {arc.get('entries', 0)} entries · ratio "
                              f"{max(arc.get('declared_ratio') or 0, arc.get('measured_ratio') or 0, arc.get('cumulative_ratio') or 0):,.1f}:1"
                              f" · depth {arc.get('max_depth', 0)}")
             if (r.get("report") or {}).get("legacy_error"):
-                lines.append(f"    NOTE     : classic engine failed — {r['report']['legacy_error'][:80]}")
+                lines.append(f"   NOTE     : classic engine failed — {r['report']['legacy_error'][:80]}")
             lines.append("")
-        lines.append("  ─── CRYPTOGRAPHIC DIGESTS ───────────────────────────────────")
+        lines.append(" ─── CRYPTOGRAPHIC DIGESTS ───────────────────────────────────")
         hashes = r.get("hashes") or {}
-        lines.append(f"    MD5      : {hashes.get('md5',    '—')}")
-        lines.append(f"    SHA-1    : {hashes.get('sha1',   '—')}")
-        lines.append(f"    SHA-256  : {hashes.get('sha256', '—')}")
+        lines.append(f"   MD5      : {hashes.get('md5',    '—')}")
+        lines.append(f"   SHA-1    : {hashes.get('sha1',   '—')}")
+        lines.append(f"   SHA-256  : {hashes.get('sha256', '—')}")
         lines.append("")
-        lines.append("  ─── MANIPULATION ASSESSMENT ─────────────────────────────────")
-        lines.append(f"    SCORE    : {score.get('score', 0)} / 100")
-        lines.append(f"    LEVEL    : {score.get('level', '—')}")
-        lines.append(f"    SIGNALS  : {len(findings)} total")
+        lines.append(" ─── MANIPULATION ASSESSMENT ─────────────────────────────────")
+        lines.append(f"   SCORE    : {score.get('score', 0)} / 100")
+        lines.append(f"   LEVEL    : {score.get('level', '—')}")
+        lines.append(f"   SIGNALS  : {len(findings)} total")
         lines.append("")
         if top:
-            lines.append("  ─── TOP-WEIGHT SIGNALS ──────────────────────────────────────")
+            lines.append(" ─── TOP-WEIGHT SIGNALS ──────────────────────────────────────")
             for f in top:
                 lines.append(
-                    f"    [{f.get('severity','?'):<4}]  +{f.get('weight',0):>5.1f}  "
+                    f"   [{f.get('severity','?'):<4}]  +{f.get('weight',0):>5.1f} "
                     f"{f.get('code','?'):<26}  {f.get('desc','')}"
                 )
             lines.append("")
         if r.get("error"):
-            lines.append("  ─── ERROR ───────────────────────────────────────────────────")
-            lines.append(f"    {r['error']}")
+            lines.append(" ─── ERROR ───────────────────────────────────────────────────")
+            lines.append(f"   {r['error']}")
             lines.append("")
-        lines.append("  ─── END OF REPORT ───────────────────────────────────────────")
+        lines.append(" ─── END OF REPORT ───────────────────────────────────────────")
         return "\n".join(lines)
 
     def _render_metadata_table(self, r):
@@ -786,9 +786,9 @@ class AnalysisView(QWidget):
             return None
 
         for key, label in (
-            ("redactions",       "redactions.count"),
-            ("embedded_images",  "pdf.embedded_images"),
-            ("links",            "pdf.links"),
+            ("redactions",      "redactions.count"),
+            ("embedded_images", "pdf.embedded_images"),
+            ("links",           "pdf.links"),
         ):
             c = _count(rep.get(key))
             if c is not None:
@@ -820,7 +820,7 @@ class AnalysisView(QWidget):
         for i, f in enumerate(findings):
             sev = f.get("severity", "INFO")
             color_map = {"CRIT": T['err'], "WARN": T['warn'],
-                         "INFO": T['info'], "OK": T['ok']}
+                        "INFO": T['info'], "OK": T['ok']}
             sev_item  = QTableWidgetItem(sev)
             sev_item.setForeground(self._qc(color_map.get(sev, T['info'])))
             code_item = QTableWidgetItem(f.get("code", "?"))
@@ -934,7 +934,7 @@ class AnalysisView(QWidget):
                 f.write("=== ALL FINDINGS ===\n")
                 for fnd in (self._result.get("score") or {}).get("findings", []):
                     f.write(
-                        f"[{fnd.get('severity','?'):<4}] +{fnd.get('weight',0):>5.1f}  "
+                        f"[{fnd.get('severity','?'):<4}] +{fnd.get('weight',0):>5.1f} "
                         f"{fnd.get('code','?'):<28}  {fnd.get('desc','')}\n"
                     )
             QMessageBox.information(self, "Export", f"Report written:\n{path}")

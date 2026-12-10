@@ -119,7 +119,7 @@ class ThumbnailsView(QWidget):
         root.addLayout(top)
 
         note = QLabel(
-            "ⓘ  Vorschaubilder bleiben oft erhalten, auch wenn die Originaldatei "
+            "(i)  Vorschaubilder bleiben oft erhalten, auch wenn die Originaldatei "
             "geloescht oder auf einen USB-Stick verschoben wurde. "
             "Thumbcaches enthalten KEINE Dateipfade — nur Bilddaten + Hash-IDs."
         )
@@ -269,7 +269,7 @@ class ThumbnailsView(QWidget):
     # ── Log ─────────────────────────────────────────────────────────────
     def _append_log(self, level, msg):
         col = {"INFO": T["info"], "OK": T["ok"], "WARN": T["warn"],
-               "ERR": T["err"]}.get(level, T["info"])
+                "ERR": T["err"]}.get(level, T["info"])
         tag = {"INFO": "[*]", "OK": "[+]", "WARN": "[!]", "ERR": "[x]"}.get(level, "[ ]")
         self.log_text.appendHtml(
             f"<span style='color:{col};'>{tag}</span> "

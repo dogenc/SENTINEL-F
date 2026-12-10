@@ -10,7 +10,8 @@ from PyQt6.QtCore import Qt, QObject, pyqtSignal
 from PyQt6.QtGui import QIcon, QColor, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
-    QStackedWidget, QFileDialog, QMessageBox, QProgressBar, QApplication, QButtonGroup
+    QStackedWidget, QFileDialog, QMessageBox, QProgressBar, QApplication, QButtonGroup,
+    QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QAbstractSpinBox
 )
 
 from config.settings import (
@@ -146,13 +147,12 @@ class MainWindow(QMainWindow):
     def _build_sidebar(self):
         side = QWidget()
         side.setObjectName("Sidebar")
-        side.setFixedWidth(240)
+        side.setFixedWidth(246)
 
         lay = QVBoxLayout(side)
-        lay.setContentsMargins(0, 10, 0, 10)
-        lay.setSpacing(0)
+        lay.setContentsMargins(0, 8, 0, 8)
+        lay.setSpacing(1)
 
-        # Nav section label
         lbl1 = QLabel("◉  OPERATIONS")
         lbl1.setObjectName("SidebarSection")
         lay.addWidget(lbl1)
@@ -160,44 +160,63 @@ class MainWindow(QMainWindow):
         self.btn_group = QButtonGroup(self)
         self.btn_group.setExclusive(True)
 
-        self.btn_dashboard = self._nav_button("▸  DASHBOARD", 0, checked=True)
-        self.btn_analysis  = self._nav_button("▸  ANALYSIS",  1)
-        self.btn_batch     = self._nav_button("▸  BATCH SCAN", 7)
-        self.btn_watch     = self._nav_button("▸  WATCH",      8)
-        self.btn_ai        = self._nav_button("▸  AI ANALYST",2)
-        self.btn_copytrace = self._nav_button("▸  COPYTRACE",  3)
-        self.btn_thumbs    = self._nav_button("▸  THUMBNAILS", 4)
-        self.btn_log       = self._nav_button("▸  TELEMETRY", 5)
-        self.btn_history   = self._nav_button("▸  HISTORY",   6)
-        self.btn_graph     = self._nav_button("▸  IOC GRAPH", 9)
+        self.btn_dashboard = self._nav_button("[1]   DASHBOARD", 0, checked=True)
+        self.btn_analysis  = self._nav_button("[2]   ANALYSIS",  1)
+        self.btn_ai        = self._nav_button("[3]   AI ANALYST", 2)
 
-        for b in (self.btn_dashboard, self.btn_analysis, self.btn_batch, self.btn_watch, self.btn_ai,
-                  self.btn_copytrace, self.btn_thumbs, self.btn_log, self.btn_history, self.btn_graph):
+        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai):
             lay.addWidget(b)
 
-        lay.addSpacing(10)
+        lbl_scan = QLabel("◉  COLLECTION")
+        lbl_scan.setObjectName("SidebarSection")
+        lay.addWidget(lbl_scan)
+
+        self.btn_batch     = self._nav_button("[8]   BATCH SCAN", 7)
+        self.btn_watch     = self._nav_button("[9]   WATCH",      8)
+        self.btn_history   = self._nav_button("[7]   HISTORY",    6)
+        self.btn_graph     = self._nav_button("[0]   IOC GRAPH",  9)
+
+        for b in (self.btn_batch, self.btn_watch, self.btn_history, self.btn_graph):
+            lay.addWidget(b)
+
+        lbl_art = QLabel("◉  ARTEFACTS")
+        lbl_art.setObjectName("SidebarSection")
+        lay.addWidget(lbl_art)
+
+        self.btn_copytrace = self._nav_button("[5]   COPYTRACE",  3)
+        self.btn_thumbs    = self._nav_button("[6]   THUMBNAILS", 4)
+        self.btn_log       = self._nav_button("[4]   TELEMETRY",  5)
+
+        for b in (self.btn_copytrace, self.btn_thumbs, self.btn_log):
+            lay.addWidget(b)
+
+        lay.addSpacing(8)
         lbl2 = QLabel("◉  INPUT")
         lbl2.setObjectName("SidebarSection")
         lay.addWidget(lbl2)
 
-        self.btn_open = QPushButton("⟰  OPEN FILE")
+        self.btn_open = QPushButton("OPEN FILE   ·  Ctrl+O")
         self.btn_open.setObjectName("NavBtn")
+        self.btn_open.setToolTip("Open one file (Ctrl+O)")
         self.btn_open.clicked.connect(self._browse_file)
         lay.addWidget(self.btn_open)
 
-        self.btn_scan = QPushButton("⟰  SCAN FOLDER")
+        self.btn_scan = QPushButton("SCAN FOLDER")
         self.btn_scan.setObjectName("NavBtn")
+        self.btn_scan.setToolTip("Scan a whole folder (Ctrl+Shift+O)")
         self.btn_scan.clicked.connect(self._browse_folder)
         lay.addWidget(self.btn_scan)
 
-        self.btn_run  = QPushButton("▶  RUN ANALYSIS")
+        self.btn_run  = QPushButton("RUN ANALYSIS  ·  F5")
         self.btn_run.setObjectName("NavBtn")
+        self.btn_run.setToolTip("Analyse the loaded file again (Ctrl+R / F5)")
         self.btn_run.clicked.connect(self._run_current)
         self.btn_run.setEnabled(False)
         lay.addWidget(self.btn_run)
 
-        self.btn_reset = QPushButton("↺  RESET")
+        self.btn_reset = QPushButton("RESET")
         self.btn_reset.setObjectName("NavBtn")
+        self.btn_reset.setToolTip("Clear the current view")
         self.btn_reset.clicked.connect(self._reset_all)
         lay.addWidget(self.btn_reset)
 
@@ -214,14 +233,14 @@ class MainWindow(QMainWindow):
 
         # Brand footer
         # Brand footer – Namensnennung (NOTICE, GPL §7(b)); Klick öffnet „Über“
-        brand = QPushButton(f"© DGKN@Labs · v{APP_VERSION}\n{APP_CODENAME}  ·  GPL-3.0  ·  ⓘ")
+        brand = QPushButton(f"© DGKN@Labs · v{APP_VERSION}\n{APP_CODENAME} · GPL-3.0 · (i)")
         brand.setObjectName("BrandBtn")
         brand.setFlat(True)
         brand.setCursor(Qt.CursorShape.PointingHandCursor)
         brand.setToolTip("About SENTINEL-F · license · credits")
         brand.setStyleSheet(
-            f"QPushButton#BrandBtn {{ color:{T['text_mute']}; font-size:8pt; letter-spacing:2px; padding:8px;"
-            f"border:none; border-top:1px solid {T['border']}; background:transparent; }}"
+            f"QPushButton#BrandBtn {{ color:{T['text_mute']}; font-size:7pt; letter-spacing:1px; padding:8px;"
+            f"border:none; border-top:1px solid {T['border']}; background:transparent; text-align:center; }}"
             f"QPushButton#BrandBtn:hover {{ color:{T['accent']}; }}"
         )
         from gui.about import show_about
@@ -241,6 +260,10 @@ class MainWindow(QMainWindow):
 
     def _goto(self, idx):
         self.stack.setCurrentIndex(idx)
+        for btn in self.btn_group.buttons():
+            if self.btn_group.id(btn) == idx:
+                btn.setChecked(True)
+                break
         if idx == 9:                       # Graph: Fälle aktualisieren und bei Bedarf aufbauen
             self.graph.reload_scopes()
             if self.graph.graph is None:
@@ -275,6 +298,10 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(14)
 
+        from .widgets import PulseDot
+        self.status_dot = PulseDot(T['accent'], 8, bar)
+        lay.addWidget(self.status_dot)
+
         self.status_left = QLabel("SYSTEM READY")
         self.status_left.setObjectName("StatusOK")
         lay.addWidget(self.status_left)
@@ -289,12 +316,12 @@ class MainWindow(QMainWindow):
         lay.addStretch(1)
 
         self.progress = QProgressBar()
-        self.progress.setFixedWidth(260)
+        self.progress.setFixedWidth(190)
         self.progress.setMaximum(100)
         self.progress.setTextVisible(False)
         lay.addWidget(self.progress)
 
-        self.status_right = QLabel("  SENTINEL-F · READY")
+        self.status_right = QLabel(" SENTINEL-F · READY")
         self.status_right.setObjectName("StatusText")
         lay.addWidget(self.status_right)
 
@@ -303,23 +330,34 @@ class MainWindow(QMainWindow):
     # ══════════════════════════════════════════════════════════════════
     # Shortcuts
     # ══════════════════════════════════════════════════════════════════
+    @staticmethod
+    def _typing():
+        """True while the operator types in a text field — number keys must not switch views then."""
+        w = QApplication.focusWidget()
+        return isinstance(w, (QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QAbstractSpinBox))
+
+    def _nav(self, idx, button):
+        """Keyboard navigation that keeps working while a search field has focus."""
+        if self._typing():
+            return
+        self._goto(idx)
+        button.setChecked(True)
+
     def _wire_shortcuts(self):
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self._browse_file)
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self._run_current)
         QShortcut(QKeySequence("Ctrl+E"), self, activated=lambda: self.analysis._export_json())
         QShortcut(QKeySequence("Ctrl+P"), self, activated=lambda: self.analysis.export_report())
         QShortcut(QKeySequence("F5"),     self, activated=self._run_current)
-        QShortcut(QKeySequence("1"),      self, activated=lambda: (self._goto(0), self.btn_dashboard.setChecked(True)))
-        QShortcut(QKeySequence("2"),      self, activated=lambda: (self._goto(1), self.btn_analysis.setChecked(True)))
-        QShortcut(QKeySequence("3"),      self, activated=lambda: (self._goto(2), self.btn_ai.setChecked(True)))
-        QShortcut(QKeySequence("4"),      self, activated=lambda: (self._goto(5), self.btn_log.setChecked(True)))
-        QShortcut(QKeySequence("5"),      self, activated=lambda: (self._goto(3), self.btn_copytrace.setChecked(True)))
-        QShortcut(QKeySequence("6"),      self, activated=lambda: (self._goto(4), self.btn_thumbs.setChecked(True)))
-        QShortcut(QKeySequence("7"),      self, activated=lambda: (self._goto(6), self.btn_history.setChecked(True)))
-        QShortcut(QKeySequence("8"),      self, activated=lambda: (self._goto(7), self.btn_batch.setChecked(True)))
-        QShortcut(QKeySequence("9"),      self, activated=lambda: (self._goto(8), self.btn_watch.setChecked(True)))
-        QShortcut(QKeySequence("0"),      self, activated=lambda: (self._goto(9), self.btn_graph.setChecked(True)))
         QShortcut(QKeySequence("Ctrl+Shift+O"), self, activated=self._browse_folder)
+
+        for key, idx, btn in (("1", 0, self.btn_dashboard), ("2", 1, self.btn_analysis),
+                              ("3", 2, self.btn_ai),        ("4", 5, self.btn_log),
+                              ("5", 3, self.btn_copytrace), ("6", 4, self.btn_thumbs),
+                              ("7", 6, self.btn_history),   ("8", 7, self.btn_batch),
+                              ("9", 8, self.btn_watch),     ("0", 9, self.btn_graph)):
+            QShortcut(QKeySequence(key), self,
+                      activated=lambda i=idx, b=btn: self._nav(i, b))
 
     # ══════════════════════════════════════════════════════════════════
     # File loading
@@ -366,6 +404,7 @@ class MainWindow(QMainWindow):
         self._current_path = str(p.resolve())
         self.btn_run.setEnabled(True)
         self.status_op.setText(f"loaded: {p.name}")
+        self.dashboard.set_scope("FILE", "cyan")
         LOG.log(f"Loaded: {p.name} ({p.stat().st_size:,} bytes)", "OK")
         # Immediately run analysis for a smooth UX
         self._run_current()
@@ -436,7 +475,7 @@ class MainWindow(QMainWindow):
         msg   = line.get("msg", "")
         color_map = {
             "INFO": T['info'], "OK": T['ok'], "WARN": T['warn'],
-            "ERR":  T['err'],  "CRIT":T['crit'],"DEBUG":T['text_mute'],
+            "ERR":  T['err'], "CRIT":T['crit'],"DEBUG":T['text_mute'],
         }
         col = color_map.get(level, T['info'])
         prefix = f"[{ts}] [{level:<4}]"
@@ -541,7 +580,7 @@ class MainWindow(QMainWindow):
         tray = self._ensure_tray() if active else self._tray
         if tray is not None:
             tray.setVisible(active)
-        self.status_right.setText("  ◉ WATCHING" if active else "  SENTINEL-F · READY")
+        self.status_right.setText(" ◉ WATCHING" if active else " SENTINEL-F · READY")
         self.status_right.setStyleSheet(f"color:{T['accent']}; font-weight:bold;" if active else "")
 
     def _on_watch_alert(self, row):
@@ -669,7 +708,7 @@ class MainWindow(QMainWindow):
         self._show_result(result)
         self._show_similar(analysis_id, log=False)
         self.status_op.setText(f"history #{analysis_id} — {(result.get('file') or {}).get('name', '?')}"
-                               f"  ·  analysed {result['history']['analyzed_at']}")
+                               f" ·  analysed {result['history']['analyzed_at']}")
 
     def _on_analysis_failed(self, err):
         self._analyzing = False

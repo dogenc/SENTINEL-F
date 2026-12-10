@@ -115,7 +115,7 @@ class DiffDialog(QDialog):
         if missing:
             self.txt_content.setPlainText("Content comparison needs both files at their recorded paths.\n"
                                           f"Missing: {', '.join(str(m) for m in missing)}\n\n"
-                                          "Metadata and signal differences (other tabs) are still available.")
+                                            "Metadata and signal differences (other tabs) are still available.")
             return
         self.txt_content.setPlainText("Comparing contents inside the sandbox …")
         fn = self.diff_fn
@@ -145,7 +145,7 @@ class DiffDialog(QDialog):
             want = ((r.get("hashes") or {}).get("sha256") or "").lower()
             if s and want and s != want:
                 parts.append(f"<span style='color:{T['err']}'>⚠ File {tag} changed since its analysis – "
-                             "comparing the current file.</span>")
+                            "comparing the current file.</span>")
         if res.get("error"):
             parts.append(f"<span style='color:{T['err']}'>Content comparison failed: {html.escape(res['error'])}</span>")
         if res.get("identical"):
@@ -188,7 +188,7 @@ class DiffDialog(QDialog):
             body += [f"{r['op']:<8} A[{r['a'][0]}:{r['a'][1]}] → B[{r['b'][0]}:{r['b'][1]}]" for r in b["ranges"]]
         sb = res.get("sandbox") or {}
         parts.append("<span style='color:%s'>%s</span>" % (
-            T["text_mute"], "🛡 compared inside the sandbox" if sb.get("isolated") else "compared in-process"))
+            T["text_mute"], "compared inside the sandbox" if sb.get("isolated") else "compared in-process"))
         self.txt_content.setHtml("<br>".join(parts) + "<hr>" + "<br>".join(body))
         if png and Path(png).is_file():
             pm = QPixmap(png)

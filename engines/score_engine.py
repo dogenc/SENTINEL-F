@@ -189,12 +189,15 @@ class ScoreEngine:
     # ─── Helpers ──────────────────────────────────────────────────────────
     def _add(self, code, desc, severity="INFO", source=None):
         weight = W.get(code, 0)
+        # Analyzer-Findings dürfen severity=None liefern (z. B. optionale Prüfungen) –
+        # ohne diesen Fallback brach _add() mit AttributeError ab und die Analyse starb.
+        sev = str(severity or "INFO").strip().upper()
         # severity multiplier
-        mul = {"INFO": 0.5, "WARN": 1.0, "CRIT": 1.3}.get(severity.upper(), 1.0)
+        mul = {"INFO": 0.5, "WARN": 1.0, "CRIT": 1.3}.get(sev, 1.0)
         f = {
             "code": code,
             "desc": desc,
-            "severity": severity.upper(),
+            "severity": sev,
             "weight": round(weight * mul, 1),
         }
         if source:

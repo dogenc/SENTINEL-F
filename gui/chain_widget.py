@@ -29,7 +29,7 @@ class ChainView(QWidget):
             self.tree.setColumnWidth(c, w)
         root.addWidget(self.tree, stretch=1)
         note = QLabel("Every stage is extracted in memory, analysed with the full pipeline (inside the sandbox) "
-                      "and never executed. Danger is inherited upwards.")
+                        "and never executed. Danger is inherited upwards.")
         note.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         root.addWidget(note)
         self.count = 0
@@ -57,7 +57,7 @@ class ChainView(QWidget):
         self.tree.clear()
         self.count = 0
         if not result:
-            self.lbl.setText("  —  no file analyzed")
+            self.lbl.setText(" —  no file analyzed")
             return
         tree = result.get("payloads") or []
         fi, sc = result.get("file") or {}, result.get("score") or {}
@@ -70,12 +70,12 @@ class ChainView(QWidget):
             self._item(top, n)
         self.tree.expandAll()
         if not tree:
-            self.lbl.setText("  No hidden stages found (archives, attachments, macros, encoded commands, "
-                             "Base64 blobs, embedded programs, appended data).")
+            self.lbl.setText(" No hidden stages found (archives, attachments, macros, encoded commands, "
+                            "Base64 blobs, embedded programs, appended data).")
         else:
             bad = [n for n in _walk(tree) if n.get("level") in ("HIGH RISK", "CRITICAL")]
-            self.lbl.setText(f"  {self.count} hidden stage(s) extracted and analysed"
-                             + (f"  ·  ⚠ {len(bad)} dangerous" if bad else "  ·  none dangerous"))
+            self.lbl.setText(f" {self.count} hidden stage(s) extracted and analysed"
+                             + (f" ·  ⚠ {len(bad)} dangerous" if bad else " ·  none dangerous"))
 
 
 def _walk(tree):

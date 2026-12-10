@@ -316,14 +316,20 @@ def run_worker(args, progress_fn=None, timeout=WALL_TIMEOUT, low_integrity=True,
     run.jobdir = jobdir
     args = list(args)
     run.staged = {}
-    if appcontainer:
-        from core import appcontainer as ac
-        for i in stage:
-            run.staged[args[i]] = ac.stage_file(args[i], jobdir)
-            args[i] = run.staged[args[i]]
-    cmd = worker_command(*args, str(jobdir))
     t0 = time.monotonic()
-    job, proc, run.integrity = _spawn(cmd, jobdir, low_integrity, appcontainer)
+    try:
+        if appcontainer:
+            from core import appcontainer as ac
+            for i in stage:
+                run.staged[args[i]] = ac.stage_file(args[i], jobdir)
+                args[i] = run.staged[args[i]]
+        cmd = worker_command(*args, str(jobdir))
+        job, proc, run.integrity = _spawn(cmd, jobdir, low_integrity, appcontainer)
+    except Exception:
+        # Start fehlgeschlagen (Staging oder CreateProcess): der eben angelegte
+        # Job-Ordner wird nie benutzt und bleibt sonst bis zur 24-h-Aufräumung liegen.
+        shutil.rmtree(jobdir, ignore_errors=True)
+        raise
     prog_file, prog_pos = jobdir / "progress.jsonl", 0
     try:
         while True:
@@ -448,6 +454,8 @@ def _run_best(args, stage, progress_fn, timeout, log):
             if started or run.timed_out:
                 return run, "blocked (AppContainer, no capabilities)"
             reason = f"worker did not start in AppContainer (exit 0x{(run.exit_code or 0):08X})"
+            # Dieser Lauf wird verworfen – sein Job-Ordner bleibt sonst 24 h liegen
+            shutil.rmtree(run.jobdir, ignore_errors=True)
         except OSError as e:
             reason = f"AppContainer setup failed: {e}"
         log(f"{reason} – falling back to Low-IL worker (network NOT blocked)", "WARN")

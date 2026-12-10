@@ -87,8 +87,7 @@ class BatchView(QWidget):
         self.btn_csv.clicked.connect(self._export_csv)
         self.btn_csv.setEnabled(False)
         top.addWidget(self.btn_csv)
-        self.btn_mailbox = QPushButton("📧  SCAN MAILBOX")
-        self.btn_mailbox.setObjectName("NavBtn")
+        self.btn_mailbox = QPushButton("SCAN MAILBOX  ▾")
         self.btn_mailbox.setToolTip("Outlook PST/OST/MSG, Thunderbird/mbox, EML folder – every mail and attachment "
                                     "is analysed in the sandbox and filed into its own case")
         menu = QMenu(self.btn_mailbox)
@@ -105,14 +104,8 @@ class BatchView(QWidget):
         grid.addWidget(lbl, 0, 0)
         self.path_edit = QLineEdit()
         self.path_edit.setPlaceholderText("Folder to scan, e.g. Downloads or a USB stick · or drop a folder / several files")
-        self.path_edit.setStyleSheet(
-            f"QLineEdit{{background:{T['card']}; border:1px solid {T['border']};"
-            f"border-radius:6px; padding:7px 10px; color:{T['text']};}}"
-            f"QLineEdit:focus{{border:1px solid {T['accent']};}}"
-        )
         grid.addWidget(self.path_edit, 0, 1)
         b = QPushButton("BROWSE")
-        b.setObjectName("NavBtn")
         b.clicked.connect(self._pick_folder)
         grid.addWidget(b, 0, 2)
         grid.setColumnStretch(1, 1)
@@ -136,12 +129,7 @@ class BatchView(QWidget):
         self.spin_workers = QSpinBox()
         self.spin_workers.setRange(1, 8)
         self.spin_workers.setValue(default_workers())
-        self.spin_workers.setMinimumWidth(64)
-        self.spin_workers.setStyleSheet(
-            f"QSpinBox{{background:{T['card']}; border:1px solid {T['border']}; border-radius:6px;"
-            f"padding:5px 8px; color:{T['text_hot']}; font-weight:bold;}}"
-            f"QSpinBox:focus{{border:1px solid {T['accent']};}}"
-        )
+        self.spin_workers.setMinimumWidth(58)
         opts.addWidget(self.spin_workers)
         root.addLayout(opts)
 
@@ -186,19 +174,12 @@ class BatchView(QWidget):
         for col, w in enumerate((320, 90, 76, 96, 380, 150)):
             t.setColumnWidth(col, w)
         hh.setStretchLastSection(True)
-        t.setStyleSheet(
-            f"QTableWidget{{background:{T['bg']}; alternate-background-color:{T['bg_alt']};"
-            f"gridline-color:{T['grid']}; border:1px solid {T['border']}; color:{T['text']};}}"
-            f"QTableWidget::item:selected{{background:{T['border_hot']};}}"
-            f"QHeaderView::section{{background:{T['panel']}; color:{T['text_mute']};"
-            f"padding:6px 8px; border:none; border-bottom:1px solid {T['border']};}}"
-        )
         t.doubleClicked.connect(self._open_row)
         self.table = t
         root.addWidget(t, stretch=1)
 
         self.lbl_hint = QLabel("Every file is analysed in its own sandbox worker. "
-                               "Double-click a row to open the full analysis.")
+                                "Double-click a row to open the full analysis.")
         self.lbl_hint.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         root.addWidget(self.lbl_hint)
 
@@ -209,9 +190,9 @@ class BatchView(QWidget):
         lay = QVBoxLayout(frame)
         lay.setContentsMargins(12, 8, 12, 8)
         num = QLabel("0")
-        num.setStyleSheet(f"color:{color}; font-size:20pt; font-weight:bold;")
+        num.setStyleSheet(f"color:{color}; font-size:19pt; font-weight:bold; background:transparent;")
         lbl = QLabel(label)
-        lbl.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt; letter-spacing:1px;")
+        lbl.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt; letter-spacing:1px; background:transparent;")
         lay.addWidget(num)
         lay.addWidget(lbl)
         self.cards[key] = num
@@ -235,7 +216,7 @@ class BatchView(QWidget):
             p = QFileDialog.getExistingDirectory(self, "Select mail folder (Thunderbird profile, EML folder)")
         else:
             p, _ = QFileDialog.getOpenFileName(self, "Select mailbox", "",
-                                               "Mailboxes (*.pst *.ost *.mbox *.mbx *.msg *.eml);;All files (*)")
+                                                "Mailboxes (*.pst *.ost *.mbox *.mbx *.msg *.eml);;All files (*)")
         if p:
             self.scan_mailbox(p)
 
@@ -306,6 +287,9 @@ class BatchView(QWidget):
             self._root = Path(parents.pop())
         if len(paths) == 1:
             self.path_edit.setText(paths[0])
+        elif case_name:
+            # Mailbox / multi-source scan: show what was collected, not an empty field
+            self.path_edit.setText(f"{case_name}  ({len(paths)} files)")
         self._reset_results()
         self._case_id = self._make_case(paths, len(files), case_name)
 
@@ -362,8 +346,8 @@ class BatchView(QWidget):
 
     def _on_result(self, path, res):
         row = {"path": path, "id": None, "ok": bool(res.get("ok")), "kind": res.get("kind") or "",
-               "score": -1, "level": "ERROR", "headline": res.get("error") or "", "note": "",
-               "sha256": ((res.get("hashes") or {}).get("sha256") or "").lower()}
+                "score": -1, "level": "ERROR", "headline": res.get("error") or "", "note": "",
+                "sha256": ((res.get("hashes") or {}).get("sha256") or "").lower()}
         if row["ok"]:
             sc, th = res.get("score") or {}, res.get("threat") or {}
             row.update(score=int(sc.get("score") or 0), level=sc.get("level") or "",
@@ -446,7 +430,7 @@ class BatchView(QWidget):
         LOG.log(f"✓ Batch scan {state}: {stats['done']}/{stats['total']} files in {secs:.0f}s · "
                 f"{flagged} flagged · {stats['errors']} errors", "WARN" if flagged else "OK")
         self.lbl_hint.setText(f"Scan {state}: {stats['done']}/{stats['total']} files in {secs:.0f}s. "
-                              "Double-click a row to open the full analysis.")
+                                "Double-click a row to open the full analysis.")
         if self.history:
             self.history.reload_cases()
         self.busyChanged.emit(False)

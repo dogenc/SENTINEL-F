@@ -25,7 +25,7 @@ class RuleDialog(QDialog):
         self.edit.setFont(QFont(FONT_MONO, 9))
         lay.addWidget(self.edit, stretch=1)
         row = QHBoxLayout()
-        self.btn_test = QPushButton("↻  RE-TEST")
+        self.btn_test = QPushButton("RE-TEST")
         self.btn_test.clicked.connect(self.run_test)
         self.btn_save = QPushButton("SAVE AS…")
         self.btn_save.clicked.connect(self.save_as)
@@ -56,13 +56,13 @@ class RuleDialog(QDialog):
             f"<span style='color:{col}'>{n_out} other file(s) matched</span>"
             + (f" – {outside}" if outside else " – no collateral hits")
             + (f"<br><span style='color:{T['err']}'>YARA compile error: {err}</span>" if err else
-               "<br>Rule compiles. Activating stores it in data/yara_generated – every new analysis, "
-               "batch scan and the folder watch will use it."))
+                "<br>Rule compiles. Activating stores it in data/yara_generated – every new analysis, "
+                "batch scan and the folder watch will use it."))
         self.btn_activate.setEnabled(not err)
 
     def save_as(self):
         path, _ = QFileDialog.getSaveFileName(self, "Save YARA rule", str(REPORT_DIR / f"{self.rule['name']}.yar"),
-                                              "YARA (*.yar)")
+                                                "YARA (*.yar)")
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.edit.toPlainText())

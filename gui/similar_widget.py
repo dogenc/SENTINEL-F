@@ -14,7 +14,7 @@ from engines.similarity import label as tlsh_label
 
 LEVEL_COLOR = {lab: T.get(key, T["text"]) for _, lab, key in SCORE_LEVELS}
 REASON = {"tlsh": "fuzzy hash (TLSH)", "imphash": "same imports (imphash)", "rich": "same build env (Rich)",
-          "prnu": "same camera sensor (PRNU)"}
+            "prnu": "same camera sensor (PRNU)"}
 
 
 class SimilarView(QWidget):
@@ -49,18 +49,18 @@ class SimilarView(QWidget):
         self.fp = fp or {}
 
     def set_matches(self, rows):
-        fp_txt = "  ·  ".join(f"{k.upper()} {v[:24]}…" if len(v) > 24 else f"{k.upper()} {v}"
+        fp_txt = " · ".join(f"{k.upper()} {v[:24]}…" if len(v) > 24 else f"{k.upper()} {v}"
                               for k, v in self.fp.items() if k != "prnu")
         if self.fp.get("prnu"):
-            fp_txt += f"  ·  CAMERA NOISE {self.fp['prnu'].split(':', 1)[0]}"
+            fp_txt += f" ·  CAMERA NOISE {self.fp['prnu'].split(':', 1)[0]}"
         if rows is None:
-            self.lbl.setText("  —  no file analyzed")
+            self.lbl.setText(" —  no file analyzed")
         elif not rows:
-            self.lbl.setText(f"  No similar file in the history yet.\n  {fp_txt or 'no comparable fingerprint'}")
+            self.lbl.setText(f" No similar file in the history yet.\n  {fp_txt or 'no comparable fingerprint'}")
         else:
             worst = max((r.get("score") or 0) for r in rows)
-            self.lbl.setText(f"  {len(rows)} similar file(s) in the history"
-                             + (f"  ·  ⚠ one of them scored {worst}/100" if worst >= 60 else "")
+            self.lbl.setText(f" {len(rows)} similar file(s) in the history"
+                             + (f" ·  ⚠ one of them scored {worst}/100" if worst >= 60 else "")
                              + f"\n  {fp_txt}")
         rows = rows or []
         self.table.setRowCount(len(rows))

@@ -175,10 +175,10 @@ class CopyTraceView(QWidget):
         self.tbl_shell = self._make_table(["FOLDER / HINT", "TRAIL", "ITEM MTIME", "KEY LAST WRITE"])
         self.tbl_usn = self._make_table(["TIMESTAMP", "REASON", "FILE"])
 
-        self.tabs.addTab(self.tbl_find,  "COPY INDICATORS")
-        self.tabs.addTab(self.tbl_usb,   "USB DEVICES")
+        self.tabs.addTab(self.tbl_find, "COPY INDICATORS")
+        self.tabs.addTab(self.tbl_usb,  "USB DEVICES")
         self.tabs.addTab(self.tbl_shell, "SHELLBAGS")
-        self.tabs.addTab(self.tbl_usn,   "USN JOURNAL")
+        self.tabs.addTab(self.tbl_usn,  "USN JOURNAL")
         root.addWidget(self.tabs, stretch=3)
 
         # Log
@@ -251,7 +251,7 @@ class CopyTraceView(QWidget):
     # ── Log ─────────────────────────────────────────────────────────────
     def _append_log(self, level, msg):
         col = {"INFO": T["info"], "OK": T["ok"], "WARN": T["warn"],
-               "ERR": T["err"]}.get(level, T["info"])
+                "ERR": T["err"]}.get(level, T["info"])
         tag = {"INFO": "[*]", "OK": "[+]", "WARN": "[!]", "ERR": "[x]"}.get(level, "[ ]")
         self.log_text.appendHtml(
             f"<span style='color:{col};'>{tag}</span> "
@@ -306,7 +306,7 @@ class CopyTraceView(QWidget):
         art = ce.find_artifacts(root)
         if not art["system_hive"] and not art["users"]:
             log.warn("Weder SYSTEM-Hive noch Benutzerprofile gefunden. "
-                     "Ist der Pfad die Wurzel einer Windows-Systempartition?")
+                    "Ist der Pfad die Wurzel einer Windows-Systempartition?")
 
         usb_devices, mounted, computer = ([], {}, None)
         if art["system_hive"]:
@@ -323,21 +323,21 @@ class CopyTraceView(QWidget):
             if u["recent"]:
                 r = ce.parse_recent_dir(u["recent"], u["name"], log)
                 lnk_records += r
-                log.ok(f"  {len(r)} LNK-Eintraege")
+                log.ok(f" {len(r)} LNK-Eintraege")
             if u["autodest"] or u["customdest"]:
                 j = ce.parse_jumplists(u["autodest"], u["customdest"], u["name"], log)
                 jump_records += j
-                log.ok(f"  {len(j)} Jump-List-Eintraege")
+                log.ok(f" {len(j)} Jump-List-Eintraege")
             if u["usrclass"]:
                 sb = ce.parse_shellbags(u["usrclass"], u["name"], log)
                 shellbags += sb
-                log.ok(f"  {len(sb)} ShellBag-Eintraege")
+                log.ok(f" {len(sb)} ShellBag-Eintraege")
 
         usn_events = []
         if usn_path and os.path.isfile(usn_path):
             log.info("Parse USN-Journal ...")
             usn_events = ce.parse_usn(usn_path, log)
-            log.ok(f"  {len(usn_events)} USN-Ereignisse")
+            log.ok(f" {len(usn_events)} USN-Ereignisse")
 
         findings = ce.correlate(lnk_records, jump_records, letter_usb_map)
         log.ok(f"Analyse abgeschlossen: {len(findings)} Kopier-Indizien")

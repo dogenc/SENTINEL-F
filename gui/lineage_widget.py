@@ -36,13 +36,13 @@ class LineageView(QWidget):
         rows = rows or []
         self.count = len(rows)
         if result is None:
-            self.lbl.setText("  —  no file analyzed")
+            self.lbl.setText(" —  no file analyzed")
             return
         lin = (((result.get("report") or {}).get("analyzers") or {}).get("lineage") or {})
         keys = [k for k in ("pdf_id0", "xmp_orig", "xmp_doc", "rsid_root") if lin.get(k)]
         info = ", ".join(f"{k}={str(lin[k])[:14]}…" for k in keys) or "no provenance IDs in this file"
         extra = f" · {lin['pdf_saves']} PDF save states" if lin.get("pdf_saves", 1) > 1 else ""
-        self.lbl.setText(f"  {len(rows)} related document(s) in the history  ·  {info}{extra}")
+        self.lbl.setText(f" {len(rows)} related document(s) in the history  ·  {info}{extra}")
         me = (result.get("file") or {}).get("name", "this file")
         for rel, title in GROUPS:
             group = [r for r in rows if r["relation"] == rel]

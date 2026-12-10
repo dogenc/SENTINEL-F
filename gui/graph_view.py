@@ -24,9 +24,9 @@ from core.iocgraph import graph_from_db, layout
 
 LEVEL_COLOR = {lab: T.get(key, T["text"]) for _, lab, key in SCORE_LEVELS}
 IOC_COLOR = {"domain": T["cyan"], "ipv4": T["warn"], "email": "#ff8ad8", "onion": "#b48cff",
-             "btc": "#ffd84d", "xmr": "#ffd84d", "unc_path": "#5aa0ff"}
+            "btc": "#ffd84d", "xmr": "#ffd84d", "unc_path": "#5aa0ff"}
 IOC_LABEL = {"domain": "domain", "ipv4": "IP", "email": "e-mail", "onion": "Tor", "btc": "BTC wallet",
-             "xmr": "XMR wallet", "unc_path": "UNC path"}
+            "xmr": "XMR wallet", "unc_path": "UNC path"}
 SCALE = 420
 
 
@@ -73,6 +73,18 @@ class _View(QGraphicsView):
         f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
         self.scale(f, f)
 
+    def fit(self):
+        """Fit the whole graph into the viewport."""
+        rect = self.scene().itemsBoundingRect()
+        if rect.isNull():
+            return
+        self.resetTransform()
+        self.fitInView(self.scene().sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
 
 class GraphView(QWidget):
     openRequested = pyqtSignal(int)
@@ -102,13 +114,13 @@ class GraphView(QWidget):
         self.chk_similar = QCheckBox("Similarity links")
         self.chk_similar.setChecked(True)
         top.addWidget(self.chk_similar)
-        self.btn_rule = QPushButton("🧬  YARA RULE")
+        self.btn_rule = QPushButton("YARA RULE")
         self.btn_rule.setObjectName("NavBtn")
         self.btn_rule.setToolTip("Generate a YARA rule from the selected cluster")
         self.btn_rule.clicked.connect(lambda: self.generate_rule())
         self.btn_rule.setEnabled(False)
         top.addWidget(self.btn_rule)
-        self.btn_export = QPushButton("⇪  EXPORT IOCs")
+        self.btn_export = QPushButton("EXPORT IOCs")
         self.btn_export.setObjectName("NavBtn")
         self.btn_export.setToolTip("STIX 2.1 / MISP / CSV – selected cluster, otherwise the whole scope")
         self.btn_export.clicked.connect(lambda: self.export_iocs())
@@ -136,6 +148,11 @@ class GraphView(QWidget):
         ll.addWidget(lbl2)
         self.lst_iocs = QListWidget()
         ll.addWidget(self.lst_iocs, stretch=3)
+        # No horizontal scrollbar: wrap the long cluster / IOC lines instead
+        for lst in (self.lst_clusters, self.lst_iocs):
+            lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            lst.setWordWrap(True)
+            lst.setTextElideMode(Qt.TextElideMode.ElideNone)
         body.addWidget(left)
 
         right = QVBoxLayout()
@@ -184,7 +201,7 @@ class GraphView(QWidget):
         self.lst_iocs.clear()
         if not g["files"]:
             t = self.scene.addText("No files share IOCs or code yet.\n"
-                                   "Analyse more files (e.g. a batch scan) and rebuild.")
+                                    "Analyse more files (e.g. a batch scan) and rebuild.")
             t.setDefaultTextColor(QColor(T["text_mute"]))
             return
         pos = layout(g)

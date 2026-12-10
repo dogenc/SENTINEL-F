@@ -76,7 +76,7 @@ class _Axis(QWidget):
                 if gap:
                     p.setFont(small)
                     p.setPen(QColor(T["text_mute"]))
-                    p.drawText(QRectF(xs[i - 1], y - 26, self.STEP, 14), Qt.AlignmentFlag.AlignCenter, f"⋯ {gap} ⋯")
+                    p.drawText(QRectF(xs[i - 1], y - 26, self.STEP, 14), Qt.AlignmentFlag.AlignCenter, f"... {gap} ...")
             hot = any(e["label"] in self.flagged for e in evs)
             col = QColor(T["crit"] if hot else SOURCE_COLOR.get(evs[0]["source"], T["text"]))
             p.setPen(QPen(col, 2))
@@ -154,7 +154,7 @@ class TimelineView(QWidget):
             if an:
                 items = "".join(
                     f"<div style='color:{T['crit'] if a['severity'] == 'WARN' else T['text_dim']}'>"
-                    f"{'⚠' if a['severity'] == 'WARN' else 'ℹ'} {_esc(a['desc'])}</div>" for a in an)
+                    f"{'⚠' if a['severity'] == 'WARN' else '(i)'} {_esc(a['desc'])}</div>" for a in an)
                 self.lbl_summary.setText(f"{head} · <b style='color:{T['warn']}'>{len(an)} contradiction(s)</b>{items}")
             else:
                 self.lbl_summary.setText(f"{head} · <span style='color:{T['ok']}'>no contradictions found</span>")

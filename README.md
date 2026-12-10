@@ -29,6 +29,8 @@
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
+> **New in v1.1.0** — one design system for every view (rounded panels, accent rails, phosphor risk ramp on the gauge, live status chips), a geo panel that always renders (Cesium 3-D, or an animated wireframe globe when WebGL is missing), search-safe number shortcuts, and a capture script that rebuilds all 20 screenshots by itself.
+
 <img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a 21 KB zip bomb rated CRITICAL 100/100 without extracting it" width="100%">
 
 <sub>A 21 KB archive that would expand to over 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted.</sub>
@@ -78,7 +80,7 @@
 | **3 · Dissect** | True type, format analyzers, hidden stages extracted recursively | OVERVIEW · THREATS · CHAIN |
 | **4 · Understand** | ATT&CK techniques, timestamp contradictions, photo & document provenance | ATT&CK · TIMELINE · LINEAGE |
 | **5 · Link** | Known hashes, TLSH variants, shared IOCs, same camera, same document family | SIMILAR · IOC graph · History |
-| **6 · Prove** | Cited incident narrative and a signed HTML/PDF report | Detective · 📄 REPORT |
+| **6 · Prove** | Cited incident narrative and a signed HTML/PDF report | Detective · REPORT |
 
 ---
 
@@ -107,7 +109,7 @@
 </tr>
 </table>
 
-<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below.</sub>
+<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the wireframe geo panel that the app uses when WebGL is not available.</sub>
 
 ---
 
@@ -136,6 +138,8 @@
 | 📄 **Forensic reports** | HTML/PDF per file or per case, with chain of custody and defanged IOCs, **signed with Ed25519**. An RFC 3161 time-stamp is optional. |
 | 🕵 **Detective mode** | An incident narrative in which every statement cites a numbered piece of evidence. It works offline, and any model output is checked sentence by sentence. |
 | 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection. |
+| 🎛 **One design system** | Every view shares the same operator console: rounded panels with accent rails, a phosphor risk ramp on the gauge, live status chips for sandbox, network, scope and AI, and a numbered navigation that shows each shortcut. |
+| 🌐 **A globe that never fails** | The geo panel draws the Cesium 3-D earth when WebGL is available. Without WebGL it falls back to an animated wireframe globe with GPS pins and route legs, so a headless or GPU-less machine still shows the position. |
 
 ---
 
@@ -256,7 +260,7 @@ Drop a folder (Downloads, a USB stick, a mailbox export) or several files, or pr
 
 ### 📧 Mailbox scan: a whole inbox in one go
 
-**📧 SCAN MAILBOX** in the batch view accepts the following:
+**SCAN MAILBOX** in the batch view accepts the following:
 - an Outlook **PST/OST** (via `libpff-python`, prebuilt for Windows)
 - a single **.msg** (via `extract-msg`)
 - a **Thunderbird profile**, where every mbox file is detected automatically
@@ -292,7 +296,7 @@ The graph shows files and the infrastructure they **share** (domains, IPs, e-mai
 
 ### 🕵 Detective mode: the story, with evidence
 
-**🕵 DETECTIVE** in the AI analyst turns the findings into a **numbered evidence list** `[E1]…[En]`:
+**DETECTIVE** in the AI analyst turns the findings into a **numbered evidence list** `[E1]…[En]`:
 - verdict, signals and hidden stages
 - ATT&CK techniques and timestamp contradictions
 - defanged IOCs and the e-mail header
@@ -336,18 +340,21 @@ The lineage is guarded against templates. Identical session lists (two untouched
 
 ### 🗺 Movement profile: does the alibi hold?
 
-**🗺 ROUTE** in the history orders every geotagged photo of the selected case by its capture time. It computes each leg: great-circle distance, time and speed.
+**ROUTE** in the history orders every geotagged photo of the selected case by its capture time. It computes each leg: great-circle distance, time and speed.
 
 A leg faster than an airliner, or two places in the same second, is marked **IMPOSSIBLE**, which means the GPS or the timestamp was altered. Legs that are only plausible by plane are marked too. Photos without a capture time are listed separately.
 
-The 2-D map needs no key and no internet. **Show on 3-D globe** draws the same route on the Cesium earth, with impossible legs in red.
+The 2-D map needs no key and no internet. **SHOW ON 3-D GLOBE** draws the same route on the Cesium earth, with impossible legs in red. If WebGL is not available, the same points and legs appear on the built-in wireframe globe.
+
+<img src="docs/screenshots/04-dashboard-globe-gps.png" alt="Dashboard with a GPS photo pinned on the Cesium 3-D globe" width="100%">
+<sub>Geo-track: the Cesium 3-D globe after the camera fly-to, with the GPS pin and file name of a Berlin photo. On a host without WebGL the same pin and route legs appear on the built-in wireframe globe.</sub>
 
 <img src="docs/screenshots/18-route.png" alt="Movement profile: Berlin, Leipzig, a 769 km leg to Paris in 1.1 h, back to Leipzig" width="100%">
 <sub>An alibi check: one photo claims Paris just over an hour after Leipzig. That is only possible by plane, and the next photo is back in Leipzig.</sub>
 
 ### ⇄ Before/after diff: what exactly was changed?
 
-Select two analyses in the history and click **⇄ COMPARE**. The older one is *A*, the newer one is *B*. The contents are compared **inside the sandbox** (worker mode `--sentinel-diff`):
+Select two analyses in the history and click **COMPARE**. The older one is *A*, the newer one is *B*. The contents are compared **inside the sandbox** (worker mode `--sentinel-diff`):
 
 | File type | What you get |
 |---|---|
@@ -374,23 +381,23 @@ Results are cached in the history for 7 days, which respects rate limits, and ar
 
 ### 🧬 Own threat intel: learn from every case
 
-Select a cluster in the IOC graph and click **🧬 YARA RULE**. SENTINEL-F writes a rule from the IOCs the files **share**, plus a shared imphash. It builds the rule only from the stored findings and never reopens the originals.
+Select a cluster in the IOC graph and click **YARA RULE**. SENTINEL-F writes a rule from the IOCs the files **share**, plus a shared imphash. It builds the rule only from the stored findings and never reopens the originals.
 
 A **back-test against the whole history** shows how many cluster files the rule catches and whether it hits anything else. The `N of ($ioc*)` threshold is tuned automatically for full coverage with zero collateral hits. **Activate** stores the rule in `data/yara_generated/`, and from then on every analysis, batch scan and the folder watch uses it, so the next variant is caught on download.
 
-**⇪ EXPORT IOCs** writes the selected cluster, or the whole case, as a **STIX 2.1** bundle (stable IDs, ATT&CK attack-patterns), a **MISP** event (TLP tag, galaxy tags) or **CSV**.
+**EXPORT IOCs** writes the selected cluster, or the whole case, as a **STIX 2.1** bundle (stable IDs, ATT&CK attack-patterns), a **MISP** event (TLP tag, galaxy tags) or **CSV**.
 
 <img src="docs/screenshots/15-yara-rule.png" alt="Generated YARA rule with back-test: 5 of 5 cluster files, no collateral hits" width="100%">
 
 ### 📄 Forensic reports: HTML & PDF
 
-**📄 REPORT** in the analysis view (`Ctrl+P`) or **📄 CASE REPORT** in the history writes a self-contained report. It includes:
+**REPORT** in the analysis view (`Ctrl+P`) or **CASE REPORT** in the history writes a self-contained report. It includes:
 - verdict, evidence item with all hashes, findings, ATT&CK, timeline, IOCs and similar files
 - **chain of custody**: the SHA-256 is re-verified when the report is written, so a changed file shows up as `MISMATCH`
 
 The report has no JavaScript and no external resources. Indicators are **defanged** (`hxxps://evil[.]com`), and every value taken from the file is escaped. Case reports add cross-file ATT&CK coverage and shared infrastructure.
 
-**Court-proof signing.** Every report is signed with the workstation's **Ed25519** key and gets a `<report>.sig` file. On Windows, the private key is bound to your account with DPAPI. **✔ VERIFY REPORT** in the history detects any later change to the report or the signature. It also tells you whether the signature is from your own key or a foreign one, so you can compare fingerprints with the sender.
+**Court-proof signing.** Every report is signed with the workstation's **Ed25519** key and gets a `<report>.sig` file. On Windows, the private key is bound to your account with DPAPI. **✔ VERIFY** in the history detects any later change to the report or the signature. It also tells you whether the signature is from your own key or a foreign one, so you can compare fingerprints with the sender.
 
 Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.org/tsr`) to get an **RFC 3161 time-stamp** (`.tsr`) that proves the report existed at that moment. Only the report's SHA-256 is sent. For full chain verification, use `openssl ts -verify -data report.html -in report.html.tsr -CAfile tsa.pem`.
 
@@ -480,7 +487,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 **Automatic releases:** pushing a version tag builds both editions on a GitHub Windows runner, after the full test suite, and attaches them to a GitHub release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)):
 
 ```bash
-git tag v1.0.1 && git push origin v1.0.1
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.
@@ -499,6 +506,8 @@ Or without a local tag: **Actions → Windows build → Run workflow → ☑ rel
 | `1` `2` `3` | Dashboard · Analysis · AI analyst |
 | `4` `5` `6` | Telemetry · CopyTrace · Thumbnails |
 | `7` `8` `9` `0` | History · Batch scan · Folder watch · IOC graph |
+
+> The number keys only switch views while no text field has focus. Typing a hash, a domain or a file name in the history search never jumps to another view.
 
 ---
 
@@ -543,7 +552,9 @@ DGKN_FileForensic/
 ├── gui/                       PyQt6 views: dashboard, analysis (14 tabs: PREVIEW … CHAIN,
 │                              ATT&CK, TIMELINE, SIMILAR, LINEAGE, INTEL, META … JSON),
 │                              batch, watch, history, IOC graph, route, diff, reports
-├── resources/                 cesium_globe.html · yara/
+│   ├── styles.py              one QSS design system (radius, borders, states, tabs)
+│   └── widgets.py             gauge, stat cards, status chips, LED, drop zone, wireframe globe
+├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
 └── tests/                     199 tests
@@ -559,7 +570,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 199 tests. On Linux 177 pass and 22 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 199 tests. On Linux 176 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite
@@ -579,7 +590,7 @@ There are 199 tests. On Linux 177 pass and 22 Windows-only tests (sandbox barrie
 
 Malware-like patterns are only checked **in memory**, so your antivirus never deletes test files.
 
-To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It creates harmless demo files and captures the real app.
+To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It builds harmless demo files, drives the real app through every feature (dashboard, analysis tabs, history, cases, batch, mailbox, watch, IOC graph, YARA rule, route, diff and report) and writes all 20 PNGs into `docs/screenshots/`. It works headless: without a display it uses Qt's offscreen platform. Image 04 needs WebGL for the Cesium globe, so a run on a host without WebGL keeps the existing 3-D capture instead of replacing it with the wireframe globe (set `SENTINEL_FORCE_WIREFRAME=1` to overwrite it anyway).
 
 ---
 
@@ -612,6 +623,8 @@ Für die Ermittlung gibt es folgende Werkzeuge:
 **Download:** Auf der [Release-Seite](https://github.com/dogenc/SENTINEL-F/releases/latest) gibt es ein **Setup** (Startmenü, Rechtsklick „Mit SENTINEL-F analysieren“, Deinstallation) und eine **Portable-Version** (ZIP entpacken, starten, alle Daten bleiben im Ordner `UserData\`). Python wird dafür nicht gebraucht. Selbst bauen: `scripts\build_windows.ps1`.
 
 **Nach dem Klonen:** `config/local_secrets.example.py` nach `config/local_secrets.py` kopieren und die Schlüssel für Cesium Ion und MapTiler eintragen. Bei Setup oder Portable kommt dieselbe Datei in den Nutzerdaten-Ordner (`%LOCALAPPDATA%\DGKN-FileForensic\` bzw. `UserData\`). Die Schlüssel werden nur für den 3D-Globus gebraucht, alles andere läuft ohne Schlüssel.
+
+**Oberfläche:** Alle Ansichten teilen ein einheitliches Operator-Design: abgerundete Panels, Akzentleisten, eine Risiko-Farbskala am Zeiger und Live-Status-Chips für Sandbox, Netzwerk, Umfang und KI. Die Geo-Anzeige nutzt Cesium 3-D; ohne WebGL zeichnet sie ein animiertes Drahtgitter-Modell mit GPS-Pins und Routen. Zifferntasten wechseln nur die Ansicht, wenn kein Suchfeld den Fokus hat.
 
 **Lizenz:** GPL-3.0 mit Namensnennung (siehe `NOTICE`). Nutzen, ändern und weitergeben ist erlaubt, auch kommerziell. **„DGKN@Labs“ muss als Urheber sichtbar bleiben** (NOTICE, Quelltext, Seitenleiste und „Über“-Dialog der App). Veränderte Versionen müssen als verändert gekennzeichnet und unter der GPL mit Quellcode veröffentlicht werden.
 

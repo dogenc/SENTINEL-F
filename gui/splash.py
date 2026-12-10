@@ -18,16 +18,16 @@ class SplashScreen(QWidget):
     finishedLoading = pyqtSignal()
 
     BOOT_LINES = [
-        ("CRYPTO CORE",            "initializing cryptographic digest pipeline"),
-        ("MAGIC SIGNATURES",       "loading binary signature database"),
-        ("IMAGE FORENSIC ENGINE",  "verifying PIL / numpy / piexif / scipy"),
-        ("PDF FORENSIC ENGINE",    "verifying pikepdf / pdf2image / tesseract"),
+        ("CRYPTO CORE",           "initializing cryptographic digest pipeline"),
+        ("MAGIC SIGNATURES",      "loading binary signature database"),
+        ("IMAGE FORENSIC ENGINE", "verifying PIL / numpy / piexif / scipy"),
+        ("PDF FORENSIC ENGINE",   "verifying pikepdf / pdf2image / tesseract"),
         ("DOCUMENT FORENSIC ENGINE","verifying python-docx / openpyxl / oletools"),
-        ("SCORE ENGINE",           "loading heuristic weight matrix"),
-        ("SENTINEL GLOBE",         "initializing Cesium 3D geospatial layer"),
-        ("OLLAMA BRIDGE",          "probing local AI endpoint 127.0.0.1:11434"),
-        ("TELEMETRY",              "subscribing log channels"),
-        ("INTERFACE",              "loading operator console"),
+        ("SCORE ENGINE",          "loading heuristic weight matrix"),
+        ("SENTINEL GLOBE",        "initializing Cesium 3D geospatial layer"),
+        ("OLLAMA BRIDGE",         "probing local AI endpoint 127.0.0.1:11434"),
+        ("TELEMETRY",             "subscribing log channels"),
+        ("INTERFACE",             "loading operator console"),
     ]
 
     def __init__(self, parent=None):

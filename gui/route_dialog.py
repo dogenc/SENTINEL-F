@@ -47,7 +47,7 @@ class RouteDialog(QDialog):
         lay.addWidget(split, stretch=1)
         row = QHBoxLayout()
         row.addStretch(1)
-        self.btn_globe = QPushButton("🌍  SHOW ON 3-D GLOBE")
+        self.btn_globe = QPushButton("SHOW ON 3-D GLOBE")
         self.btn_globe.setObjectName("PrimaryBtn")
         self.btn_globe.clicked.connect(lambda: (self.showOnGlobe.emit(self.route), self.accept()))
         row.addWidget(self.btn_globe)
@@ -64,7 +64,7 @@ class RouteDialog(QDialog):
                + (f" · {len(r['undated'])} without capture time (not in route)" if r["undated"] else ""))
         for a in r["anomalies"]:
             col = T["crit"] if a["severity"] == "WARN" else T["warn"]
-            txt += f"<br><span style='color:{col}'>{'⚠' if a['severity'] == 'WARN' else 'ℹ'} {_esc(a['desc'])}</span>"
+            txt += f"<br><span style='color:{col}'>{'⚠' if a['severity'] == 'WARN' else '(i)'} {_esc(a['desc'])}</span>"
         if pts and not r["anomalies"]:
             txt += f"<br><span style='color:{T['ok']}'>All legs physically plausible.</span>"
         self.lbl.setText(txt)

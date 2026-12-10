@@ -12,3 +12,6 @@ build/
 dist/
 *.log
 desktop.ini
+
+# Lokale Entwicklungsumgebung
+.venv/
