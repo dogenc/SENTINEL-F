@@ -58,7 +58,23 @@ jobs:
           # The job summary lists all of them (GitHub shows at most 10 error
           # annotations per step). No job log is needed.
           import os
+          import re
           import xml.etree.ElementTree as ET
+
+          # pytest writes no file/line attributes. Take the location from the
+          # last traceback line ("tests/test_x.py:42: AssertionError").
+          LOCATION = re.compile(r"([\w./\\:-]+\.py):(\d+):?(?:\s|$)")
+
+          def location(case, node):
+              path = case.get("file") or ""
+              line = case.get("line") or ""
+              if path:
+                  return path, line if line.isdigit() else ""
+              for row in reversed((node.text or "").strip().splitlines()):
+                  m = LOCATION.search(row.strip())
+                  if m:
+                      return m.group(1).replace("\\", "/"), m.group(2)
+              return "", ""
 
           files = [f for f in ("pytest-report.xml", "pytest-sandbox.xml") if os.path.exists(f)]
           if not files:
@@ -83,11 +99,11 @@ jobs:
                   first = first.replace("%", "%25")
                   name = f"{case.get('classname', '')}.{case.get('name', 'unknown')}".strip(".")
                   name = name.replace(",", " ")
-                  path = case.get("file", "")
-                  line = case.get("line", "")
+                  path, line = location(case, node)
                   where = f"{path}:{line}" if path else ""
                   if path:
-                      print(f"::error file={path},line={line},title={name}::{first}")
+                      pos = f"file={path}" + (f",line={line}" if line else "")
+                      print(f"::error {pos},title={name}::{first}")
                   else:
                       print(f"::error title={name}::{first}")
                   rows.append(f"| {name} | {where} | {first.replace('|', '/')} |")
