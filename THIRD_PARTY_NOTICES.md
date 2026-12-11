@@ -35,6 +35,16 @@ the full license texts ship inside the respective package folders in `_internal\
 Map imagery and terrain on the 3-D globe come from Cesium ion and MapTiler under their own terms of
 service and require your own free keys. Nothing from those services is bundled.
 
+## Vendored source (not part of the builds)
+
+`third_party/artex/` contains an unmodified copy of **ARTEX v0.7.1**
+(commit `6479ed70f339057118e32b93df238850eed658b7`), licensed **AGPL-3.0**.
+
+ARTEX is a separate program: a Go server with PostgreSQL and an LLM. SENTINEL-F
+talks to it over HTTP. The code is not linked or imported, and the Setup and
+Portable builds do not include it. The licence in `third_party/artex/LICENSE`
+applies to that folder only; SENTINEL-F keeps its own GPL-3.0-or-later licence.
+
 ## Source code
 
 The complete corresponding source code for every release is available at

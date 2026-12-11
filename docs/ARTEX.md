@@ -5,11 +5,13 @@ penetration testing. A planner splits a goal into intents, workers run real tool
 and every finding keeps the request and response that prove it.
 
 SENTINEL-F can connect to an ARTEX server and show its work in the panel
-**ARTEX** (sidebar `[A]`). The panel does not start ARTEX and does not include
-its code.
+**ARTEX** (sidebar `[A]`). The panel does not start ARTEX. The unmodified
+ARTEX source is vendored in `third_party/artex` as a separate work; the
+SENTINEL-F builds do not contain it.
 
-> **Licence:** ARTEX is **AGPL-3.0**. SENTINEL-F only talks to it over HTTP,
-> so SENTINEL-F stays GPL-3.0. Do not copy ARTEX source into this project.
+> **Licence:** ARTEX is **AGPL-3.0**. SENTINEL-F only talks to it over HTTP.
+> The vendored copy keeps its own licence and is not linked into SENTINEL-F.
+> SENTINEL-F stays GPL-3.0.
 
 ## What the panel does
 
@@ -32,8 +34,10 @@ the sandbox runner. Task creation fails with HTTP 503 when the runner is not up.
 ## Start ARTEX
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+# Either use the vendored copy (v0.7.1):
+cd third_party/artex
+# or clone a newer version:
+# git clone https://github.com/BaaRai/ARTEX.git && cd ARTEX
 cp .env.example .env      # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN and an LLM key
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy

@@ -7,9 +7,9 @@ ARTEX (https://github.com/BaaRai/ARTEX) is a separate penetration-testing
 service: Go binary + PostgreSQL + an LLM. SENTINEL-F does not bundle it.
 This module talks to its HTTP API, so the app needs a running ARTEX server.
 
-Licence: ARTEX is AGPL-3.0. Only the HTTP API is used here and no ARTEX code
-is copied, so SENTINEL-F keeps its GPL-3.0 licence. Do not paste ARTEX source
-into this project.
+Licence: ARTEX is AGPL-3.0. This module only calls the HTTP API. The
+unmodified ARTEX source lives in third_party/artex as a separate work and is
+not linked into SENTINEL-F. Do not paste ARTEX source into this module.
 
 API (ARTEX v0.7.x):
     GET  /api/health                     public

@@ -9,8 +9,9 @@ and changes no forensic code.
 > Adds the optional **ARTEX** panel to SENTINEL-F. It logs in to a self-hosted
 > ARTEX server over its HTTP API, lists tasks, creates tasks, pauses and
 > resumes them, shows findings with their captured evidence, and opens the
-> ARTEX web UI. ARTEX stays a separate service under AGPL-3.0; no ARTEX code is
-> bundled. Tested against the ARTEX v0.7.1 API with a local stub server.
+> ARTEX web UI. The unmodified ARTEX v0.7.1 source is vendored as a separate
+> AGPL-3.0 work; the builds do not include it. Tested against the ARTEX v0.7.1
+> API with a local stub server.
 
 ## What this branch changes
 
@@ -26,6 +27,8 @@ and changes no forensic code.
 | `README.md` | Highlight row and a section with two screenshots |
 | `docs/screenshots/22-artex-panel.png` | Connected panel |
 | `docs/screenshots/23-artex-new-task.png` | New-task dialog |
+| `third_party/artex/` | Unmodified ARTEX v0.7.1 source (AGPL-3.0, separate program) |
+| `third_party/README.md` | Why the source is there and how it is separated |
 
 ## Screenshots
 
@@ -82,6 +85,12 @@ The panel was also tested end to end against a local stub that speaks the
 same endpoints: connect, two tasks, finding with evidence, pause command,
 disconnect. A live ARTEX server was not available in the test environment
 (no Docker, Go or PostgreSQL).
+
+## Licence
+
+ARTEX is **AGPL-3.0**. The vendored copy in `third_party/artex/` keeps its
+licence and is not linked into SENTINEL-F. The SENTINEL-F builds do not contain
+it. See `third_party/artex/VENDORED.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Before a merge
 
