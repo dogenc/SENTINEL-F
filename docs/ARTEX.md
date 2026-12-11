@@ -97,7 +97,9 @@ On an initialized server, omit `ARTEX_SETUP_TOKEN`. The script prints
 GitHub Actions runs the same check against the real Docker stack in
 `.github/workflows/artex-stack.yml`. The job needs no LLM key: it verifies the
 API and response shapes on a fresh server, not an exploration with real
-findings.
+findings. The run on commit `779845a` built and started the stack and passed
+all checks:
+<https://github.com/dogenc/SENTINEL-F/actions/runs/48788734392>.
 
 ## Docker, Go and PostgreSQL
 

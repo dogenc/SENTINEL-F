@@ -90,9 +90,11 @@ python -m pytest tests -q
 
 The panel tests run against a local stub: connect, a 401 login error, refresh
 and selection retention. The stack tests cover `.env` creation and the doctor
-output. A live ARTEX server was not available in this environment (no Docker,
-Go or PostgreSQL): `scripts/artex_stack.py doctor` correctly reports the missing
-Docker daemon, but a full image build was not possible here.
+output. The local environment has no Docker, so `doctor` reports the missing
+Docker daemon here. The GitHub Actions job built and started the real Docker
+stack and **passed**: `/api/health`, first-run setup, a 401 login rejection,
+login, the task list and findings. Run:
+<https://github.com/dogenc/SENTINEL-F/actions/runs/48788734392>.
 
 ### Real stack in GitHub Actions
 
@@ -109,7 +111,8 @@ the `artex` log and runs `scripts/artex_check.py`, which:
 
 No LLM key is needed. On the fresh stack the task list is empty; the job checks
 the response types and the task findings route, not real findings from an
-exploration. Run the workflow here:
+exploration. The run on commit `779845a` passed every step. Start the workflow
+here:
 <https://github.com/dogenc/SENTINEL-F/actions/workflows/artex-stack.yml>.
 
 ## Licence
