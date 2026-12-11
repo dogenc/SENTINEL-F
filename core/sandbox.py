@@ -349,36 +349,39 @@ def _create_job():
 
 
 def _low_integrity_token():
-    """Kopie des eigenen Tokens, ohne Privilegien, herabgestuft auf Low Integrity."""
-    tok, dup, sid = wintypes.HANDLE(), wintypes.HANDLE(), ctypes.c_void_p()
+    """
+    Eingeschränktes Token für den Low-IL-Worker: alle Privilegien außer
+    SeChangeNotifyPrivilege sind entfernt, die Integritätsstufe ist Low.
+
+    Das Token entsteht direkt aus dem Prozess-Token, nicht aus einer Kopie. Nur
+    dann gilt es für Windows als eingeschränkte Version des eigenen Tokens, und
+    CreateProcessAsUser braucht kein SeAssignPrimaryToken-Recht (Fehler 1314).
+    """
+    tok, sid = wintypes.HANDLE(), ctypes.c_void_p()
+    restricted = wintypes.HANDLE()
     # TOKEN_DUPLICATE | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT
     if not adv.OpenProcessToken(k32.GetCurrentProcess(), 0x2 | 0x8 | 0x1 | 0x80, ctypes.byref(tok)):
         raise _err("OpenProcessToken")
     try:
-        if not adv.DuplicateTokenEx(tok, 0x02000000, None, 2, 1, ctypes.byref(dup)):   # MAXIMUM_ALLOWED, primary
-            raise _err("DuplicateTokenEx")
         # DISABLE_MAX_PRIVILEGE: alle Privilegien außer SeChangeNotifyPrivilege entfernen.
         # Ohne diesen Schritt könnte der Low-IL-Worker z. B. Debug- oder Backup-Rechte behalten.
-        restricted = wintypes.HANDLE()
-        if not adv.CreateRestrictedToken(dup, DISABLE_MAX_PRIVILEGE, 0, None, 0, None, 0, None,
+        if not adv.CreateRestrictedToken(tok, DISABLE_MAX_PRIVILEGE, 0, None, 0, None, 0, None,
                                          ctypes.byref(restricted)):
             raise _err("CreateRestrictedToken")
-        k32.CloseHandle(dup)
-        dup = restricted
         if not adv.ConvertStringSidToSidW(LOW_INTEGRITY_SID, ctypes.byref(sid)):
             raise _err("ConvertStringSidToSid")
         tml = TOKEN_MANDATORY_LABEL()
         tml.Label.Sid = sid
         tml.Label.Attributes = 0x20   # SE_GROUP_INTEGRITY
         size = ctypes.sizeof(tml) + adv.GetLengthSid(sid)
-        if not adv.SetTokenInformation(dup, 25, ctypes.byref(tml), size):   # TokenIntegrityLevel
+        if not adv.SetTokenInformation(restricted, 25, ctypes.byref(tml), size):   # TokenIntegrityLevel
             raise _err("SetTokenInformation")
-        out = dup
-        dup = wintypes.HANDLE()
+        out = restricted
+        restricted = wintypes.HANDLE()
         return out
     finally:
-        if dup:
-            k32.CloseHandle(dup)
+        if restricted:
+            k32.CloseHandle(restricted)
         k32.CloseHandle(tok)
         if sid:
             k32.LocalFree(sid)
