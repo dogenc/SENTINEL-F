@@ -12,7 +12,8 @@ and changes no forensic code.
 > ARTEX web UI. The unmodified ARTEX v0.7.1 source is vendored as a separate
 > AGPL-3.0 work; the builds do not include it. Tested against the ARTEX v0.7.1
 > API with a local stub server. A GitHub Actions job builds and starts the real
-> Docker stack and tests health, setup, login, the task list and findings.
+> Docker stack and tests health, setup, login, task creation and cleanup, the
+> task list and findings.
 
 ## What this branch changes
 
@@ -24,7 +25,7 @@ and changes no forensic code.
 | `config/settings.py` | `ARTEX_URL`, `ARTEX_TIMEOUT` |
 | `tests/test_artex_client.py` | Client tests against a local stub server |
 | `scripts/artex_stack.py` | One-command Docker start: checks, `.env`, build, health |
-| `scripts/artex_check.py` | API check against a running ARTEX: setup, login, tasks, findings |
+| `scripts/artex_check.py` | API check: setup, login, task create/list/delete, findings |
 | `.github/workflows/artex-stack.yml` | CI job: build, start and test the real stack |
 | `tests/test_artex_stack.py` | `.env` secrets and doctor output |
 | `tests/test_artex_view.py` | Panel flow tests: connect, 401, refresh |
@@ -100,19 +101,20 @@ login, the task list and findings. Run:
 
 `.github/workflows/artex-stack.yml` runs on a manual start, on pushes to `main`
 or `feature/artex`, and on pull requests that touch the bridge, the panel, the
-stack helper or the vendored source. It builds the vendored stack with Docker
-Compose, starts PostgreSQL, ARTEX and the runner, and checks `/api/health`. Then it reads the one-time setup token from
-the `artex` log and runs `scripts/artex_check.py`, which:
+stack helper or the vendored source. It builds the vendored stack with Docker Compose, starts PostgreSQL, ARTEX and the
+runner, and checks `/api/health`. Then it reads the one-time setup token from
+the `artex` log and runs `scripts/artex_check.py --create-task`, which:
 
 - sets the first password with the setup token,
 - checks that a wrong password returns HTTP 401,
 - logs in and calls `GET /api/tasks`,
-- calls `GET /api/exploration/findings?task=...`.
+- creates a targetless test task and finds its entry in the task list,
+- calls `GET /api/exploration/findings?task=...` for that task,
+- deletes the test task and confirms that it left the list.
 
-No LLM key is needed. On the fresh stack the task list is empty; the job checks
-the response types and the task findings route, not real findings from an
-exploration. The run on commit `779845a` passed every step. Start the workflow
-here:
+No LLM key is needed. The test task is targetless and is not explored; its
+findings list is empty. The job checks the real task and findings endpoints,
+not findings produced by an exploration. Start the workflow here:
 <https://github.com/dogenc/SENTINEL-F/actions/workflows/artex-stack.yml>.
 
 ## Licence

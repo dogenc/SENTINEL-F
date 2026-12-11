@@ -18,6 +18,7 @@ API (ARTEX v0.7.x):
     POST /api/auth/login                 public  → {"token": str}
     GET  /api/tasks                      auth    → {"tasks": [...], "active": id}
     POST /api/tasks                      auth    → task
+    DELETE /api/tasks/{id}               auth    → {deleted: id, ...}
     GET  /api/exploration/findings?task= auth    → [finding, ...]
     POST /api/tasks/{id}/control         auth    → {action: pause|resume|resume_planning}
 """
@@ -174,6 +175,12 @@ class ArtexClient:
             raise ValueError("action must be pause, resume or resume_planning")
         tid = urllib.parse.quote(str(task_id), safe="")
         data = self._request("POST", f"/api/tasks/{tid}/control", {"action": action})
+        return data if isinstance(data, dict) else {}
+
+    def delete_task(self, task_id: str) -> dict:
+        """Delete a task, its agents and its task data."""
+        tid = urllib.parse.quote(str(task_id), safe="")
+        data = self._request("DELETE", f"/api/tasks/{tid}")
         return data if isinstance(data, dict) else {}
 
     # ── findings ─────────────────────────────────────────────────────────

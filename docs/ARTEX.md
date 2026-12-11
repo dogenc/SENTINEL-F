@@ -91,15 +91,35 @@ ARTEX_URL=http://127.0.0.1:8787 \
 python scripts/artex_check.py
 ```
 
-On an initialized server, omit `ARTEX_SETUP_TOKEN`. The script prints
-`ARTEX_API_OK` and exits 0 when every check passes.
+Add `--create-task` to create a targetless test task, check its list entry and
+findings, and delete it again. The script also deletes the task when a later
+check fails. On an initialized server, omit `ARTEX_SETUP_TOKEN`. The script
+prints `ARTEX_API_OK` and exits 0 when every check passes.
 
 GitHub Actions runs the same check against the real Docker stack in
-`.github/workflows/artex-stack.yml`. The job needs no LLM key: it verifies the
-API and response shapes on a fresh server, not an exploration with real
-findings. The run on commit `779845a` built and started the stack and passed
-all checks:
-<https://github.com/dogenc/SENTINEL-F/actions/runs/48788734392>.
+`.github/workflows/artex-stack.yml`. The job creates and deletes a targetless
+test task. It needs no LLM key: it verifies the real endpoints and response
+shapes, not an exploration with generated findings.
+
+## Local models and GGUF
+
+ARTEX does not read GGUF files itself. It sends requests to an LLM HTTP
+endpoint. To use a local model, run a server that exposes one:
+
+- **Ollama:** import a GGUF file with a `Modelfile` (`FROM ./model.gguf`),
+  create the model with `ollama create NAME -f Modelfile`, and start Ollama.
+  Set the ARTEX provider to `ollama` and the base URL to
+  `http://host.docker.internal:11434/v1` when ARTEX runs in Docker.
+- **LM Studio or llama.cpp:** start the OpenAI-compatible server and use its
+  `/v1` base URL with an OpenAI-format profile.
+- For a model on the same PC, add the exact `host:port` to
+  `ARTEX_LLM_PRIVATE_ENDPOINTS` in `.env`; otherwise ARTEX refuses private
+  model addresses.
+
+SENTINEL-F does not scan the PC for Ollama, LM Studio or loose GGUF files. It
+only connects to the ARTEX server, which owns the model configuration. The
+GitHub Actions runner also cannot see a model on your PC: for real findings in
+CI, use a reachable model endpoint or a self-hosted runner.
 
 ## Docker, Go and PostgreSQL
 

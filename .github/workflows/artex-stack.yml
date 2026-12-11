@@ -3,7 +3,7 @@
 #  - pushes to main or feature/artex and pull requests that touch the bridge,
 #    the panel, the stack helper or the vendored source
 # This job needs no LLM key: it checks health, the first-run setup, login, the
-# task list and findings. Exploration is not started.
+# task list and findings. It also creates a targetless test task and deletes it.
 name: ARTEX stack
 
 on:
@@ -85,10 +85,10 @@ jobs:
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
 
-      - name: Test setup, login, task list and findings
+      - name: Test setup, login, task create/list/findings and cleanup
         env:
           ARTEX_SETUP_TOKEN: ${{ steps.setup.outputs.token }}
-        run: python3 scripts/artex_check.py
+        run: python3 scripts/artex_check.py --create-task
 
       - name: Container status
         if: always()
