@@ -20,7 +20,7 @@ and changes no forensic code.
 | File | Change |
 |---|---|
 | `core/artex_client.py` | HTTP client: health, login, tasks, create, control, findings |
-| `gui/artex_view.py` | ARTEX panel: connection bar, task table, findings, evidence, new-task dialog |
+| `gui/artex_view.py` | ARTEX panel: connection bar, setup help, task table, findings, evidence, new-task dialog |
 | `gui/main_window.py` | Sidebar entry `[A] ARTEX`, view index 10, shortcut `A` |
 | `config/settings.py` | `ARTEX_URL`, `ARTEX_TIMEOUT` |
 | `tests/test_artex_client.py` | Client tests against a local stub server |
@@ -28,7 +28,7 @@ and changes no forensic code.
 | `scripts/artex_check.py` | API check: setup, login, task create/list/delete, findings |
 | `.github/workflows/artex-stack.yml` | CI job: build, start and test the real stack |
 | `tests/test_artex_stack.py` | `.env` secrets and doctor output |
-| `tests/test_artex_view.py` | Panel flow tests: connect, 401, refresh |
+| `tests/test_artex_view.py` | Panel flow tests: connect, 401, refresh, setup help |
 | `docs/ARTEX.md` | Setup, API, limits and licence note |
 | `README.md` | Highlight row and a section with two screenshots |
 | `docs/screenshots/22-artex-panel.png` | Connected panel |
@@ -81,12 +81,17 @@ The session token stays in memory. Only the URL is saved, in `data/artex.ini`.
 A 401 ends the session and asks for the password again. The list refreshes
 every 5 seconds while the panel is visible.
 
+The panel has a **SETUP HELP** button. Its short guide explains the first
+steps in simple words, including Docker, the setup token and local models.
+It also says that a `.gguf` file is a model file, not a running model, and that
+SENTINEL-F does not search the computer for Ollama, LM Studio or GGUF files.
+
 ## Test
 
 ```bash
 pip install -r requirements.txt pytest pytest-timeout
 python -m pytest tests -q
-# 190 passed, 23 skipped (Linux)
+# 191 passed, 23 skipped (Linux)
 ```
 
 The panel tests run against a local stub: connect, a 401 login error, refresh

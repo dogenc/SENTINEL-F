@@ -44,6 +44,83 @@ STATUS_COLOR = {
 }
 REFRESH_MS = 5000
 
+HELP_TEXT = """ARTEX SETUP — IN SIMPLE WORDS
+
+What is ARTEX?
+ARTEX is a separate program. It tests a system you are allowed to test.
+SENTINEL-F does not run ARTEX. It only shows ARTEX tasks and findings.
+
+Before you connect
+1. Install Docker Desktop and start it.
+2. In the SENTINEL-F folder, run:
+   python scripts/artex_stack.py up
+3. Wait until the output says: ARTEX answers.
+4. Open http://127.0.0.1:8787 in your browser.
+5. Paste the setup token from the ARTEX log. Choose a password with at
+   least 12 characters.
+
+Connect in this panel
+URL:      http://127.0.0.1:8787
+Password: the password you just chose
+Press CONNECT.
+
+What about a local AI model?
+ARTEX needs an AI model to plan its work. The model helps ARTEX decide
+what to try next. You can connect without a model; starting a task needs one.
+ARTEX cannot use a model file directly.
+
+A .gguf file is a model file, not a running model.
+Load it with a program that serves models, for example:
+- Ollama
+- LM Studio
+- llama.cpp
+
+Then give ARTEX the web address of that program. Set it in the ARTEX
+web UI or in third_party/artex/.env.
+
+SENTINEL-F does not search your computer for Ollama, LM Studio or .gguf
+files. The model is configured on the ARTEX server.
+
+Safety
+- Only test systems you own or have written permission to test.
+- The password stays in memory. Only the URL is saved.
+- Use HTTPS when ARTEX runs on another computer.
+
+More detail: docs/ARTEX.md
+"""
+
+
+class _SetupHelpDialog(QDialog):
+    """Plain-language setup help, including local models and GGUF files."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("ARTEX setup guide")
+        self.setMinimumSize(740, 600)
+        self.setStyleSheet(f"QDialog{{background:{T['bg_alt']};}} QLabel{{color:{T['text']};}}")
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(10)
+
+        title = QLabel("▸  ARTEX SETUP  ·  SIMPLE GUIDE")
+        title.setObjectName("SectionHeader")
+        lay.addWidget(title)
+
+        text = QPlainTextEdit()
+        text.setReadOnly(True)
+        text.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        text.setPlainText(HELP_TEXT)
+        text.setStyleSheet(
+            f"QPlainTextEdit{{background:{T['bg']}; color:{T['text']};"
+            f"border:1px solid {T['border']}; padding:10px;}}"
+        )
+        lay.addWidget(text, stretch=1)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.reject)
+        lay.addWidget(buttons)
+
 
 class _Bridge(QObject):
     connected   = pyqtSignal(str)
@@ -225,11 +302,20 @@ class ArtexView(QWidget):
         self.btn_open.setObjectName("NavBtn")
         self.btn_open.clicked.connect(self._open_browser)
         row.addWidget(self.btn_open)
+
+        self.btn_help = QPushButton("SETUP HELP")
+        self.btn_help.setObjectName("NavBtn")
+        self.btn_help.setToolTip("Simple steps for ARTEX, local models and GGUF files")
+        self.btn_help.clicked.connect(self._show_help)
+        row.addWidget(self.btn_help)
         cl.addLayout(row)
+
+        self.ed_url.setToolTip("Address of the ARTEX server. First time? Press SETUP HELP.")
+        self.ed_pw.setToolTip("ARTEX admin password. It stays in memory and is not saved.")
 
         self.lbl_hint = QLabel(
             "ARTEX runs as a separate service. Start it on port 8787, then connect here. "
-            "Setup steps: docs/ARTEX.md"
+            "First time? Press SETUP HELP for a simple guide."
         )
         self.lbl_hint.setWordWrap(True)
         self.lbl_hint.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
@@ -394,7 +480,8 @@ class ArtexView(QWidget):
                 if not client.auth_status():
                     raise ArtexError(
                         "ARTEX is not set up yet. Open the ARTEX web UI and set the admin "
-                        "password with the setup token from the server console."
+                        "password with the setup token from the server console. "
+                        "Press SETUP HELP for a simple guide."
                     )
                 client.login(password)
             except ArtexError as exc:
@@ -423,7 +510,8 @@ class ArtexView(QWidget):
         self.btn_connect.setText("CONNECT")
         self.ed_pw.clear()
         self._set_state("●  OFFLINE", T["text_mute"])
-        self.lbl_hint.setText("Disconnected. Start ARTEX on port 8787, then connect here.")
+        self.lbl_hint.setText("Disconnected. Start ARTEX on port 8787, then connect here. "
+                              "Press SETUP HELP for a simple guide.")
         if client is not None:
             self._spawn(client.logout)
 
@@ -706,6 +794,9 @@ class ArtexView(QWidget):
         self.txt_detail.setPlainText("\n".join(lines)[:6000])
 
     # ── misc ─────────────────────────────────────────────────────────────
+    def _show_help(self):
+        _SetupHelpDialog(self).exec()
+
     def _open_browser(self):
         url = self._client.base_url if self._client else self.ed_url.text().strip()
         try:

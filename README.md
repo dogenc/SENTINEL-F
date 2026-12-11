@@ -24,7 +24,7 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-213-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-214-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
@@ -583,7 +583,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     213 tests
+└── tests/                     214 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -596,7 +596,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 213 tests. On Linux 190 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 214 tests. On Linux 191 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite

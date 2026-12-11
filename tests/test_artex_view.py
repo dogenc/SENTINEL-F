@@ -86,6 +86,19 @@ def test_tables_render_tasks_and_findings(app, tmp_path):
     assert view._task_id is None
 
 
+def test_setup_help_explains_local_models(app):
+    from gui.artex_view import HELP_TEXT, _SetupHelpDialog
+    dlg = _SetupHelpDialog()
+    assert dlg.windowTitle() == "ARTEX setup guide"
+    text = HELP_TEXT.lower()
+    assert "separate program" in text
+    assert ".gguf" in text
+    assert "ollama" in text
+    assert "lm studio" in text
+    assert "does not search your computer" in text
+    dlg.deleteLater()
+
+
 def test_new_task_dialog_validates_goal(app, tmp_path):
     from gui.artex_view import _NewTaskDialog
     dlg = _NewTaskDialog()
