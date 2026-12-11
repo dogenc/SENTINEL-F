@@ -37,7 +37,7 @@
 | | |
 |---|---|
 | 🛡 **Sandboxed by design** | Every file is parsed in a separate AppContainer process with no network, inside a Windows Job Object. It cannot start programs, cannot write to your files or registry, and is capped at 2 GiB RAM. |
-| ✅ **Proof at every start** | A self-test starts a real worker and tries to break out four ways. If one probe succeeds, the app refuses to analyse files. |
+| ✅ **Proof at every start** | A self-test starts a real worker and tries to break out four ways. If one probe succeeds, the app refuses to analyse files. On a fresh install the self-test sets up the sandbox itself. |
 | 💬 **Decision for people, not analysts** | The result starts with one instruction in plain words, not with a score. |
 | 📊 **Evidence coverage** | The verdict shows which part rests on direct proof and which part on hints. Missing checks are named. |
 | 💣 **Bombs caught unopened** | Zip, 7z, image and XML bombs are measured, never run. Nested bombs are followed with a hard budget. |
@@ -295,7 +295,7 @@ The false-alarm bundle is written locally and never sent automatically.
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
 **Neu in v1.3.0**
-- **Starttest:** Vier Sonden prüfen bei jedem Start, ob die Sandbox hält. Wenn eine durchkommt, wird keine Datei analysiert.
+- **Starttest:** Vier Sonden prüfen bei jedem Start, ob die Sandbox hält. Wenn eine durchkommt, wird keine Datei analysiert. Auf einer frischen Installation richtet der Starttest die Sandbox selbst ein.
 - **Entscheidungskarte:** Oben steht in klarer Sprache, was zu tun ist — zum Beispiel „DO NOT OPEN“. Dazu ein Text zum Weiterleiten und ein Ausdruck.
 - **Evidenz-Deckung:** Die App zeigt, wie viel des Urteils auf direkten Belegen beruht und welche Prüfungen fehlen.
 - **Falschmeldung:** Ein Klick speichert ein signiertes Paket mit Signalen und Hashes. Kein Dateiinhalt, kein Pfad, kein Dateiname.

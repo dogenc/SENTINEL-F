@@ -151,17 +151,20 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
-            ### 🛡️ Hardening release
-            - **Fail-closed sandbox:** if the AppContainer cannot start, no worker parses the file. The Low-IL fallback with network access is gone; it now needs `SANDBOX_BLOCK_NETWORK = False` and is for debugging only.
-            - **Hard input and output caps:** links, reparse points, special files, drive roots, input over 8 GiB, folders over 200,000 entries and runs that would leave less than 1 GiB free are refused. `result.json`, previews, progress and the worker log have size limits.
-            - **No secrets in the worker:** the worker gets an allowlisted environment only, so it never sees API keys, tokens or proxy settings.
-            - **Safer staging:** copies follow no links, keep the main data stream only (no alternate streams), and are checked again after the copy.
-            - **ARTEX panel:** rejects credentials in the URL and redirects, ignores stale answers and handles malformed replies. The guide now has a German summary.
+            ### 🛡️ Sandbox proof at every start
+            - The app starts a real worker in the AppContainer and tries to break out four ways: child process, write to the user profile, write to the registry, network. If one probe gets through, analysis is blocked.
+            - **Fresh installs work on the first run:** the start test now sets up the sandbox rights itself, in the same step as a normal analysis. Before this fix it reported a setup error until the user had analysed a file once.
+            - The sandbox stays fail-closed: no AppContainer, no worker. The worker gets an allowlisted environment, so it never sees API keys or tokens.
+            - Hard input and output caps: links, reparse points, special files, drive roots, input over 8 GiB, folders over 200,000 entries and runs that would leave less than 1 GiB free are refused.
 
-            ### ✨ Highlights
-            - **Optional ARTEX panel:** connect to a self-hosted ARTEX server over HTTP, with setup help in the panel.
-            - **Local AI resource guard:** model-aware RAM check, live free RAM/VRAM status, GPU/CPU mode, 128 MB VRAM fallback and model unload.
-            - **Refreshed AI panel screenshots** in the README.
+            ### ✨ New in this version
+            - **Decision card:** each result shows a plain-language decision, the reasons and how much of the score rests on direct evidence. Copy it as text or print it.
+            - **False-alarm report:** one click writes a signed report for the developer. It holds no file content, no file name and no path.
+            - **Evidence coverage:** the report names the share of the score that comes from direct findings and lists the remaining gaps.
+            - **More archives:** 7z and ISO 9660 contents are read and analysed. RAR is listed, not unpacked.
+            - **Test files and bombs:** EICAR, GTUBE and XML bombs are reported as test patterns; archive bombs, image bombs and recursive containers are detected and contained.
+
+            A detector gives evidence, not a guarantee. A clean result cannot prove that a file is harmless.
 
             **ARTEX is a separate AGPL-3.0 service.** Its source is not included in the Setup or Portable build. Start it separately with Docker; SENTINEL-F only talks to it over HTTP.
 

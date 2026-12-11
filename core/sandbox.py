@@ -20,6 +20,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from ctypes import wintypes
@@ -685,6 +686,27 @@ def remap_paths(json_text, staged):
     return json_text
 
 
+_SETUP_LOCK = threading.Lock()   # Starttest und Analyse richten den Container nur einmal ein
+
+
+def _prepare_appcontainer(log):
+    """
+    Legt die AppContainer-SID an und gibt sie frei – derselbe Schritt wie vor jeder Analyse.
+
+    Auf einer frischen Installation fehlen diese Rechte noch. Ohne sie kann der Worker weder
+    Python lesen noch in den Job-Ordner schreiben, und er startet gar nicht erst.
+    """
+    from config.settings import DATA_DIR
+    from core import appcontainer as ac
+    if not ac.supported():
+        raise OSError("AppContainer ist auf diesem Windows nicht verfügbar; "
+                      "Analyse ohne Netzwerkblock wird verweigert")
+    with _SETUP_LOCK:
+        _sid, notes = ac.ensure_access(_ensure_jobs_root(), DATA_DIR / "appcontainer.json")
+    for n in notes:
+        log(f"AppContainer: {n}", "WARN")
+
+
 def _run_best(args, stage, progress_fn, timeout, log):
     """
     AppContainer ohne Netzwerk ist Pflicht, solange SANDBOX_BLOCK_NETWORK gilt.
@@ -692,18 +714,12 @@ def _run_best(args, stage, progress_fn, timeout, log):
     (fail-closed). Nur wenn der Nutzer den Netzwerkblock ausdrücklich abschaltet,
     läuft der Low-IL-Worker. → (SandboxRun, Netzwerk-Status-Text)
     """
-    from config.settings import SANDBOX_BLOCK_NETWORK, DATA_DIR
-    from core import appcontainer as ac
+    from config.settings import SANDBOX_BLOCK_NETWORK
     if not SANDBOX_BLOCK_NETWORK:
         log("Starte isolierten Analyse-Prozess (Low Integrity · Job Object · Netzwerk erlaubt)", "WARN")
         return run_worker(args, progress_fn=progress_fn, timeout=timeout), "not blocked (disabled in settings)"
-    if not ac.supported():
-        raise OSError("AppContainer ist auf diesem Windows nicht verfügbar; "
-                      "Analyse ohne Netzwerkblock wird verweigert")
     try:
-        _sid, notes = ac.ensure_access(_ensure_jobs_root(), DATA_DIR / "appcontainer.json")
-        for n in notes:
-            log(f"AppContainer: {n}", "WARN")
+        _prepare_appcontainer(log)
         log("Starte isolierten Analyse-Prozess (AppContainer ohne Netzwerk · Job Object)", "INFO")
         run = run_worker(args, progress_fn=progress_fn, timeout=timeout, appcontainer=True, stage=stage)
         started = any((run.jobdir / n).exists() for n in
@@ -759,10 +775,20 @@ def check_sandbox(timeout=120, log=None):
         return dict(_CHECK)
     t0 = time.monotonic()
     try:
+        # Erstinstallation: erst die Freigaben der Container-SID herstellen, genau wie eine
+        # Analyse es tut. Ohne diesen Schritt startet der Worker nicht und der Starttest
+        # meldete einen Fehler, obwohl die Sandbox in Ordnung ist.
+        _prepare_appcontainer(log)
+        log("Sandbox-Selbsttest: starte Worker im AppContainer", "INFO")
         run = run_worker([SELFTEST_FLAG, "all"], timeout=timeout, appcontainer=True)
         path = run.jobdir / "selftest.json"
-        if run.timed_out or not path.exists():
-            raise OSError("Selbsttest hat kein Ergebnis geschrieben")
+        if run.integrity != "appcontainer":
+            raise OSError(f"Selbsttest lief nicht im AppContainer (Integrität: {run.integrity})")
+        if run.timed_out:
+            raise OSError(f"Selbsttest nach {timeout} s abgebrochen (Zeitlimit)" + _worker_log_tail(run.jobdir))
+        if not path.exists():
+            raise OSError(f"Selbsttest hat kein Ergebnis geschrieben (Code 0x{(run.exit_code or 0):08X})"
+                          + _worker_log_tail(run.jobdir))
         data = _read_json_limited(path, 1 << 20)
         probes = data.get("probes") if isinstance(data, dict) else None
         if not isinstance(probes, dict) or not probes:
