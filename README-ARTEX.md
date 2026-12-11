@@ -23,7 +23,8 @@ and changes no forensic code.
 | `config/settings.py` | `ARTEX_URL`, `ARTEX_TIMEOUT` |
 | `tests/test_artex_client.py` | Client tests against a local stub server |
 | `scripts/artex_stack.py` | One-command Docker start: checks, `.env`, build, health |
-| `tests/test_artex_view.py` | Headless panel tests |
+| `tests/test_artex_stack.py` | `.env` secrets and doctor output |
+| `tests/test_artex_view.py` | Panel flow tests: connect, 401, refresh |
 | `docs/ARTEX.md` | Setup, API, limits and licence note |
 | `README.md` | Highlight row and a section with two screenshots |
 | `docs/screenshots/22-artex-panel.png` | Connected panel |
@@ -81,15 +82,14 @@ every 5 seconds while the panel is visible.
 ```bash
 pip install -r requirements.txt pytest pytest-timeout
 python -m pytest tests -q
-# 185 passed, 23 skipped (Linux)
+# 190 passed, 23 skipped (Linux)
 ```
 
-The panel was also tested end to end against a local stub that speaks the
-same endpoints: connect, two tasks, finding with evidence, pause command,
-disconnect. A live ARTEX server was not available in the test environment
-(no Docker, Go or PostgreSQL). `scripts/artex_stack.py doctor` was run here and
-correctly reports the missing Docker daemon; a full image build was not
-possible.
+The panel tests run against a local stub: connect, a 401 login error, refresh
+and selection retention. The stack tests cover `.env` creation and the doctor
+output. A live ARTEX server was not available in the test environment (no
+Docker, Go or PostgreSQL): `scripts/artex_stack.py doctor` correctly reports
+the missing Docker daemon, but a full image build was not possible.
 
 ## Licence
 

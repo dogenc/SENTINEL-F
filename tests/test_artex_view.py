@@ -1,5 +1,10 @@
-"""ARTEX panel: renders tasks and findings without a server (headless)."""
+"""ARTEX panel: tables, connect, login and refresh against a local stub."""
+import json
 import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -90,3 +95,141 @@ def test_new_task_dialog_validates_goal(app, tmp_path):
     # The dialog refuses a short goal; the pure helper mirrors the server rule.
     from core.artex_client import goal_problem
     assert goal_problem(dlg.payload()["goal"]) != ""
+
+
+TASK8 = {
+    "id": "8",
+    "name": "API surface",
+    "description": "api.example.com read-only",
+    "goal": "Check api.example.com for missing session checks and prove them.",
+    "status": "paused",
+    "in_flight": 0,
+    "last_activity_unix": 1765000000,
+    "findings": {},
+}
+
+
+class _PanelStub(BaseHTTPRequestHandler):
+    """Minimal ARTEX server for the panel flow tests."""
+
+    def log_message(self, *args):
+        pass
+
+    def _send(self, code, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def _authed(self):
+        return self.headers.get("Authorization") == "Bearer tok-panel"
+
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path == "/api/health":
+            return self._send(200, {"ok": True})
+        if path == "/api/auth/status":
+            return self._send(200, {"initialized": True})
+        if path == "/api/tasks":
+            if not self._authed():
+                return self._send(401, {"error": "Unauthorized"})
+            tasks = getattr(self.server, "tasks", [])
+            return self._send(200, {"tasks": tasks,
+                                    "active": tasks[0]["id"] if tasks else ""})
+        if path == "/api/exploration/findings":
+            if not self._authed():
+                return self._send(401, {"error": "Unauthorized"})
+            return self._send(200, [])
+        return self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/api/auth/login":
+            return self._send(404, {"error": "not found"})
+        data = self._body()
+        if data.get("username") == "ARTEX" and data.get("password") == "secret":
+            return self._send(200, {"token": "tok-panel"})
+        return self._send(401, {"error": "Incorrect username or password"})
+
+
+@pytest.fixture
+def panel_server(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _PanelStub)
+    server.daemon_threads = True
+    server.tasks = [dict(TASK), dict(TASK8)]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}", server
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def _wait(app, predicate, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if predicate():
+            return True
+        time.sleep(0.01)
+    app.processEvents()
+    return predicate()
+
+
+def test_panel_connects_and_refreshes(app, tmp_path, panel_server):
+    url, server = panel_server
+    view = _view(tmp_path)
+    view._timer.stop()
+    view.ed_url.setText(url)
+    view.ed_pw.setText("secret")
+    view.connect_to_server()
+
+    assert _wait(app, lambda: view._connected and view.tbl_tasks.rowCount() == 2
+                 and not view._busy), view.lbl_hint.text()
+    assert view.btn_connect.text() == "DISCONNECT"
+    assert "New tasks and control commands go to this server" in view.lbl_hint.text()
+    assert view.tbl_tasks.item(0, 0).text() == "RUNNING"
+    assert view._task_id == "7"
+    assert view.settings.value("url") == url
+    assert "password" not in [key.lower() for key in view.settings.allKeys()]
+
+    server.tasks.append({
+        "id": "9", "name": "Lab recon", "description": "lab.example.com",
+        "goal": "Check lab.example.com and report every exposed service.",
+        "status": "done", "in_flight": 0, "last_activity_unix": 1765000000,
+        "findings": {},
+    })
+    view.refresh()
+    assert _wait(app, lambda: view.tbl_tasks.rowCount() == 3 and not view._busy)
+    assert view.tbl_tasks.item(2, 0).text() == "DONE"
+    assert view._task_id == "7"          # selected task survives the refresh
+    view._timer.stop()
+    view.deleteLater()
+
+
+def test_panel_login_401_shows_error(app, tmp_path, panel_server):
+    url, _server = panel_server
+    view = _view(tmp_path)
+    view._timer.stop()
+    view.ed_url.setText(url)
+    view.ed_pw.setText("wrong")
+    view.connect_to_server()
+
+    assert _wait(app, lambda: "Incorrect username or password" in view.lbl_hint.text()
+                 and not view._busy), view.lbl_hint.text()
+    assert not view._connected
+    assert "OFFLINE" in view.lbl_state.text()
+    assert view.tbl_tasks.rowCount() == 0
+    assert view.settings.allKeys() == []  # no URL saved after a failed login
+    assert view.btn_connect.text() == "CONNECT"
+    view._timer.stop()
+    view.deleteLater()
