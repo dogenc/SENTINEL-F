@@ -25,6 +25,7 @@ class _Bridge(QObject):
     failed  = pyqtSignal(str)
     status  = pyqtSignal(bool, str)
     models  = pyqtSignal(list)
+    unloaded = pyqtSignal(str, bool)
 
 
 class AIPanel(QWidget):
@@ -44,6 +45,7 @@ class AIPanel(QWidget):
         self.bridge.failed.connect(self._on_failed)
         self.bridge.status.connect(self._on_status)
         self.bridge.models.connect(self._on_models)
+        self.bridge.unloaded.connect(self._on_unloaded)
 
         self._build()
         # probe on startup
@@ -114,7 +116,34 @@ class AIPanel(QWidget):
         self.btn_clear.clicked.connect(self._clear_output)
         cfg_lay.addWidget(self.btn_clear)
 
+        self.btn_unload = QPushButton("UNLOAD")
+        self.btn_unload.setToolTip(
+            "Remove the local model from RAM and GPU now.\n"
+            "It reloads automatically on the next AI run."
+        )
+        self.btn_unload.clicked.connect(self._unload_model)
+        cfg_lay.addWidget(self.btn_unload)
+
         root.addWidget(cfg_frame)
+
+        self.lbl_guard = QLabel(
+            "RESOURCE GUARD  ·  RAM check for a new model load  ·  capped answer  ·  "
+            "UNLOAD frees the model"
+        )
+        self.lbl_guard.setWordWrap(True)
+        self.lbl_guard.setStyleSheet(
+            f"color:{T['text_dim']}; font-size:8pt; letter-spacing:0.5px;"
+        )
+        self.lbl_guard.setToolTip(
+            "The local model runs in Ollama. SENTINEL-F checks free RAM before "
+            "Ollama loads a model. The limit follows the model size plus 1024 MB; "
+            "DGKN_OLLAMA_MIN_FREE_RAM_MB raises it. An already loaded model "
+            "is neither blocked nor moved to the CPU. Answers are limited to "
+            "512 tokens. Ollama unloads the model after 2 minutes idle; UNLOAD "
+            "frees it immediately. Below 512 MB free NVIDIA VRAM a new model "
+            "runs on the CPU. Set DGKN_OLLAMA_NUM_GPU=0 to keep it off the GPU."
+        )
+        root.addWidget(self.lbl_guard)
 
         # Output transcript
         self.txt = QPlainTextEdit()
@@ -257,7 +286,7 @@ class AIPanel(QWidget):
         self.txt.moveCursor(QTextCursor.MoveOperation.End)
         self._answer_start = len(self.txt.toPlainText())
         self._busy = True
-        for b in (self.btn_analyze, self.btn_send, self.btn_detective):
+        for b in (self.btn_analyze, self.btn_send, self.btn_detective, self.btn_unload):
             b.setEnabled(False)
 
         def worker():
@@ -287,6 +316,7 @@ class AIPanel(QWidget):
         self._busy = True
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
+        self.btn_unload.setEnabled(False)
 
         def worker():
             try:
@@ -337,6 +367,7 @@ class AIPanel(QWidget):
         self._busy = True
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
+        self.btn_unload.setEnabled(False)
 
         def worker():
             try:
@@ -345,6 +376,28 @@ class AIPanel(QWidget):
             except Exception as e:
                 self.bridge.failed.emit(str(e))
         threading.Thread(target=worker, daemon=True).start()
+
+    def _unload_model(self):
+        if self._busy:
+            return
+        self._busy = True
+        for b in (self.btn_analyze, self.btn_send, self.btn_detective, self.btn_unload):
+            b.setEnabled(False)
+
+        def worker():
+            try:
+                self.client.unload()
+                self.bridge.unloaded.emit(
+                    "Selected model unloaded. Its RAM and GPU memory are free.", True)
+            except Exception as e:
+                self.bridge.unloaded.emit(f"Unload failed: {e}", False)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_unloaded(self, message, ok):
+        self._set_idle()
+        prefix = "[GUARD] " if ok else "[ERROR] "
+        self.txt.appendPlainText(f"\n{prefix}{message}\n")
 
     def _clear_output(self):
         self.txt.clear()
@@ -371,11 +424,15 @@ class AIPanel(QWidget):
             f"▸ YOU: {text}"
         )
 
-    def _on_done(self):
+    def _set_idle(self):
         self._busy = False
         self.btn_analyze.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_send.setEnabled(True)
+        self.btn_unload.setEnabled(True)
+
+    def _on_done(self):
+        self._set_idle()
         if self._verify_ev is not None:
             answer = self.txt.toPlainText()[self._answer_start:]
             annotated, summary, v = detective.annotate(answer, self._verify_ev)
@@ -389,9 +446,6 @@ class AIPanel(QWidget):
         self.txt.appendPlainText("")
 
     def _on_failed(self, err):
-        self._busy = False
         self._verify_ev = None
-        self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
-        self.btn_analyze.setEnabled(bool(self._last_result and self._last_result.get("ok")))
-        self.btn_send.setEnabled(True)
+        self._set_idle()
         self.txt.appendPlainText(f"\n[ERROR] {err}\n")

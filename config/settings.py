@@ -113,6 +113,31 @@ OLLAMA_MODEL      = "phi3:3.8b-mini-4k-instruct-q4_K_M"
 OLLAMA_TIMEOUT    = 120       # seconds
 OLLAMA_TEMPERATURE = 0.2      # low for deterministic forensic analysis
 
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(_os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Resource guard for the local model. The model runs in Ollama, so these are
+# app-side limits: check free RAM before a run, cap the answer, unload after idle
+# and optionally keep the model off the GPU. They do not replace an OS limit.
+OLLAMA_KEEP_ALIVE = _os.environ.get("DGKN_OLLAMA_KEEP_ALIVE", "2m").strip() or "2m"
+if OLLAMA_KEEP_ALIVE.isdigit():
+    OLLAMA_KEEP_ALIVE = int(OLLAMA_KEEP_ALIVE)
+OLLAMA_NUM_PREDICT = _env_int("DGKN_OLLAMA_NUM_PREDICT", 512)
+OLLAMA_MAX_RESPONSE_CHARS = _env_int("DGKN_OLLAMA_MAX_RESPONSE_CHARS", 100_000)
+# 0 = derive the RAM requirement from the model size and OLLAMA_RAM_HEADROOM_MB.
+# A positive value raises the minimum in MB; it never lowers the model need.
+OLLAMA_MIN_FREE_RAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_RAM_MB", 0)
+OLLAMA_RAM_HEADROOM_MB = _env_int("DGKN_OLLAMA_RAM_HEADROOM_MB", 1024)
+OLLAMA_UNKNOWN_MODEL_RAM_MB = _env_int("DGKN_OLLAMA_UNKNOWN_MODEL_RAM_MB", 4096)
+OLLAMA_MIN_FREE_VRAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_VRAM_MB", 512)
+_ollama_gpu = _os.environ.get("DGKN_OLLAMA_NUM_GPU", "").strip()
+OLLAMA_NUM_GPU = int(_ollama_gpu) if _ollama_gpu.isdigit() else None
+
 # ─── Color Theme — CIA / Palantir Intelligence Aesthetic ──────────────────────
 # Dominant: deep black/graphite. Accents: phosphor-green & cyan. Warnings: amber/red.
 T = {

@@ -24,7 +24,7 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-214-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-223-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
@@ -137,7 +137,7 @@
 | 🗂 **History & cases** | Everything is stored locally and searchable by hash or IOC. Known files are recognised instantly. |
 | 📄 **Forensic reports** | HTML/PDF per file or per case as a dossier: dark cover band, numbered sections, verdict panel and a colour-coded chain of custody, with defanged IOCs, **signed with Ed25519**. The PDF is printed by Chromium, so a table row is never cut at a page break. An RFC 3161 time-stamp is optional. |
 | 🕵 **Detective mode** | An incident narrative in which every statement cites a numbered piece of evidence. It works offline, and any model output is checked sentence by sentence. |
-| 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection. |
+| 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection and resource exhaustion. |
 | 🕸 **ARTEX link (optional)** | Connects to a self-hosted [ARTEX](https://github.com/BaaRai/ARTEX) server: start autonomous pentests, watch tasks, pause or resume them and read evidence-backed findings without leaving SENTINEL-F. ARTEX runs as a separate service under its own AGPL-3.0 licence. |
 | 🎛 **One design system** | Every view shares the same operator console: rounded panels with accent rails, a phosphor risk ramp on the gauge, live status chips for sandbox, network, scope and AI, and a numbered navigation that shows each shortcut. |
 | 🌐 **A globe that never fails** | The geo panel draws the Cesium night earth when WebGL is available: dark continents, a thin halo and readable labels. Without WebGL, or without a network for the map tiles, it falls back to an animated wireframe globe with GPS pins and route legs, so a headless, offline or GPU-less machine still shows the position. |
@@ -308,6 +308,8 @@ From that list it tells **what happened**, along the kill chain: delivery → hi
 - **With the local model (Ollama)**: the model only sees the evidence list, as JSON data. Its answer, and every follow-up question in the chat, is **verified sentence by sentence**. Statements without valid evidence are marked **⚠**, and the coverage is shown, so hallucinations cannot slip into a report.
 
 The forensic report includes the narrative together with its evidence table.
+
+**Resource guard for the local model.** Before a local run, SENTINEL-F checks whether the selected model is already loaded. A loaded model is neither blocked nor moved to the CPU. For a new load it reads the installed model size from Ollama and requires that size plus **1024 MB** headroom (minimum **1 GB**; the standard phi3 model needs more than **3 GB**). If the model is not installed, the RAM check is skipped and Ollama returns its normal error. Answers are capped at **512 tokens** and 100,000 characters. Below **512 MB free NVIDIA VRAM** a model that is not loaded starts on the CPU to protect the GPU. Ollama unloads the model after **2 minutes** idle, and **UNLOAD** frees RAM and GPU immediately. `DGKN_OLLAMA_NUM_GPU=0` forces CPU-only mode; `DGKN_OLLAMA_MIN_FREE_RAM_MB` raises the minimum above the automatic RAM limit. These are app-side guards: for a hard memory limit, run Ollama in a container or VM with its own limit.
 
 <img src="docs/screenshots/16-detective.png" alt="Detective mode: evidence list and fully cited narrative" width="100%">
 
@@ -480,6 +482,7 @@ Everything works without keys, except the imagery of the 3-D globe. **Secrets ar
 | `MAPTILER_KEY` | `config/local_secrets.py` or env `DGKN_MAPTILER_KEY` | satellite/hybrid tiles on the globe ([free key](https://cloud.maptiler.com/account/keys/)) |
 | `DGKN_YARA_DIR` *(optional)* | env | extra YARA rule folder |
 | `OLLAMA_HOST` / `OLLAMA_MODEL` *(optional)* | `config/settings.py` | local AI |
+| `DGKN_OLLAMA_KEEP_ALIVE` / `DGKN_OLLAMA_NUM_PREDICT` / `DGKN_OLLAMA_MAX_RESPONSE_CHARS` / `DGKN_OLLAMA_MIN_FREE_RAM_MB` / `DGKN_OLLAMA_RAM_HEADROOM_MB` / `DGKN_OLLAMA_UNKNOWN_MODEL_RAM_MB` / `DGKN_OLLAMA_MIN_FREE_VRAM_MB` / `DGKN_OLLAMA_NUM_GPU` *(optional)* | env | local AI resource limits |
 | `DGKN_HASH_LOOKUP=1` *(optional)* | env, or `HASH_LOOKUP_ENABLED` in `config/settings.py` | hash lookup at all (off by default) |
 | `VT_API_KEY` *(optional)* | `config/local_secrets.py` or env `DGKN_VT_API_KEY` | VirusTotal lookups ([free key](https://www.virustotal.com/gui/my-apikey)) |
 | `MB_AUTH_KEY` *(optional)* | `config/local_secrets.py` or env `DGKN_MB_AUTH_KEY` | MalwareBazaar lookups ([abuse.ch key](https://auth.abuse.ch/)) |
@@ -583,7 +586,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     214 tests
+└── tests/                     223 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -596,7 +599,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 214 tests. On Linux 191 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 223 tests. On Linux 200 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite
@@ -604,6 +607,7 @@ There are 214 tests. On Linux 191 pass and 23 Windows-only tests (sandbox barrie
 - similarity search, checked against reference TLSH vectors
 - reports: escaping, defanging, chain of custody, PDF, Ed25519 tamper detection and RFC 3161 against a local TSA
 - detective mode, including a fake model whose invented claim gets flagged
+- local AI guard: model-size RAM preflight, loaded-state check, GPU fallback, answer cap and model unload
 - hash lookup against a local fake service, proving that only hashes are sent
 - mailbox scan: Thunderbird profile, mbox limits, PST conversion and the full mbox → case → IOC-graph flow
 - photo authenticity: C2PA, AI markers and a synthetic two-camera PRNU test

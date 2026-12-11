@@ -14,7 +14,13 @@ Uses only stdlib (urllib) — no external deps.
 import json
 import urllib.request
 import urllib.error
-from config.settings import OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_TIMEOUT, OLLAMA_TEMPERATURE
+from config.settings import (
+    OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_TIMEOUT, OLLAMA_TEMPERATURE,
+    OLLAMA_KEEP_ALIVE, OLLAMA_NUM_PREDICT, OLLAMA_MAX_RESPONSE_CHARS,
+    OLLAMA_MIN_FREE_RAM_MB, OLLAMA_RAM_HEADROOM_MB,
+    OLLAMA_UNKNOWN_MODEL_RAM_MB, OLLAMA_MIN_FREE_VRAM_MB, OLLAMA_NUM_GPU,
+)
+from core.resources import snapshot
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -40,6 +46,10 @@ Rules:
 - Structure: VERDICT (1 line) → KEY INDICATORS (3-6 bullets) → RECOMMENDED ACTION (1-2 lines).
 - If evidence is thin, say so. Never fabricate findings.
 - Use the tone of a senior forensic analyst briefing an operator."""
+
+
+class ResourceGuardError(RuntimeError):
+    """The local model was not started because free RAM is too low."""
 
 
 class OllamaClient:
@@ -72,21 +82,121 @@ class OllamaClient:
         except Exception:
             return []
 
+    # ─── Model state ─────────────────────────────────────────────────────
+    @staticmethod
+    def _model_key(name):
+        name = (name or "").strip()
+        return name if (not name or ":" in name) else f"{name}:latest"
+
+    def _model_matches(self, name):
+        return self._model_key(name) == self._model_key(self.model)
+
+    def loaded_models(self, timeout=3):
+        """Names loaded in Ollama, or None when the state is unknown."""
+        try:
+            req = urllib.request.Request(f"{self.host}/api/ps")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8", errors="replace"))
+            names = []
+            for m in data.get("models", []):
+                name = m.get("name") or m.get("model") or ""
+                if name:
+                    names.append(str(name))
+            return names
+        except Exception:
+            return None
+
+    def _model_loaded(self):
+        names = self.loaded_models()
+        if names is None:
+            return None
+        return any(self._model_matches(name) for name in names)
+
+    def model_size_info(self, timeout=3):
+        """Return (size in MiB or None, installed True/False/None)."""
+        try:
+            req = urllib.request.Request(f"{self.host}/api/tags")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8", errors="replace"))
+            for m in data.get("models") or []:
+                name = m.get("name") or m.get("model") or ""
+                if self._model_matches(str(name)):
+                    size = m.get("size")
+                    if isinstance(size, (int, float)) and size > 0:
+                        return int(size // (1024 * 1024)), True
+                    return None, True
+            return None, False
+        except Exception:
+            return None, None
+
+    # ─── Resource guard ───────────────────────────────────────────────────
+    def _required_ram_mb(self):
+        """RAM needed to load the selected model, plus a context reserve."""
+        size, installed = self.model_size_info()
+        if installed is False:
+            return None, "model not installed"       # let Ollama report this
+        if size:
+            headroom = max(0, OLLAMA_RAM_HEADROOM_MB)
+            need = max(1024, size + headroom)
+            detail = f"{size} MB model + {headroom} MB headroom"
+        else:
+            need = max(1024, OLLAMA_UNKNOWN_MODEL_RAM_MB)
+            detail = "model size unknown"
+        if OLLAMA_MIN_FREE_RAM_MB > need:
+            return OLLAMA_MIN_FREE_RAM_MB, "configured minimum"
+        return need, detail
+
+    def _resource_problem(self, snap=None):
+        """Return a user-facing reason when free RAM is below the model need."""
+        snap = snap or snapshot()
+        required, detail = self._required_ram_mb()
+        if required is None:
+            return ""
+        free = snap.ram_free_mb
+        if free is not None and free < required:
+            return (f"Local AI needs about {required} MB free RAM for "
+                    f"'{self.model}' ({detail}); only {free} MB free. "
+                    f"Close other programs or unload another model.")
+        return ""
+
     # ─── Core generation ──────────────────────────────────────────────────
     def _generate_stream(self, prompt, system=None, on_token=None):
         """
         Streams response tokens. Calls on_token(str) for each chunk.
-        Returns full text.
+        Returns full text. Raises ResourceGuardError before a request when free
+        RAM is too low. Answers are capped by token count and character count.
         """
+        loaded = self._model_loaded()
+        # A loaded model needs no load-time RAM gate and must not get num_gpu=0:
+        # changing that option would make Ollama reload it.
+        snap = snapshot() if loaded is not True else None
+        if loaded is not True:
+            problem = self._resource_problem(snap)
+            if problem:
+                raise ResourceGuardError(problem)
+
+        options = {
+            "temperature": OLLAMA_TEMPERATURE,
+            "num_ctx": 4096,
+            "num_predict": OLLAMA_NUM_PREDICT,
+        }
+        if OLLAMA_NUM_GPU is not None:
+            options["num_gpu"] = OLLAMA_NUM_GPU          # 0 = CPU only
+        elif (loaded is False
+              and snap is not None
+              and OLLAMA_MIN_FREE_VRAM_MB > 0
+              and snap.vram_free_mb is not None
+              and snap.vram_free_mb < OLLAMA_MIN_FREE_VRAM_MB):
+            # Not loaded and GPU nearly full: load on the CPU instead.
+            # A loaded model is never switched, because that would reload it.
+            options["num_gpu"] = 0
         body = {
             "model": self.model,
             "prompt": prompt,
             "system": system or SYSTEM_PROMPT,
             "stream": True,
-            "options": {
-                "temperature": OLLAMA_TEMPERATURE,
-                "num_ctx": 4096,
-            },
+            "keep_alive": OLLAMA_KEEP_ALIVE,
+            "options": options,
         }
         data = json.dumps(body).encode("utf-8")
         req = urllib.request.Request(
@@ -95,6 +205,9 @@ class OllamaClient:
             headers={"Content-Type": "application/json"},
         )
         full = []
+        max_chars = max(1, int(OLLAMA_MAX_RESPONSE_CHARS))
+        written = 0
+        truncated = False
         try:
             with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as r:
                 for raw_line in r:
@@ -106,9 +219,19 @@ class OllamaClient:
                         continue
                     token = chunk.get("response", "")
                     if token:
+                        room = max_chars - written
+                        if room <= 0:
+                            truncated = True
+                            break
+                        if len(token) > room:
+                            token = token[:room]
+                            truncated = True
                         full.append(token)
+                        written += len(token)
                         if on_token:
                             on_token(token)
+                        if truncated:
+                            break
                     if chunk.get("done"):
                         break
         except urllib.error.URLError as e:
@@ -121,7 +244,25 @@ class OllamaClient:
             if on_token:
                 on_token(err)
             full.append(err)
+        if truncated:
+            note = (f"\n[GUARD] Answer stopped at {max_chars} characters "
+                    f"to protect RAM.")
+            full.append(note)
+            if on_token:
+                on_token(note)
         return "".join(full)
+
+    def unload(self):
+        """Ask Ollama to remove the model from RAM and GPU now."""
+        body = {"model": self.model, "keep_alive": 0, "stream": False}
+        req = urllib.request.Request(
+            f"{self.host}/api/generate",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=min(OLLAMA_TIMEOUT, 15)) as r:
+            r.read()
+        return True
 
     # ─── High-level helpers ───────────────────────────────────────────────
     def analyze_report(self, file_kind, file_info, heuristic_result, on_token=None):
