@@ -72,7 +72,9 @@ def test_appended_payload_after_image(tmp_path):
     p = tmp_path / "bild.jpg"
     Image.new("RGB", (32, 32), (10, 200, 30)).save(p, "JPEG")
     with open(p, "ab") as f:
-        f.write(_zip({"x.ps1": f"powershell -EncodedCommand {ENC}"}) + os.urandom(1500))
+        # The fake EOI inside the appended data must not hide the payload.
+        f.write(_zip({"x.ps1": f"powershell -EncodedCommand {ENC}"})
+                + b"\xff\xd9" + b"X" * 1500)
     res = run_forensic(str(p))
     first = res["payloads"][0]
     assert first["source"] == "data after end of file" and first["name"].endswith(".zip")

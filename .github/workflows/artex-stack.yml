@@ -41,6 +41,7 @@ jobs:
     env:
       ARTEX_URL: http://127.0.0.1:8787
       NO_PROXY: 127.0.0.1,localhost
+      ARTEX_HIDE_SETUP_TOKEN: "1"
     steps:
       - uses: actions/checkout@v4
 

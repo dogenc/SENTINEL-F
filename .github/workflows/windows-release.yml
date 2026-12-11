@@ -149,9 +149,12 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
-            ### 🔧 Maintenance rebuild
-            - **v1.2.1:** fresh Setup and Portable builds from `main`.
-            - Same application code as v1.2.0; the merged ARTEX documentation is included.
+            ### 🛡️ Hardening release
+            - **Fail-closed sandbox:** if the AppContainer cannot start, no worker parses the file. The Low-IL fallback with network access is gone; it now needs `SANDBOX_BLOCK_NETWORK = False` and is for debugging only.
+            - **Hard input and output caps:** links, reparse points, special files, drive roots, input over 8 GiB, folders over 200,000 entries and runs that would leave less than 1 GiB free are refused. `result.json`, previews, progress and the worker log have size limits.
+            - **No secrets in the worker:** the worker gets an allowlisted environment only, so it never sees API keys, tokens or proxy settings.
+            - **Safer staging:** copies follow no links, keep the main data stream only (no alternate streams), and are checked again after the copy.
+            - **ARTEX panel:** rejects credentials in the URL and redirects, ignores stale answers and handles malformed replies. The guide now has a German summary.
 
             ### ✨ Highlights
             - **Optional ARTEX panel:** connect to a self-hosted ARTEX server over HTTP, with setup help in the panel.

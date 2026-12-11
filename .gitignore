@@ -2,8 +2,15 @@
 .cache/
 reports/
 data/
-# Lokale Schlüssel
+# Lokale Schlüssel und Umgebungsdateien
 config/local_secrets.py
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 # Python / Build
 __pycache__/
 *.pyc

@@ -24,12 +24,12 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-228-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-248-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.2.1** — fresh Windows Setup and Portable builds from `main`. No application code changed since v1.2.0; the ARTEX panel and the AI resource guard are included.
+> **New in v1.2.2** — a hardened sandbox and a hardened ARTEX panel. The sandbox now fails closed: if the AppContainer cannot start, no worker parses the file. It refuses links, special files, files over 8 GiB, folders over 200,000 entries and runs that would leave less than 1 GiB free, and it limits every file the worker sends back. The worker no longer sees API keys or proxy settings. The ARTEX client rejects credentials in the URL and redirects, ignores stale answers and handles malformed replies. See [README-ARTEX.md](README-ARTEX.md#kurzfassung-de) for the German summary.
 >
 > **New in v1.2.0** — optional **ARTEX** panel (separate AGPL service, not bundled), a model-aware local AI resource guard with live RAM/VRAM status, and refreshed AI panel screenshots.
 
@@ -155,7 +155,7 @@ flowchart LR
     A[GUI · normal user] -- "path only" --> B
     subgraph B[Sandbox worker]
         direction TB
-        B1["AppContainer · no network<br/>(fallback: Low Integrity)"] --- B2[Job Object]
+        B1["AppContainer · no network<br/>(required; no fallback)"] --- B2[Job Object]
         B2 --- B3["1 process · 2 GiB · CPU/time limit<br/>no clipboard / desktop"]
     end
     B -- "result.json + re-encoded preview.png" --> C[%LOCALAPPDATA%Low job folder]
@@ -165,16 +165,17 @@ flowchart LR
 | Layer | What it prevents |
 |---|---|
 | **Separate process** | A crash or parser exploit never hits the app |
-| **AppContainer, no capabilities** | **No network at all** (no internet, no loopback) and no access to your files: the evidence is copied into the job folder first, and its own permissions are never touched. No admin rights needed. If setup fails, the worker falls back to Low IL, and the result records the reason |
+| **AppContainer, no capabilities** | **No network at all** (no internet, no loopback) and no access to your files: the evidence is copied into the job folder first, and its own permissions are never touched. No admin rights needed. If setup fails, the analysis is refused (fail-closed), and the result records the reason |
 | **Low Integrity Level** | No writes to user files, programs or the registry, just like a browser sandbox |
 | **Job Object: 1 active process** | The worker can't launch anything, so no `cmd`, no dropped payloads |
 | **Job Object: RAM + CPU limits, kill-on-close** | Bombs are stopped hard and the PC stays responsive |
 | **UI restrictions** | No clipboard, desktop or system-setting access |
 | **Sandbox-rendered preview** | The GUI only shows a PNG the sandbox re-encoded, never the original |
+| **Hard input and output caps** | Rejects links and reparse points, files over 8 GiB, folders over 200,000 entries, and runs that would leave less than 1 GiB free. `result.json`, previews, progress and the worker log have hard size limits. |
 
 If a file crashes the worker or blows through a limit, that becomes a **finding** in its own right (`sandbox_violation`). The test suite **proves** each barrier with probe processes: starting `cmd.exe`, writing to the profile, creating an HKCU key, allocating 4 GiB, **opening a TCP connection** and **reading your Documents** are all blocked, and a hang is killed at the timeout. The Windows probes live in `tests/test_sandbox.py`; run them once on your machine with `python -m pytest tests/test_sandbox.py -v`.
 
-The AppContainer only gets read access to the code (Python, `core/`, `engines/`, `resources/`), never to `data/` (history), `reports/` or `config/local_secrets.py`. Switch it off with `SANDBOX_BLOCK_NETWORK = False` in `config/settings.py`.
+The AppContainer only gets read access to the code (Python, `core/`, `engines/`, `resources/`), never to `data/` (history), `reports/` or `config/local_secrets.py`. `SANDBOX_BLOCK_NETWORK = True` is fail-closed: if the AppContainer cannot start, no worker parses the file. Setting it to `False` permits the weaker Low-IL worker with network access and is for debugging only.
 
 > **Scope:** This is static analysis in a hardened process. It is not a full VM. Nothing is ever executed, archives are only counted, never extracted, and the worker has no network access. For live detonation of real malware, use a dedicated VM.
 
@@ -428,13 +429,13 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 - read findings with severity, asset, summary and the captured evidence
 - open the full ARTEX web UI in one click
 
-The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence. Its unmodified source is vendored in [`third_party/artex`](third_party/artex) as a separate work; the SENTINEL-F builds do not contain it. With Docker Desktop, `python scripts/artex_stack.py up` creates the secrets, builds the Go server and starts PostgreSQL. Connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps, the licences and the limits. The feature description, the changed files and the test notes are in [README-ARTEX.md](README-ARTEX.md).
+The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence. Its unmodified source is vendored in [`third_party/artex`](third_party/artex) as a separate work; the SENTINEL-F builds do not contain it. With Docker Desktop, `python scripts/artex_stack.py up` creates the secrets, builds the Go server and starts PostgreSQL. Connect on port 8787. See [README-ARTEX.md](README-ARTEX.md) for the full explanation: what ARTEX does, how the link works, what happens on each action, and where the limits are. [docs/ARTEX.md](docs/ARTEX.md) has the setup commands, the API and the licence notes.
 
 <img src="docs/screenshots/22-artex-panel.png" alt="ARTEX panel in SENTINEL-F: connected to a server, three tasks and four findings with captured evidence" width="100%">
 <sub><b>Connected panel.</b> The sidebar shows the new entry <code>[A] ARTEX</code>. Three tasks are listed with status, target, severity counts, running workers and last activity: a running web test, a paused API test and a finished lab recon. The lower table shows the four findings of the selected task, ordered by severity. The pane below shows the captured request behind the selected critical finding (<code>GET /v1/admin/users</code>, <code>Host: api.example.com</code>).</sub>
 
 <img src="docs/screenshots/23-artex-new-task.png" alt="New ARTEX task dialog with name, target description and goal" width="72%">
-<sub><b>New-task dialog.</b> The name is optional. The description names the target and the rules of engagement. The goal names the target and what counts as success; the hint below repeats the server rule (at least 80 characters and a target, or <code>[targetless]</code>).</sub>
+<sub><b>New-task dialog.</b> The name is optional. The description names the target and the rules of engagement. The goal names the target and what counts as success; the hint below repeats the server rule (at least 80 characters, the server counts UTF-8 bytes, and a target, or <code>[targetless]</code>).</sub>
 
 ---
 
@@ -522,7 +523,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 **Automatic releases:** pushing a version tag builds both editions on a GitHub Windows runner, after the full test suite, and attaches them to a GitHub release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)):
 
 ```bash
-git tag v1.2.1 && git push origin v1.2.1
+git tag v1.2.2 && git push origin v1.2.2
 ```
 
 Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.
@@ -541,8 +542,9 @@ Or without a local tag: **Actions → Windows build → Run workflow → ☑ rel
 | `1` `2` `3` | Dashboard · Analysis · AI analyst |
 | `4` `5` `6` | Telemetry · CopyTrace · Thumbnails |
 | `7` `8` `9` `0` | History · Batch scan · Folder watch · IOC graph |
+| `A` | ARTEX panel |
 
-> The number keys only switch views while no text field has focus. Typing a hash, a domain or a file name in the history search never jumps to another view.
+> The number keys and `A` only switch views while no text field has focus. Typing a hash, a domain or a file name in the history search never jumps to another view.
 
 ---
 
@@ -592,7 +594,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     228 tests
+└── tests/                     248 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -605,7 +607,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 228 tests. On Linux 205 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 248 tests. On Linux 225 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite

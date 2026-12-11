@@ -86,6 +86,37 @@ def test_tables_render_tasks_and_findings(app, tmp_path):
     assert view._task_id is None
 
 
+def test_malformed_rows_are_ignored(app, tmp_path):
+    view = _view(tmp_path)
+    view._timer.stop()
+    view._show_tasks([TASK, "not-a-task", None,
+                      {"id": "x", "findings": "bad"},
+                      {"id": "y", "findings": {"critical": "many"}}])
+    assert view.tbl_tasks.rowCount() == 3
+    assert view.tbl_tasks.item(2, 3).text() == "C0 H0 M0 L0"
+    assert not view.tbl_tasks.signalsBlocked()
+    broken_assets = dict(FINDING, assets="one, two")
+    view._show_findings([FINDING, "not-a-finding", None, broken_assets])
+    assert view.tbl_findings.rowCount() == 2
+    assert not view.tbl_findings.signalsBlocked()
+    view.deleteLater()
+
+
+def test_stale_session_results_are_ignored(app, tmp_path):
+    from core.artex_client import ArtexError
+
+    view = _view(tmp_path)
+    view._timer.stop()
+    view._session_id = 2
+    view._connected = True
+    view._client = object()
+    view._on_tasks(1, [TASK])
+    assert view.tbl_tasks.rowCount() == 0
+    view._on_failed(1, ArtexError("Unauthorized", 401))
+    assert view._connected
+    view.deleteLater()
+
+
 def test_setup_help_explains_local_models(app):
     from gui.artex_view import HELP_TEXT, _SetupHelpDialog
     dlg = _SetupHelpDialog()

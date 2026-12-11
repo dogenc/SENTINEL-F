@@ -16,6 +16,7 @@ und vermerkt den Grund im Ergebnis.
 """
 import ctypes
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -154,15 +155,95 @@ def _icacls_plain(path, sid, rights):
     return r.returncode == 0, (r.stderr or r.stdout).strip()[:300]
 
 
+def _safe_name(path):
+    """Nur ein einzelner Name im Job-Ordner; keine Pfad-Traversal-Namen."""
+    name = Path(path).name
+    if name in ("", ".", "..") or "/" in name or "\\" in name:
+        return "input"
+    return name
+
+
+def _copy_file_safe(src, dst):
+    """Kopiert nur den Hauptdatenstrom (keine Alternate Data Streams) mit Größenlimit."""
+    from core.sandbox import MAX_STAGE_BYTES, SandboxInputError
+    total = 0
+    try:
+        with open(src, "rb") as f, open(dst, "xb") as out:
+            while True:
+                chunk = f.read(1 << 20)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_STAGE_BYTES:
+                    raise SandboxInputError(f"Datei ist beim Kopieren zu groß: {src}")
+                out.write(chunk)
+    except OSError as exc:
+        if isinstance(exc, SandboxInputError):
+            raise
+        raise SandboxInputError(f"Datei nicht kopierbar: {src}: {exc}") from exc
+    try:
+        shutil.copystat(src, dst, follow_symlinks=False)
+    except OSError:
+        pass
+
+
+def _copy_tree_safe(src, dst):
+    """Kopiert einen Ordner, ohne Links, Junctions oder Reparse Points zu folgen."""
+    from core.sandbox import SandboxInputError, _is_link_or_reparse
+    stack = [(Path(src), Path(dst))]
+    while stack:
+        s, d = stack.pop()
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise SandboxInputError(f"Zielordner nicht anlegbar: {d}: {exc}") from exc
+        try:
+            with os.scandir(s) as it:
+                for entry in it:
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError as exc:
+                        raise SandboxInputError(f"Eintrag nicht lesbar: {entry.path}: {exc}") from exc
+                    if _is_link_or_reparse(st):
+                        raise SandboxInputError(f"Ordner enthält einen Link oder Reparse Point: {entry.path}")
+                    target = d / entry.name
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append((Path(entry.path), target))
+                    elif entry.is_file(follow_symlinks=False):
+                        _copy_file_safe(entry.path, target)
+                    else:
+                        raise SandboxInputError(f"Ordner enthält eine Spezialdatei: {entry.path}")
+        except OSError as exc:
+            if isinstance(exc, SandboxInputError):
+                raise
+            raise SandboxInputError(f"Quellordner nicht lesbar: {s}: {exc}") from exc
+
+
 def stage_file(src, jobdir):
-    """Beweisdatei in den Job-Ordner kopieren (inkl. Mark-of-the-Web) – die Rechte des Originals bleiben unberührt."""
+    """Beweisdatei in den Job-Ordner kopieren – nur nach Größen-/Link-Prüfung."""
+    from core.sandbox import ensure_stage_space, validate_input
+    info = validate_input(src, allow_dir=True)
+    ensure_stage_space(jobdir, info)
+
     dst_dir = Path(jobdir) / "input"
     dst_dir.mkdir(exist_ok=True)
-    dst = dst_dir / Path(src).name
+    dst = dst_dir / _safe_name(src)
+    if dst.exists():                               # z. B. Diff: zwei Dateien mit gleichem Namen
+        n = 1
+        while True:
+            candidate = dst_dir / f"{dst.stem}_{n}{dst.suffix}"
+            if not candidate.exists():
+                dst = candidate
+                break
+            n += 1
     if Path(src).is_dir():                         # Postfach-Ordner (Thunderbird-Profil, EML-Sammlung)
-        shutil.copytree(src, dst, symlinks=False, ignore_dangling_symlinks=True)
+        _copy_tree_safe(src, dst)
+        out_info = validate_input(dst, allow_dir=True)
+        ensure_stage_space(jobdir, out_info)
         return str(dst)
-    shutil.copy2(src, dst)
+    _copy_file_safe(src, dst)
+    out_info = validate_input(dst)
+    ensure_stage_space(jobdir, out_info)
     if IS_WINDOWS:
         try:
             with open(str(src) + ":Zone.Identifier", "rb") as f:

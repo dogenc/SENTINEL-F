@@ -18,6 +18,54 @@ import warnings
 from pathlib import Path
 
 PREVIEW_MAX = 1600
+MAX_RESULT_BYTES = 64 << 20
+MAX_PROGRESS_BYTES = 4 << 20
+MAX_PREVIEW_BYTES = 16 << 20
+MAX_LOG_BYTES = 8 << 20
+
+
+class _CappedLog:
+    """Begrenzt worker.log, damit eine gesprächige Bibliothek die Platte nicht füllt."""
+
+    def __init__(self, stream, limit=MAX_LOG_BYTES):
+        self._stream = stream
+        self._left = int(limit)
+
+    def write(self, data):
+        if not isinstance(data, str):
+            data = str(data)
+        if self._left <= 0:
+            return len(data)
+        part = data[:self._left]
+        self._left -= len(part)
+        self._stream.write(part)
+        return len(data)
+
+    def flush(self):
+        try:
+            self._stream.flush()
+        except OSError:
+            pass
+
+    def isatty(self):
+        return False
+
+    @property
+    def encoding(self):
+        return "utf-8"
+
+    @property
+    def errors(self):
+        return "replace"
+
+    def fileno(self):
+        return self._stream.fileno()
+
+
+def _redirect_log(jobdir):
+    log = open(Path(jobdir) / "worker.log", "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = _CappedLog(log)
+    return log
 
 
 def _quiet_errors():
@@ -36,10 +84,28 @@ def _harden_parsers():
 
 def _progress_writer(jobdir):
     f = open(jobdir / "progress.jsonl", "a", encoding="utf-8", buffering=1)
+    used = 0
 
     def progress(label, value):
-        f.write(json.dumps({"label": str(label)[:120], "value": int(value), "t": time.time()}) + "\n")
+        nonlocal used
+        line = json.dumps({"label": str(label)[:120], "value": int(value), "t": time.time()}) + "\n"
+        size = len(line.encode("utf-8"))
+        if used + size > MAX_PROGRESS_BYTES:
+            return
+        f.write(line)
+        used += size
     return progress
+
+
+def _limit_preview(jobdir):
+    p = jobdir / "preview.png"
+    try:
+        if p.exists() and p.stat().st_size > MAX_PREVIEW_BYTES:
+            p.unlink()
+            (jobdir / "preview.txt").write_text(
+                f"(Vorschau zu groß: mehr als {MAX_PREVIEW_BYTES:,} Bytes)", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def _preview(path, result, jobdir):
@@ -64,6 +130,8 @@ def _preview(path, result, jobdir):
             (jobdir / "preview.txt").write_text(_document_text(path, ext), encoding="utf-8")
     except Exception as e:   # Vorschau ist optional – Analyse bleibt gültig
         (jobdir / "preview.txt").write_text(f"(Vorschau nicht möglich: {type(e).__name__}: {e})", encoding="utf-8")
+    finally:
+        _limit_preview(jobdir)
 
 
 def _document_text(path, ext):
@@ -102,8 +170,14 @@ def analyze(path, jobdir):
     progress("Sichere Vorschau", 98)
     if res.get("ok"):
         _preview(path, res, jobdir)
+    payload = json.dumps(json_safe(res), ensure_ascii=False).encode("utf-8")
+    if len(payload) > MAX_RESULT_BYTES:
+        from core.sandbox import _fallback_result
+        res = _fallback_result(str(path), None,
+                               f"Analyseergebnis überschreitet das Limit von {MAX_RESULT_BYTES:,} Bytes")
+        payload = json.dumps(json_safe(res), ensure_ascii=False).encode("utf-8")
     tmp = jobdir / "result.json.part"
-    tmp.write_text(json.dumps(json_safe(res), ensure_ascii=False), encoding="utf-8")
+    tmp.write_bytes(payload)
     tmp.replace(jobdir / "result.json")
     return 0
 
@@ -156,17 +230,41 @@ def diff(a, b, jobdir):
     from engines.diff import content_diff
     from engines.analyzers.base import json_safe
     res = content_diff(a, b, out_png=str(jobdir / "diff.png"))
+    png = jobdir / "diff.png"
+    try:
+        if png.exists() and png.stat().st_size > MAX_PREVIEW_BYTES:
+            png.unlink()
+            res["heatmap_error"] = f"Heatmap größer als {MAX_PREVIEW_BYTES:,} Bytes"
+    except OSError:
+        pass
+    payload = json.dumps(json_safe(res), ensure_ascii=False).encode("utf-8")
+    if len(payload) > MAX_RESULT_BYTES:
+        payload = json.dumps({"error": "Vergleichsergebnis zu groß"}, ensure_ascii=False).encode("utf-8")
     tmp = jobdir / "diff.json.part"
-    tmp.write_text(json.dumps(json_safe(res), ensure_ascii=False), encoding="utf-8")
+    tmp.write_bytes(payload)
     tmp.replace(jobdir / "diff.json")
     return 0
 
 
 def mailbox(path, jobdir):
     from engines.mailbox_split import split
-    res = split(path, jobdir / "mails")
+    from core.sandbox import _safe_rmtree, validate_input
+    out_dir = jobdir / "mails"
+    res = split(path, out_dir)
+    try:
+        validate_input(out_dir, allow_dir=True)
+    except OSError as exc:
+        try:
+            _safe_rmtree(out_dir)
+        except OSError:
+            pass
+        res = {"messages": [], "errors": [f"Postfach-Ausgabe abgelehnt: {exc}"]}
+    payload = json.dumps(res, ensure_ascii=False).encode("utf-8")
+    if len(payload) > MAX_RESULT_BYTES:
+        payload = json.dumps({"messages": [], "errors": ["Postfach-Index zu groß"]},
+                             ensure_ascii=False).encode("utf-8")
     tmp = jobdir / "mailbox.json.part"
-    tmp.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    tmp.write_bytes(payload)
     tmp.replace(jobdir / "mailbox.json")
     return 0
 
@@ -175,17 +273,16 @@ def main(argv):
     from core.sandbox import WORKER_FLAG, SELFTEST_FLAG, DIFF_FLAG, MAILBOX_FLAG
     if argv[0] == DIFF_FLAG:                      # --sentinel-diff A B jobdir
         jobdir = Path(argv[3])
-        sys.stdout = sys.stderr = open(jobdir / "worker.log", "a", encoding="utf-8", buffering=1)
+        _redirect_log(jobdir)
         _quiet_errors()
         _harden_parsers()
         return diff(argv[1], argv[2], jobdir)
     mode, arg, jobdir = argv[0], argv[1], Path(argv[2])
     if mode == MAILBOX_FLAG:
-        sys.stdout = sys.stderr = open(jobdir / "worker.log", "a", encoding="utf-8", buffering=1)
+        _redirect_log(jobdir)
         _quiet_errors()
         return mailbox(arg, jobdir)
-    log = open(jobdir / "worker.log", "a", encoding="utf-8", buffering=1)
-    sys.stdout = sys.stderr = log
+    _redirect_log(jobdir)
     _quiet_errors()
     if mode == SELFTEST_FLAG:
         return selftest(arg, jobdir)

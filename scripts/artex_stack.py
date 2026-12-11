@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import secrets
 import shutil
@@ -158,6 +159,10 @@ def wait_health(timeout: int = 120) -> None:
 
 
 def setup_token_hint() -> None:
+    if os.environ.get("ARTEX_HIDE_SETUP_TOKEN") == "1":
+        print("\nIf the UI asks for a setup token, read it with:")
+        print("  python scripts/artex_stack.py logs")
+        return
     result = _quiet(_compose("logs", "--no-color", "--tail=300", "artex"))
     lines = [line.strip() for line in result.stdout.splitlines() if "Setup token" in line]
     if lines:

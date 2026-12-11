@@ -11,6 +11,7 @@ Basisanalyse für JEDE Datei:
 import base64
 import ipaddress
 import math
+import mmap
 import re
 import struct
 from collections import Counter
@@ -197,6 +198,66 @@ def _embedded_checks(ctx):
     return out, data_out
 
 
+def _jpeg_end(path) -> int | None:
+    """Return the offset just after the real JPEG EOI marker.
+
+    A plain rfind() would find a fake 0xFFD9 marker inside appended data and
+    miss the hidden payload before it. Parse the JPEG segments instead and skip
+    entropy-coded bytes with byte stuffing and restart markers. APP segments
+    (including EXIF thumbnails) are skipped by their length.
+    """
+    try:
+        with open(path, "rb") as f:
+            size = f.seek(0, 2)
+            if size < 4:
+                return None
+            f.seek(0)
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                if mm[:2] != b"\xff\xd8":
+                    return None
+                pos = 2
+                while pos < size:
+                    if mm[pos] != 0xFF:
+                        nxt = mm.find(b"\xff", pos)
+                        if nxt < 0:
+                            return None
+                        pos = nxt
+                    while pos < size and mm[pos] == 0xFF:
+                        pos += 1
+                    if pos >= size:
+                        return None
+                    code = mm[pos]
+                    pos += 1
+                    if code == 0xD9:                 # EOI
+                        return pos
+                    if code == 0xD8 or code == 0x01 or 0xD0 <= code <= 0xD7:
+                        continue                     # standalone marker
+                    if pos + 2 > size:
+                        return None
+                    length = int.from_bytes(mm[pos:pos + 2], "big")
+                    if length < 2 or pos + length > size:
+                        return None
+                    if code == 0xDA:                 # SOS: scan entropy data
+                        pos += length
+                        while pos < size:
+                            nxt = mm.find(b"\xff", pos)
+                            if nxt < 0 or nxt + 1 >= size:
+                                return None
+                            ncode = mm[nxt + 1]
+                            if ncode == 0x00 or 0xD0 <= ncode <= 0xD7:
+                                pos = nxt + 2        # stuffed byte or restart
+                                continue
+                            if ncode == 0xD9:
+                                return nxt + 2       # real end of image
+                            pos = nxt                # next JPEG segment
+                            break
+                    else:
+                        pos += length
+    except (OSError, ValueError):
+        return None
+    return None
+
+
 def _trailing_data(ctx):
     """Daten hinter dem offiziellen Dateiende (klassisches Versteck)."""
     size = ctx.size
@@ -207,8 +268,7 @@ def _trailing_data(ctx):
     base = size - tail_len
     end = None
     if ctx.subtype == "jpeg":
-        i = tail.rfind(b"\xff\xd9")
-        end = base + i + 2 if i != -1 else None
+        end = _jpeg_end(ctx.path)
     elif ctx.subtype == "png":
         i = tail.rfind(b"IEND")
         end = base + i + 8 if i != -1 else None
@@ -221,8 +281,15 @@ def _trailing_data(ctx):
     if end is None:
         return [], {}
     extra = size - end
-    rest = tail[end - base:]
-    if extra > 32 and rest.strip(b"\r\n\x00 \t"):
+    if extra <= 32:
+        return [], {}
+    if end >= base:
+        rest = tail[end - base:]
+    else:
+        with open(ctx.path, "rb") as f:
+            f.seek(end)
+            rest = f.read(min(extra, 1 << 20))
+    if rest.strip(b"\r\n\x00 \t"):
         sev = "WARN" if extra > 1024 else "INFO"
         return ([finding("appended_data", f"{extra:,} Bytes hinter dem Dateiende ({ctx.subtype.upper()})", sev)],
                 {"appended_bytes": extra, "appended_offset": end, "appended_entropy": round(shannon(rest[:1 << 20]), 3)})

@@ -9,6 +9,10 @@ SENTINEL-F can connect to an ARTEX server and show its work in the panel
 ARTEX source is vendored in `third_party/artex` as a separate work; the
 SENTINEL-F builds do not contain it.
 
+For a complete explanation of what ARTEX does, how the panel is built, what
+happens in each step and how the link is tested, see
+[README-ARTEX.md](../README-ARTEX.md). This page covers setup and operation.
+
 > **Licence:** ARTEX is **AGPL-3.0**. SENTINEL-F only talks to it over HTTP.
 > The vendored copy keeps its own licence and is not linked into SENTINEL-F.
 > SENTINEL-F stays GPL-3.0.
@@ -142,8 +146,8 @@ does not install or bundle Docker Desktop. See <https://go.dev/LICENSE> and
 2. Keep the URL `http://127.0.0.1:8787`, or enter the address of your server.
 3. Enter the ARTEX admin password and press **CONNECT**.
 4. Press **+ NEW TASK** to start a test. The goal must be at least 80 characters
-   and must name the target (URL, host, IP or path). Use `[targetless]` only for
-   an analysis task without a target.
+   (the server counts UTF-8 bytes) and must name the target (URL, host, IP or
+   path). Use `[targetless]` only for an analysis task without a target.
 5. Select a task to read its findings.
 
 The panel uses the ARTEX HTTP API: `/api/health`, `/api/auth/status`,

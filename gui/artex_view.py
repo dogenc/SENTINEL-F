@@ -48,7 +48,9 @@ HELP_TEXT = """ARTEX SETUP — IN SIMPLE WORDS
 
 What is ARTEX?
 ARTEX is a separate program. It tests a system you are allowed to test.
-SENTINEL-F does not run ARTEX. It only shows ARTEX tasks and findings.
+It plans the test in steps, runs tools in a sandbox and records every
+finding with evidence. SENTINEL-F does not run ARTEX. It only sends
+commands to the ARTEX server and shows its tasks and findings.
 
 Before you connect
 1. Install Docker Desktop and start it.
@@ -63,6 +65,19 @@ Connect in this panel
 URL:      http://127.0.0.1:8787
 Password: the password you just chose
 Press CONNECT.
+
+Create a task
+Press + NEW TASK.
+- DESCRIPTION: name the target and what ARTEX may test.
+- GOAL: name the target and what counts as success.
+  The goal needs at least 80 characters. The server counts UTF-8
+  bytes, so some characters count more than once. Use [targetless]
+  only for an analysis task without a target.
+
+Read the results
+- TASKS: select a task to see its findings.
+- FINDINGS: select a finding to see its evidence.
+- PAUSE / RESUME: stop or continue a task.
 
 What about a local AI model?
 ARTEX needs an AI model to plan its work. The model helps ARTEX decide
@@ -123,13 +138,13 @@ class _SetupHelpDialog(QDialog):
 
 
 class _Bridge(QObject):
-    connected   = pyqtSignal(str)
-    connectFail = pyqtSignal(str)
-    tasks       = pyqtSignal(object)
-    findings    = pyqtSignal(object)
-    created     = pyqtSignal(str)
-    actionDone  = pyqtSignal(str)
-    failed      = pyqtSignal(object)     # ArtexError
+    connected   = pyqtSignal(int, object, str)   # session, client, base URL
+    connectFail = pyqtSignal(int, str)
+    tasks       = pyqtSignal(int, object)
+    findings    = pyqtSignal(int, object)
+    created     = pyqtSignal(int, str)
+    actionDone  = pyqtSignal(int, str)
+    failed      = pyqtSignal(int, object)         # session, ArtexError
 
 
 class _NewTaskDialog(QDialog):
@@ -168,8 +183,9 @@ class _NewTaskDialog(QDialog):
         form.addRow("GOAL", self.ed_goal)
         lay.addLayout(form)
 
-        hint = QLabel("ARTEX refuses a goal shorter than 80 characters, and a goal that names "
-                      "no target. Use [targetless] only for an analysis task without a target.")
+        hint = QLabel("ARTEX refuses a goal shorter than 80 characters. The server counts "
+                      "UTF-8 bytes, so some characters count more than once. The goal must "
+                      "name a target. Use [targetless] only for an analysis task without a target.")
         hint.setWordWrap(True)
         hint.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         lay.addWidget(hint)
@@ -208,6 +224,7 @@ class ArtexView(QWidget):
         self._client = None
         self._connected = False
         self._busy = False
+        self._session_id = 0
         self._tasks = []
         self._task_id = None
         self._select_after = None
@@ -468,6 +485,8 @@ class ArtexView(QWidget):
             self.ed_url.setFocus()
             return
 
+        self._session_id += 1
+        session = self._session_id
         self._set_busy(True)
         self.lbl_hint.setText(f"Connecting to {url} …")
 
@@ -485,17 +504,17 @@ class ArtexView(QWidget):
                     )
                 client.login(password)
             except ArtexError as exc:
-                self.bridge.connectFail.emit(str(exc))
+                self.bridge.connectFail.emit(session, str(exc))
                 return
             except Exception as exc:  # noqa: BLE001 - shown in the panel
-                self.bridge.connectFail.emit(f"Unexpected error: {exc}")
+                self.bridge.connectFail.emit(session, f"Unexpected error: {exc}")
                 return
-            self._client = client
-            self.bridge.connected.emit(client.base_url)
+            self.bridge.connected.emit(session, client, client.base_url)
 
         self._spawn(work)
 
     def _disconnect(self):
+        self._session_id += 1
         client, self._client = self._client, None
         self._connected = False
         self._busy = False
@@ -515,9 +534,10 @@ class ArtexView(QWidget):
         if client is not None:
             self._spawn(client.logout)
 
-    def _on_connected(self, base_url):
-        if self._client is None:
+    def _on_connected(self, session, client, base_url):
+        if session != self._session_id:
             return
+        self._client = client
         self._connected = True
         self.ed_url.setText(base_url)
         self._save_settings()
@@ -530,14 +550,18 @@ class ArtexView(QWidget):
         LOG.log(f"ARTEX connected: {base_url}", "OK")
         self.refresh()
 
-    def _on_connect_failed(self, message):
+    def _on_connect_failed(self, session, message):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         self._connected = False
         self._set_state("●  OFFLINE", T["err"])
         self.lbl_hint.setText(message)
         LOG.log("ARTEX connect failed: " + message, "WARN")
 
-    def _on_failed(self, exc):
+    def _on_failed(self, session, exc):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         message = str(exc)
         if isinstance(exc, ArtexError) and exc.status == 401:
@@ -552,68 +576,78 @@ class ArtexView(QWidget):
         if not (self._connected and client) or self._busy:
             return
         self._set_busy(True)
+        session = self._session_id
 
         def work():
             try:
                 data = client.tasks()
             except ArtexError as exc:
-                self.bridge.failed.emit(exc)
+                self.bridge.failed.emit(session, exc)
                 return
-            self.bridge.tasks.emit(data)
+            self.bridge.tasks.emit(session, data)
 
         self._spawn(work)
 
-    def _on_tasks(self, tasks):
+    def _on_tasks(self, session, tasks):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         if not self._connected:
             return
         self._show_tasks(list(tasks or []))
 
     def _show_tasks(self, tasks):
+        tasks = [task for task in (tasks or []) if isinstance(task, dict)]
         previous = str(self._task_id) if self._task_id is not None else None
         self._tasks = tasks
         self.tbl_tasks.blockSignals(True)
-        self.tbl_tasks.setRowCount(0)
-        for row, task in enumerate(tasks):
-            tid = str(task.get("id", ""))
-            status = str(task.get("status", "created")).lower()
-            findings = task.get("findings") or {}
-            sev = "C{} H{} M{} L{}".format(
-                findings.get("critical", 0), findings.get("high", 0),
-                findings.get("medium", 0), findings.get("low", 0),
-            )
-            name = task.get("name") or f"TASK {tid}"
-            desc = task.get("description") or ""
-            activity = self._fmt_unix(task.get("last_activity_unix"))
+        try:
+            self.tbl_tasks.setRowCount(0)
+            for row, task in enumerate(tasks):
+                tid = str(task.get("id", ""))
+                status = str(task.get("status", "created")).lower()
+                findings = task.get("findings")
+                if not isinstance(findings, dict):
+                    findings = {}
+                sev = "C{} H{} M{} L{}".format(
+                    self._safe_count(findings.get("critical")),
+                    self._safe_count(findings.get("high")),
+                    self._safe_count(findings.get("medium")),
+                    self._safe_count(findings.get("low")),
+                )
+                name = task.get("name") or f"TASK {tid}"
+                desc = task.get("description") or ""
+                activity = self._fmt_unix(task.get("last_activity_unix"))
 
-            self.tbl_tasks.insertRow(row)
-            values = [status.upper(), name, desc, sev,
-                      str(task.get("in_flight", 0)), activity]
-            for col, value in enumerate(values):
-                item = QTableWidgetItem(str(value))
-                if col == 0:
-                    item.setData(Qt.ItemDataRole.UserRole, tid)
-                    item.setForeground(QColor(STATUS_COLOR.get(status, T["text"])))
-                elif col == 2:
-                    item.setToolTip(task.get("goal") or desc)
-                self.tbl_tasks.setItem(row, col, item)
-        wanted = self._select_after or previous
-        self._select_after = None
-        target_row = -1
-        for row in range(self.tbl_tasks.rowCount()):
-            item = self.tbl_tasks.item(row, 0)
-            if item and str(item.data(Qt.ItemDataRole.UserRole)) == str(wanted):
-                target_row = row
-                break
-        if target_row < 0 and tasks:
-            target_row = 0
-        if target_row >= 0:
-            self.tbl_tasks.selectRow(target_row)
-        else:
-            self._task_id = None
-            self._show_findings([])
-            self.txt_detail.clear()
-        self.tbl_tasks.blockSignals(False)
+                self.tbl_tasks.insertRow(row)
+                values = [status.upper(), name, desc, sev,
+                          str(task.get("in_flight", 0)), activity]
+                for col, value in enumerate(values):
+                    item = QTableWidgetItem(str(value))
+                    if col == 0:
+                        item.setData(Qt.ItemDataRole.UserRole, tid)
+                        item.setForeground(QColor(STATUS_COLOR.get(status, T["text"])))
+                    elif col == 2:
+                        item.setToolTip(task.get("goal") or desc)
+                    self.tbl_tasks.setItem(row, col, item)
+            wanted = self._select_after or previous
+            self._select_after = None
+            target_row = -1
+            for row in range(self.tbl_tasks.rowCount()):
+                item = self.tbl_tasks.item(row, 0)
+                if item and str(item.data(Qt.ItemDataRole.UserRole)) == str(wanted):
+                    target_row = row
+                    break
+            if target_row < 0 and tasks:
+                target_row = 0
+            if target_row >= 0:
+                self.tbl_tasks.selectRow(target_row)
+            else:
+                self._task_id = None
+                self._show_findings([])
+                self.txt_detail.clear()
+        finally:
+            self.tbl_tasks.blockSignals(False)
         self._on_task_selected()
 
     def _on_task_selected(self):
@@ -624,8 +658,11 @@ class ArtexView(QWidget):
             self._update_buttons()
             return
         self._task_id = str(task.get("id"))
-        findings = task.get("findings") or {}
-        total = sum(int(findings.get(k, 0) or 0) for k in ("critical", "high", "medium", "low"))
+        findings = task.get("findings")
+        if not isinstance(findings, dict):
+            findings = {}
+        total = sum(self._safe_count(findings.get(k))
+                    for k in ("critical", "high", "medium", "low"))
         self.lbl_counts.setText(
             f"TASK {self._task_id}  ·  {str(task.get('status', '')).upper()}  ·  {total} FINDINGS"
         )
@@ -651,18 +688,21 @@ class ArtexView(QWidget):
         data = dlg.payload()
         client = self._client
         self._set_busy(True)
+        session = self._session_id
 
         def work():
             try:
                 task = client.create_task(data["description"], data["goal"], data["name"])
             except ArtexError as exc:
-                self.bridge.failed.emit(exc)
+                self.bridge.failed.emit(session, exc)
                 return
-            self.bridge.created.emit(str(task.get("id", "")))
+            self.bridge.created.emit(session, str(task.get("id", "")))
 
         self._spawn(work)
 
-    def _on_created(self, task_id):
+    def _on_created(self, session, task_id):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         if not self._connected:
             return
@@ -677,18 +717,21 @@ class ArtexView(QWidget):
         client = self._client
         tid = str(task.get("id"))
         self._set_busy(True)
+        session = self._session_id
 
         def work():
             try:
                 client.control(tid, action)
             except ArtexError as exc:
-                self.bridge.failed.emit(exc)
+                self.bridge.failed.emit(session, exc)
                 return
-            self.bridge.actionDone.emit(f"Task {tid}: {action} sent.")
+            self.bridge.actionDone.emit(session, f"Task {tid}: {action} sent.")
 
         self._spawn(work)
 
-    def _on_action_done(self, message):
+    def _on_action_done(self, session, message):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         if not self._connected:
             return
@@ -702,18 +745,21 @@ class ArtexView(QWidget):
         if not (self._connected and client and tid) or self._busy:
             return
         self._set_busy(True)
+        session = self._session_id
 
         def work():
             try:
                 data = client.findings(tid)
             except ArtexError as exc:
-                self.bridge.failed.emit(exc)
+                self.bridge.failed.emit(session, exc)
                 return
-            self.bridge.findings.emit((tid, data))
+            self.bridge.findings.emit(session, (tid, data))
 
         self._spawn(work)
 
-    def _on_findings(self, payload):
+    def _on_findings(self, session, payload):
+        if session != self._session_id:
+            return
         self._set_busy(False)
         if not self._connected:
             return
@@ -723,27 +769,30 @@ class ArtexView(QWidget):
         self._show_findings(list(rows or []))
 
     def _show_findings(self, rows):
+        rows = [finding for finding in (rows or []) if isinstance(finding, dict)]
         keep = self._selected_finding_key()
-        rows = sorted(rows or [],
+        rows = sorted(rows,
                       key=lambda f: SEV_ORDER.get(str(f.get("severity", "")).lower(), 4))
         self.tbl_findings.blockSignals(True)
-        self.tbl_findings.setRowCount(0)
-        for row, finding in enumerate(rows):
-            severity = str(finding.get("severity", "")).lower()
-            name, assets = self._finding_labels(finding)
-            values = [severity.upper(), name, assets,
-                      str(finding.get("status", "")).upper(),
-                      str(finding.get("ts", ""))[:16].replace("T", " ")]
-            self.tbl_findings.insertRow(row)
-            for col, value in enumerate(values):
-                item = QTableWidgetItem(str(value))
-                if col == 0:
-                    item.setForeground(QColor(SEV_COLOR.get(severity, T["text"])))
-                    item.setData(Qt.ItemDataRole.UserRole, finding)
-                elif col == 1:
-                    item.setToolTip(finding.get("summary") or "")
-                self.tbl_findings.setItem(row, col, item)
-        self.tbl_findings.blockSignals(False)
+        try:
+            self.tbl_findings.setRowCount(0)
+            for row, finding in enumerate(rows):
+                severity = str(finding.get("severity", "")).lower()
+                name, assets = self._finding_labels(finding)
+                values = [severity.upper(), name, assets,
+                          str(finding.get("status", "")).upper(),
+                          str(finding.get("ts", ""))[:16].replace("T", " ")]
+                self.tbl_findings.insertRow(row)
+                for col, value in enumerate(values):
+                    item = QTableWidgetItem(str(value))
+                    if col == 0:
+                        item.setForeground(QColor(SEV_COLOR.get(severity, T["text"])))
+                        item.setData(Qt.ItemDataRole.UserRole, finding)
+                    elif col == 1:
+                        item.setToolTip(finding.get("summary") or "")
+                    self.tbl_findings.setItem(row, col, item)
+        finally:
+            self.tbl_findings.blockSignals(False)
         self.lbl_findings.setText(f"▸  FINDINGS  ·  {len(rows)}")
         if rows:
             target = 0
@@ -825,12 +874,28 @@ class ArtexView(QWidget):
         super().hideEvent(event)
 
     @staticmethod
+    def _safe_count(value):
+        try:
+            return int(value or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    @staticmethod
     def _finding_labels(finding):
         name = finding.get("name") or finding.get("vulnclass") or "Finding"
-        assets = ", ".join(
-            str(asset.get("label") or asset.get("id") or "")
-            for asset in (finding.get("assets") or [])
-        )
+        raw = finding.get("assets")
+        if isinstance(raw, list):
+            labels = []
+            for asset in raw:
+                if isinstance(asset, dict):
+                    label = asset.get("label") or asset.get("id") or ""
+                else:
+                    label = asset or ""
+                if label:
+                    labels.append(str(label))
+            assets = ", ".join(labels)
+        else:
+            assets = str(raw or "")
         return name, assets
 
     @staticmethod

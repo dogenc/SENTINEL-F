@@ -138,6 +138,10 @@ def test_normalize_base_url():
         normalize_base_url("")
     with pytest.raises(ArtexError):
         normalize_base_url("ftp://artex.lab")
+    with pytest.raises(ArtexError):
+        normalize_base_url("http://alice:secret@127.0.0.1:8787")
+    with pytest.raises(ArtexError):
+        normalize_base_url("https://alice@artex.lab")
 
 
 def test_goal_problem():
@@ -216,3 +220,35 @@ def test_unreachable_server_has_status_zero():
         client.health()
     assert err.value.status == 0
     assert "Cannot reach ARTEX" in str(err.value)
+
+
+class _Redirect(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        self.send_response(302)
+        self.send_header("Location", "http://example.invalid/")
+        self.end_headers()
+
+
+@pytest.fixture
+def redirect_url(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Redirect)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_redirect_is_refused(redirect_url):
+    client = ArtexClient(redirect_url, token="tok-secret", timeout=2)
+    with pytest.raises(ArtexError) as err:
+        client.tasks()
+    assert err.value.status == 302
+    assert "redirect" in str(err.value).lower()

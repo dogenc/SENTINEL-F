@@ -2,6 +2,7 @@
 import importlib.util
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -32,6 +33,24 @@ def test_create_env_writes_random_secrets(tmp_path, monkeypatch):
     assert stack._env_problems() == []
     assert stack.create_env() is False          # never overwrite existing secrets
     assert env.read_text(encoding="utf-8") == text
+
+
+def test_setup_token_hint_can_hide_token(monkeypatch, capsys):
+    monkeypatch.setenv("ARTEX_HIDE_SETUP_TOKEN", "1")
+    monkeypatch.setattr(stack, "_quiet",
+                        lambda *_: (_ for _ in ()).throw(AssertionError("must not read logs")))
+    stack.setup_token_hint()
+    out = capsys.readouterr().out
+    assert "read it with" in out.lower()
+
+
+def test_setup_token_hint_prints_token(monkeypatch, capsys):
+    monkeypatch.delenv("ARTEX_HIDE_SETUP_TOKEN", raising=False)
+    monkeypatch.setattr(stack, "_quiet", lambda *_:
+                        SimpleNamespace(stdout="Setup token for the /setup page: abc123\n"))
+    stack.setup_token_hint()
+    out = capsys.readouterr().out
+    assert "abc123" in out
 
 
 def test_doctor_reports_missing_docker_and_env(tmp_path, monkeypatch, capsys):

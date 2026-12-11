@@ -33,7 +33,7 @@ import urllib.request
 
 DEFAULT_TIMEOUT = 15.0
 ARTEX_USERNAME = "ARTEX"      # the only account the ARTEX server accepts
-GOAL_MIN_CHARS = 80           # server rule: goal_gate.go, goalMinLen = 80
+GOAL_MIN_CHARS = 80           # server rule: goal_gate.go, at least 80 UTF-8 bytes
 
 # The server refuses a goal that names no target. Mirror the usual forms here,
 # so the panel can say what is missing before a request is sent.
@@ -63,7 +63,15 @@ def normalize_base_url(url: str) -> str:
         raise ArtexError("Enter the ARTEX URL, for example http://127.0.0.1:8787")
     if "://" not in url:
         url = "http://" + url
-    parts = urllib.parse.urlsplit(url)
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        raise ArtexError("The ARTEX URL is not valid.") from None
+    if parts.username or parts.password:
+        raise ArtexError(
+            "The ARTEX URL must not contain a user name or password. "
+            "Enter the password in the password field."
+        )
     if parts.scheme not in ("http", "https") or not parts.netloc:
         raise ArtexError("The ARTEX URL must start with http:// or https://")
     path = parts.path.rstrip("/")
@@ -78,11 +86,22 @@ def goal_problem(goal: str) -> str:
     # The server counts UTF-8 bytes (len() in Go), not characters.
     if len(text.encode("utf-8")) < GOAL_MIN_CHARS:
         return (f"The goal needs at least {GOAL_MIN_CHARS} characters. "
-                "Name the target and say what counts as success.")
+                "The server counts UTF-8 bytes, so some characters count more "
+                "than once. Name the target and say what counts as success.")
     if not _TARGET_RE.search(text):
         return ("The goal names no target. Add the URL, host, IP or path under test. "
                 "Use [targetless] only for an analysis task without a target.")
     return ""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects so the bearer token never goes to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
 
 
 def _error_text(raw: bytes, status: int) -> str:
@@ -114,9 +133,15 @@ class ArtexClient:
         if auth and self.token:
             req.add_header("Authorization", "Bearer " + self.token)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with _OPENER.open(req, timeout=self.timeout) as resp:
                 raw = resp.read()
         except urllib.error.HTTPError as exc:
+            if 300 <= exc.code < 400:
+                exc.close()
+                raise ArtexError(
+                    "ARTEX answered with a redirect. Enter the final server URL.",
+                    exc.code,
+                ) from None
             raw = exc.read()
             raise ArtexError(_error_text(raw, exc.code), exc.code) from None
         except urllib.error.URLError as exc:

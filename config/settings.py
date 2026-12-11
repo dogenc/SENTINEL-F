@@ -1,14 +1,14 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.2.1  by DGKN@Labs  2026                ║
+║                    v1.2.2  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
-APP_VERSION    = "1.2.1"
+APP_VERSION    = "1.2.2"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.11"
 APP_AUTHOR     = "DGKN@Labs"
@@ -85,8 +85,9 @@ MAPTILER_KEY      = _os.environ.get("DGKN_MAPTILER_KEY") or getattr(_ls, "MAPTIL
 # analysiert (kann nichts starten, nichts schreiben, max. 2 GiB RAM).
 # Nur zum Debuggen abschalten.
 SANDBOX_ENABLED = True
-# True: Worker läuft im AppContainer ohne Capabilities → kein Netzwerkzugriff (ohne Adminrechte).
-# Scheitert die Einrichtung, fällt SENTINEL-F automatisch auf den Low-IL-Worker zurück (im Befund vermerkt).
+# True: Worker muss im AppContainer ohne Capabilities laufen → kein Netzwerkzugriff.
+# Scheitert die Einrichtung, wird die Analyse verweigert (fail-closed), statt auf
+# einen Low-IL-Worker mit Netzwerk auszuweichen. Nur zum Debuggen auf False setzen.
 SANDBOX_BLOCK_NETWORK = True
 
 # ─── Berichte ─────────────────────────────────────────────────────────────────
