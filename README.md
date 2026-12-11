@@ -526,7 +526,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 git tag v1.2.2 && git push origin v1.2.2
 ```
 
-Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.
+Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first. If the tag cannot be pushed, push a branch named `release/v<version>` instead: the same run creates the tag and the release.
 
 ---
 
