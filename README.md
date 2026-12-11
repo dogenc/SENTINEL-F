@@ -420,13 +420,13 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 - read findings with severity, asset, summary and the captured evidence
 - open the full ARTEX web UI in one click
 
-The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence; no ARTEX code is bundled in SENTINEL-F. Start it with Docker, connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps and limits.
+The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence; no ARTEX code is bundled in SENTINEL-F. Start it with Docker, connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps and limits. The branch description, the changed files and the test notes are in [README-ARTEX.md](README-ARTEX.md).
 
 <img src="docs/screenshots/22-artex-panel.png" alt="ARTEX panel in SENTINEL-F: connected to a server, three tasks and four findings with captured evidence" width="100%">
-<sub>Connected to a local ARTEX server: three tasks (running, paused, done), four findings from the running task, and the captured request/response behind the selected finding.</sub>
+<sub><b>Connected panel.</b> The sidebar shows the new entry <code>[A] ARTEX</code>. Three tasks are listed with status, target, severity counts, running workers and last activity: a running web test, a paused API test and a finished lab recon. The lower table shows the four findings of the selected task, ordered by severity. The pane below shows the captured request and response behind the selected critical finding.</sub>
 
 <img src="docs/screenshots/23-artex-new-task.png" alt="New ARTEX task dialog with name, target description and goal" width="72%">
-<sub>A new task needs a target description and a goal. ARTEX refuses a goal shorter than 80 characters, or one that names no target.</sub>
+<sub><b>New-task dialog.</b> The name is optional. The description names the target and the rules of engagement. The goal names the target and what counts as success; the hint below repeats the server rule (at least 80 characters and a target, or <code>[targetless]</code>).</sub>
 
 ---
 

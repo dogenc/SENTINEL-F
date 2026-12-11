@@ -1,0 +1,93 @@
+# feature/artex — ARTEX link for SENTINEL-F
+
+This branch adds an optional panel that connects SENTINEL-F to a self-hosted
+[ARTEX](https://github.com/BaaRai/ARTEX) server. It is separate from `main`
+and changes no forensic code.
+
+**Branch description (for GitHub):**
+
+> Adds the optional **ARTEX** panel to SENTINEL-F. It logs in to a self-hosted
+> ARTEX server over its HTTP API, lists tasks, creates tasks, pauses and
+> resumes them, shows findings with their captured evidence, and opens the
+> ARTEX web UI. ARTEX stays a separate service under AGPL-3.0; no ARTEX code is
+> bundled. Tested against the ARTEX v0.7.1 API with a local stub server.
+
+## What this branch changes
+
+| File | Change |
+|---|---|
+| `core/artex_client.py` | HTTP client: health, login, tasks, create, control, findings |
+| `gui/artex_view.py` | ARTEX panel: connection bar, task table, findings, evidence, new-task dialog |
+| `gui/main_window.py` | Sidebar entry `[A] ARTEX`, view index 10, shortcut `A` |
+| `config/settings.py` | `ARTEX_URL`, `ARTEX_TIMEOUT` |
+| `tests/test_artex_client.py` | Client tests against a local stub server |
+| `tests/test_artex_view.py` | Headless panel tests |
+| `docs/ARTEX.md` | Setup, API, limits and licence note |
+| `README.md` | Highlight row and a section with two screenshots |
+| `docs/screenshots/22-artex-panel.png` | Connected panel |
+| `docs/screenshots/23-artex-new-task.png` | New-task dialog |
+
+## Screenshots
+
+### Connected panel
+
+![ARTEX panel in SENTINEL-F](docs/screenshots/22-artex-panel.png)
+
+The sidebar shows the new entry `[A] ARTEX`. The panel is connected to
+`http://127.0.0.1:8787`; the note under the URL says that new tasks and control
+commands go to this server and that the password is not stored.
+
+- **Tasks:** running *Staging web*, paused *API surface* and finished *Lab recon*,
+  with target text, severity counts (`C1 H2 M1 L0`), running workers and last activity.
+- **Findings:** four findings of the selected task, ordered by severity:
+  critical admin API without authentication, two high findings and one medium.
+- **Evidence:** the selected critical finding shows its summary and the captured
+  request/response (`GET /v1/admin/users` → `HTTP/1.1 200 OK`).
+
+### New task
+
+![New ARTEX task dialog](docs/screenshots/23-artex-new-task.png)
+
+The dialog asks for a name, a target description and a goal. The description
+names the allowed target; the goal names the target and the success criterion.
+The hint repeats the server rule: at least 80 characters and a target, or the
+exact marker `[targetless]`.
+
+## How it works
+
+The panel sends these requests to the ARTEX HTTP API:
+
+| Action | Request |
+|---|---|
+| Connection check | `GET /api/health`, `GET /api/auth/status` |
+| Login | `POST /api/auth/login` (user `ARTEX`, password from the panel) |
+| Task list | `GET /api/tasks` |
+| New task | `POST /api/tasks` with `name`, `description`, `goal` |
+| Pause / resume | `POST /api/tasks/{id}/control` with `pause` or `resume` |
+| Findings | `GET /api/exploration/findings?task={id}` |
+
+The session token stays in memory. Only the URL is saved, in `data/artex.ini`.
+A 401 ends the session and asks for the password again. The list refreshes
+every 5 seconds while the panel is visible.
+
+## Test
+
+```bash
+pip install -r requirements.txt pytest pytest-timeout
+python -m pytest tests -q
+# 185 passed, 23 skipped (Linux)
+```
+
+The panel was also tested end to end against a local stub that speaks the
+same endpoints: connect, two tasks, finding with evidence, pause command,
+disconnect. A live ARTEX server was not available in the test environment
+(no Docker, Go or PostgreSQL).
+
+## Before a merge
+
+- ARTEX needs PostgreSQL, an LLM and the sandbox runner. Task creation fails
+  with HTTP 503 when the runner is not up.
+- Use HTTPS for a remote server; over plain HTTP the password and token travel
+  unencrypted.
+- Read `docs/ARTEX.md` for the Docker setup and the security limits.
+- The panel reads findings only; it does not copy them into forensic reports.
