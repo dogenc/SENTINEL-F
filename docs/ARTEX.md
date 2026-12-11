@@ -78,6 +78,27 @@ docker compose logs artex | grep "Setup token"
 On Windows or macOS, add `-f docker-compose.yml -f docker-compose.desktop.yml`
 to each `docker compose` command.
 
+## Check a running server
+
+`scripts/artex_check.py` tests a running ARTEX with the same client as the
+panel. On a new server it sets the first password with the setup token, then
+checks a wrong password (HTTP 401), login, the task list and task findings:
+
+```bash
+ARTEX_ADMIN_PASSWORD='your-password' \
+ARTEX_SETUP_TOKEN='token-from-the-log' \
+ARTEX_URL=http://127.0.0.1:8787 \
+python scripts/artex_check.py
+```
+
+On an initialized server, omit `ARTEX_SETUP_TOKEN`. The script prints
+`ARTEX_API_OK` and exits 0 when every check passes.
+
+GitHub Actions runs the same check against the real Docker stack in
+`.github/workflows/artex-stack.yml`. The job needs no LLM key: it verifies the
+API and response shapes on a fresh server, not an exploration with real
+findings.
+
 ## Docker, Go and PostgreSQL
 
 | Part | How it runs | Licence |
