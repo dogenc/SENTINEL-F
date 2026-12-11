@@ -94,8 +94,8 @@ and selection retention. The stack tests cover `.env` creation and the doctor
 output. The local environment has no Docker, so `doctor` reports the missing
 Docker daemon here. The GitHub Actions job built and started the real Docker
 stack and **passed**: `/api/health`, first-run setup, a 401 login rejection,
-login, the task list and findings. Run:
-<https://github.com/dogenc/SENTINEL-F/actions/runs/48788734392>.
+login, task creation, its task-list entry, findings and deletion. Run:
+<https://github.com/dogenc/SENTINEL-F/actions/runs/48792657541>.
 
 ### Real stack in GitHub Actions
 
@@ -114,8 +114,10 @@ the `artex` log and runs `scripts/artex_check.py --create-task`, which:
 
 No LLM key is needed. The test task is targetless and is not explored; its
 findings list is empty. The job checks the real task and findings endpoints,
-not findings produced by an exploration. Start the workflow here:
-<https://github.com/dogenc/SENTINEL-F/actions/workflows/artex-stack.yml>.
+not findings produced by an exploration. The run on commit `78c00d8` passed
+every step, including task creation and cleanup:
+<https://github.com/dogenc/SENTINEL-F/actions/runs/48792657541>. Start the
+workflow here: <https://github.com/dogenc/SENTINEL-F/actions/workflows/artex-stack.yml>.
 
 ## Licence
 

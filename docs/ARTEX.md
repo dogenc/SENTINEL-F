@@ -99,7 +99,9 @@ prints `ARTEX_API_OK` and exits 0 when every check passes.
 GitHub Actions runs the same check against the real Docker stack in
 `.github/workflows/artex-stack.yml`. The job creates and deletes a targetless
 test task. It needs no LLM key: it verifies the real endpoints and response
-shapes, not an exploration with generated findings.
+shapes, not an exploration with generated findings. The run on commit
+`78c00d8` passed every step:
+<https://github.com/dogenc/SENTINEL-F/actions/runs/48792657541>.
 
 ## Local models and GGUF
 
