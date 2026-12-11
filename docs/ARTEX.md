@@ -33,11 +33,41 @@ the sandbox runner. Task creation fails with HTTP 503 when the runner is not up.
 
 ## Start ARTEX
 
+ARTEX runs with Docker. Docker builds the Go server and starts PostgreSQL 16
+from the official image. You do not install Go or PostgreSQL on the host.
+
+### One command (recommended)
+
 ```bash
-# Either use the vendored copy (v0.7.1):
+python scripts/artex_stack.py up
+```
+
+The script checks Docker, Compose and buildx, creates `third_party/artex/.env`
+with a random PostgreSQL password and runner token, builds the images, starts
+the stack and waits for `/api/health`. On Windows and macOS it adds the
+`docker-compose.desktop.yml` overlay that ARTEX needs there.
+
+Docker Desktop must be installed and running. The script does not install it:
+that needs admin rights and acceptance of the Docker terms. Get it from
+<https://www.docker.com/products/docker-desktop/>.
+
+Other commands:
+
+```bash
+python scripts/artex_stack.py doctor   # Docker, ports and .env
+python scripts/artex_stack.py status   # container status
+python scripts/artex_stack.py logs     # last server log lines
+python scripts/artex_stack.py down     # stop, keep data and database
+```
+
+Open <http://127.0.0.1:8787>. The first start prints the setup token. Paste it,
+then set the admin password. The API listens on 8787, the traffic proxy on
+`8788`.
+
+### Manual setup
+
+```bash
 cd third_party/artex
-# or clone a newer version:
-# git clone https://github.com/BaaRai/ARTEX.git && cd ARTEX
 cp .env.example .env      # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN and an LLM key
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
@@ -45,8 +75,21 @@ docker compose up -d
 docker compose logs artex | grep "Setup token"
 ```
 
-Open <http://localhost:8787>, enter the setup token and set the admin password.
-The API then listens on the same port, and the traffic proxy on `8788`.
+On Windows or macOS, add `-f docker-compose.yml -f docker-compose.desktop.yml`
+to each `docker compose` command.
+
+## Docker, Go and PostgreSQL
+
+| Part | How it runs | Licence |
+|---|---|---|
+| Docker Engine or Docker Desktop | Runs the containers | Engine: Apache-2.0. Desktop: proprietary; free for personal use, education and small businesses under Docker's terms. |
+| Go | Builds the ARTEX server inside the image | BSD-3-Clause |
+| PostgreSQL 16 | Official container; stores tasks and findings | PostgreSQL Licence |
+
+Go, PostgreSQL and Docker Engine are open source and allow this use. Docker
+Desktop is proprietary; its terms decide whether your use is free. SENTINEL-F
+does not install or bundle Docker Desktop. See <https://go.dev/LICENSE> and
+<https://www.postgresql.org/about/licence/>.
 
 ## Connect SENTINEL-F
 

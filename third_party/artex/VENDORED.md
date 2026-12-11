@@ -24,7 +24,14 @@ server can be built from the repository without another download.
 
 ## Build or start
 
-Follow `INSTALL.md` or the quick start in `README.md`. For Docker:
+From the repository root, one command checks Docker, creates `.env`, builds
+the images with Go inside Docker and starts PostgreSQL:
+
+```bash
+python scripts/artex_stack.py up
+```
+
+Manual alternative:
 
 ```bash
 cd third_party/artex

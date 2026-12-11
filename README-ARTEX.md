@@ -22,6 +22,7 @@ and changes no forensic code.
 | `gui/main_window.py` | Sidebar entry `[A] ARTEX`, view index 10, shortcut `A` |
 | `config/settings.py` | `ARTEX_URL`, `ARTEX_TIMEOUT` |
 | `tests/test_artex_client.py` | Client tests against a local stub server |
+| `scripts/artex_stack.py` | One-command Docker start: checks, `.env`, build, health |
 | `tests/test_artex_view.py` | Headless panel tests |
 | `docs/ARTEX.md` | Setup, API, limits and licence note |
 | `README.md` | Highlight row and a section with two screenshots |
@@ -86,7 +87,9 @@ python -m pytest tests -q
 The panel was also tested end to end against a local stub that speaks the
 same endpoints: connect, two tasks, finding with evidence, pause command,
 disconnect. A live ARTEX server was not available in the test environment
-(no Docker, Go or PostgreSQL).
+(no Docker, Go or PostgreSQL). `scripts/artex_stack.py doctor` was run here and
+correctly reports the missing Docker daemon; a full image build was not
+possible.
 
 ## Licence
 
