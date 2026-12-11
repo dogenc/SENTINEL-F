@@ -32,6 +32,7 @@ from .history_view import HistoryView
 from .batch_view import BatchView
 from .watch_view import WatchView
 from .graph_view import GraphView
+from .artex_view import ArtexView
 from .widgets    import DropZone
 
 
@@ -118,6 +119,7 @@ class MainWindow(QMainWindow):
         self.analysis.intel.intelChanged.connect(self._on_intel)
         self.graph     = GraphView(self, history=self.history)
         self.graph.openRequested.connect(self._open_from_history)
+        self.artex     = ArtexView(self)
 
         self.stack.addWidget(self.dashboard)   # idx 0
         self.stack.addWidget(self.analysis)    # idx 1
@@ -129,6 +131,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.batch)       # idx 7
         self.stack.addWidget(self.watch)       # idx 8
         self.stack.addWidget(self.graph)       # idx 9
+        self.stack.addWidget(self.artex)       # idx 10
 
         body.addWidget(self.stack, stretch=1)
 
@@ -163,8 +166,9 @@ class MainWindow(QMainWindow):
         self.btn_dashboard = self._nav_button("[1]   DASHBOARD", 0, checked=True)
         self.btn_analysis  = self._nav_button("[2]   ANALYSIS",  1)
         self.btn_ai        = self._nav_button("[3]   AI ANALYST", 2)
+        self.btn_artex     = self._nav_button("[A]   ARTEX",      10)
 
-        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai):
+        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai, self.btn_artex):
             lay.addWidget(b)
 
         lbl_scan = QLabel("◉  COLLECTION")
@@ -268,6 +272,8 @@ class MainWindow(QMainWindow):
             self.graph.reload_scopes()
             if self.graph.graph is None:
                 self.graph.rebuild()
+        elif idx == 10:                    # ARTEX: verbundene Sitzung auffrischen
+            self.artex.on_shown()
 
     def _wire_drop(self):
         self.drop_zone.fileDropped.connect(self._load_file)
@@ -353,6 +359,7 @@ class MainWindow(QMainWindow):
 
         for key, idx, btn in (("1", 0, self.btn_dashboard), ("2", 1, self.btn_analysis),
                               ("3", 2, self.btn_ai),        ("4", 5, self.btn_log),
+                              ("a", 10, self.btn_artex),
                               ("5", 3, self.btn_copytrace), ("6", 4, self.btn_thumbs),
                               ("7", 6, self.btn_history),   ("8", 7, self.btn_batch),
                               ("9", 8, self.btn_watch),     ("0", 9, self.btn_graph)):

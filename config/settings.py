@@ -100,6 +100,12 @@ REPORT_TSA_URL = _os.environ.get("DGKN_TSA_URL", "")
 # VirusTotal / MalwareBazaar, falls VT_API_KEY / MB_AUTH_KEY in config/local_secrets.py stehen.
 HASH_LOOKUP_ENABLED = _os.environ.get("DGKN_HASH_LOOKUP", "") == "1"
 
+# ─── ARTEX (optional, external pentest service) ───────────────────────────────
+# ARTEX is NOT bundled. Start it separately (Docker) and connect from the panel.
+# https://github.com/BaaRai/ARTEX  ·  AGPL-3.0  ·  separate process, HTTP API only
+ARTEX_URL         = _os.environ.get("DGKN_ARTEX_URL", "http://127.0.0.1:8787")
+ARTEX_TIMEOUT     = 15        # seconds per request
+
 # ─── Ollama (Local AI) ────────────────────────────────────────────────────────
 OLLAMA_HOST       = "http://127.0.0.1:11434"
 OLLAMA_MODEL      = "phi3:3.8b-mini-4k-instruct-q4_K_M"

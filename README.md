@@ -138,6 +138,7 @@
 | 📄 **Forensic reports** | HTML/PDF per file or per case as a dossier: dark cover band, numbered sections, verdict panel and a colour-coded chain of custody, with defanged IOCs, **signed with Ed25519**. The PDF is printed by Chromium, so a table row is never cut at a page break. An RFC 3161 time-stamp is optional. |
 | 🕵 **Detective mode** | An incident narrative in which every statement cites a numbered piece of evidence. It works offline, and any model output is checked sentence by sentence. |
 | 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection. |
+| 🕸 **ARTEX link (optional)** | Connects to a self-hosted [ARTEX](https://github.com/BaaRai/ARTEX) server: start autonomous pentests, watch tasks, pause or resume them and read evidence-backed findings without leaving SENTINEL-F. ARTEX runs as a separate service under its own AGPL-3.0 licence. |
 | 🎛 **One design system** | Every view shares the same operator console: rounded panels with accent rails, a phosphor risk ramp on the gauge, live status chips for sandbox, network, scope and AI, and a numbered navigation that shows each shortcut. |
 | 🌐 **A globe that never fails** | The geo panel draws the Cesium night earth when WebGL is available: dark continents, a thin halo and readable labels. Without WebGL, or without a network for the map tiles, it falls back to an animated wireframe globe with GPS pins and route legs, so a headless, offline or GPU-less machine still shows the position. |
 
@@ -446,6 +447,7 @@ Optional extras:
 |---|---|
 | [Ollama](https://ollama.com/download) + `ollama pull phi3:3.8b-mini-4k-instruct-q4_K_M` | AI second opinion |
 | [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) + [Poppler](https://github.com/oschwartz10612/poppler-windows/releases) | OCR-based PDF redaction recovery |
+| [ARTEX](https://github.com/BaaRai/ARTEX) (`docker compose up`, port 8787) | Autonomous pentest tasks in the ARTEX panel — see [docs/ARTEX.md](docs/ARTEX.md) |
 
 ## 🔑 Configuration
 
