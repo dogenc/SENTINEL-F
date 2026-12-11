@@ -24,7 +24,7 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-199-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-208-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
@@ -41,7 +41,7 @@
 
 ## 📑 Contents
 
-[How it works](#%EF%B8%8F-how-it-works) · [Gallery](#%EF%B8%8F-gallery) · [Highlights](#-highlights) · [Sandbox](#-sandbox) · [What it detects](#-what-it-detects) · [Investigation workflow](#-investigation-workflow) · [Download](#-download) · [Quick start](#-quick-start) · [Configuration](#-configuration) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Architecture](#-architecture) · [Tests](#-tests) · [Kurzfassung (DE)](#-kurzfassung) · [License](#%EF%B8%8F-license)
+[How it works](#%EF%B8%8F-how-it-works) · [Gallery](#%EF%B8%8F-gallery) · [Highlights](#-highlights) · [Sandbox](#-sandbox) · [What it detects](#-what-it-detects) · [Investigation workflow](#-investigation-workflow) · [ARTEX link](#-artex-link-optional) · [Download](#-download) · [Quick start](#-quick-start) · [Configuration](#-configuration) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Architecture](#-architecture) · [Tests](#-tests) · [Kurzfassung (DE)](#-kurzfassung) · [License](#%EF%B8%8F-license)
 
 ---
 
@@ -409,6 +409,27 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 
 ---
 
+## 🕸 ARTEX link (optional)
+
+[ARTEX](https://github.com/BaaRai/ARTEX) is a self-hosted system for autonomous penetration testing: a planner splits a goal into intents, workers run real tools, and every finding keeps the request and response that prove it. SENTINEL-F connects to it and shows the work in the **ARTEX** panel (sidebar `[A]`):
+
+- log in with the ARTEX admin password
+- list tasks with status, target, severity counts and running workers
+- create a task with a target description and a goal
+- pause and resume a task
+- read findings with severity, asset, summary and the captured evidence
+- open the full ARTEX web UI in one click
+
+The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence; no ARTEX code is bundled in SENTINEL-F. Start it with Docker, connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps and limits.
+
+<img src="docs/screenshots/22-artex-panel.png" alt="ARTEX panel in SENTINEL-F: connected to a server, three tasks and four findings with captured evidence" width="100%">
+<sub>Connected to a local ARTEX server: three tasks (running, paused, done), four findings from the running task, and the captured request/response behind the selected finding.</sub>
+
+<img src="docs/screenshots/23-artex-new-task.png" alt="New ARTEX task dialog with name, target description and goal" width="72%">
+<sub>A new task needs a target description and a goal. ARTEX refuses a goal shorter than 80 characters, or one that names no target.</sub>
+
+---
+
 ## 💾 Download
 
 Ready-to-run Windows builds are on the **[Releases page](https://github.com/dogenc/SENTINEL-F/releases/latest)**. No Python install is needed.
@@ -562,7 +583,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     199 tests
+└── tests/                     208 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -575,7 +596,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 199 tests. On Linux 176 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 208 tests. On Linux 185 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite
