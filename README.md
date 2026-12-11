@@ -24,12 +24,12 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-199-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-228-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.1.0** — one design system for every view (rounded panels, accent rails, phosphor risk ramp on the gauge, live status chips), a geo panel that always renders (Cesium 3-D, or an animated wireframe globe when WebGL is missing), search-safe number shortcuts, and a capture script that rebuilds all 20 screenshots by itself.
+> **New in v1.2.0** — optional **ARTEX** panel (separate AGPL service, not bundled), a model-aware local AI resource guard with live RAM/VRAM status, and refreshed AI panel screenshots.
 
 <img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a 21 KB zip bomb rated CRITICAL 100/100 without extracting it" width="100%">
 
@@ -41,7 +41,7 @@
 
 ## 📑 Contents
 
-[How it works](#%EF%B8%8F-how-it-works) · [Gallery](#%EF%B8%8F-gallery) · [Highlights](#-highlights) · [Sandbox](#-sandbox) · [What it detects](#-what-it-detects) · [Investigation workflow](#-investigation-workflow) · [Download](#-download) · [Quick start](#-quick-start) · [Configuration](#-configuration) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Architecture](#-architecture) · [Tests](#-tests) · [Kurzfassung (DE)](#-kurzfassung) · [License](#%EF%B8%8F-license)
+[How it works](#%EF%B8%8F-how-it-works) · [Gallery](#%EF%B8%8F-gallery) · [Highlights](#-highlights) · [Sandbox](#-sandbox) · [What it detects](#-what-it-detects) · [Investigation workflow](#-investigation-workflow) · [ARTEX link](#-artex-link-optional) · [Download](#-download) · [Quick start](#-quick-start) · [Configuration](#-configuration) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Architecture](#-architecture) · [Tests](#-tests) · [Kurzfassung (DE)](#-kurzfassung) · [License](#%EF%B8%8F-license)
 
 ---
 
@@ -109,7 +109,7 @@
 </tr>
 </table>
 
-<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night earth with the GPS pin of a Berlin photo.</sub>
+<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night earth with the GPS pin of a Berlin photo. Screenshot 24 uses sample resource values for a GPU host.</sub>
 
 ---
 
@@ -137,7 +137,8 @@
 | 🗂 **History & cases** | Everything is stored locally and searchable by hash or IOC. Known files are recognised instantly. |
 | 📄 **Forensic reports** | HTML/PDF per file or per case as a dossier: dark cover band, numbered sections, verdict panel and a colour-coded chain of custody, with defanged IOCs, **signed with Ed25519**. The PDF is printed by Chromium, so a table row is never cut at a page break. An RFC 3161 time-stamp is optional. |
 | 🕵 **Detective mode** | An incident narrative in which every statement cites a numbered piece of evidence. It works offline, and any model output is checked sentence by sentence. |
-| 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection. |
+| 🤖 **Local AI** | An optional Ollama second opinion, hardened against prompt injection and resource exhaustion. |
+| 🕸 **ARTEX link (optional)** | Connects to a self-hosted [ARTEX](https://github.com/BaaRai/ARTEX) server: start autonomous pentests, watch tasks, pause or resume them and read evidence-backed findings without leaving SENTINEL-F. ARTEX runs as a separate service under its own AGPL-3.0 licence. |
 | 🎛 **One design system** | Every view shares the same operator console: rounded panels with accent rails, a phosphor risk ramp on the gauge, live status chips for sandbox, network, scope and AI, and a numbered navigation that shows each shortcut. |
 | 🌐 **A globe that never fails** | The geo panel draws the Cesium night earth when WebGL is available: dark continents, a thin halo and readable labels. Without WebGL, or without a network for the map tiles, it falls back to an animated wireframe globe with GPS pins and route legs, so a headless, offline or GPU-less machine still shows the position. |
 
@@ -308,7 +309,13 @@ From that list it tells **what happened**, along the kill chain: delivery → hi
 
 The forensic report includes the narrative together with its evidence table.
 
+**Resource guard for the local model.** Before a local run, SENTINEL-F checks whether the selected model is already loaded. A loaded model is neither blocked nor moved to the CPU. The AI panel shows free RAM, the RAM needed for a new load, free NVIDIA VRAM and the **GPU/CPU mode**. A blocked load is marked **BLOCKED**, and the tooltip gives the reason and the time of the check. The line refreshes every 30 seconds while the panel is visible. If Ollama does not report the model state, the RAM check is skipped and Ollama reports the connection or model error. For a new load the guard reads the installed model size from Ollama and requires that size plus **512 MB** headroom (minimum **1 GB**; the standard phi3 model needs about **3 GB**). If the model is not installed, the RAM check is skipped and Ollama returns its normal error. Answers are capped at **512 tokens** and 100,000 characters. A model that is not loaded starts on the CPU only below **128 MB free NVIDIA VRAM**; otherwise it uses the GPU. Ollama unloads the model after **2 minutes** idle, and **UNLOAD** frees RAM and GPU immediately. `DGKN_OLLAMA_NUM_GPU=0` forces CPU-only mode; `DGKN_OLLAMA_MIN_FREE_RAM_MB` raises the minimum above the automatic RAM limit. Raise `DGKN_OLLAMA_RAM_HEADROOM_MB` or `DGKN_OLLAMA_MIN_FREE_VRAM_MB` for a larger safety margin. These are app-side guards: for a hard memory limit, run Ollama in a container or VM with its own limit.
+
 <img src="docs/screenshots/16-detective.png" alt="Detective mode: evidence list and fully cited narrative" width="100%">
+
+<img src="docs/screenshots/24-ai-resources.png" alt="AI panel before a run: free RAM, required RAM, free GPU memory and GPU mode" width="100%">
+
+<sub>The resource line before a run. Free RAM, the RAM needed for a new load, free GPU memory and the selected mode are visible. The resource values in this demo are sample values for a GPU host.</sub>
 
 ### 📸 Photo authenticity: real camera or AI?
 
@@ -408,6 +415,27 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 
 ---
 
+## 🕸 ARTEX link (optional)
+
+[ARTEX](https://github.com/BaaRai/ARTEX) is a self-hosted system for autonomous penetration testing: a planner splits a goal into intents, workers run real tools, and every finding keeps the request and response that prove it. SENTINEL-F connects to it and shows the work in the **ARTEX** panel (sidebar `[A]`):
+
+- log in with the ARTEX admin password
+- list tasks with status, target, severity counts and running workers
+- create a task with a target description and a goal
+- pause and resume a task
+- read findings with severity, asset, summary and the captured evidence
+- open the full ARTEX web UI in one click
+
+The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence. Its unmodified source is vendored in [`third_party/artex`](third_party/artex) as a separate work; the SENTINEL-F builds do not contain it. With Docker Desktop, `python scripts/artex_stack.py up` creates the secrets, builds the Go server and starts PostgreSQL. Connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps, the licences and the limits. The branch description, the changed files and the test notes are in [README-ARTEX.md](README-ARTEX.md).
+
+<img src="docs/screenshots/22-artex-panel.png" alt="ARTEX panel in SENTINEL-F: connected to a server, three tasks and four findings with captured evidence" width="100%">
+<sub><b>Connected panel.</b> The sidebar shows the new entry <code>[A] ARTEX</code>. Three tasks are listed with status, target, severity counts, running workers and last activity: a running web test, a paused API test and a finished lab recon. The lower table shows the four findings of the selected task, ordered by severity. The pane below shows the captured request behind the selected critical finding (<code>GET /v1/admin/users</code>, <code>Host: api.example.com</code>).</sub>
+
+<img src="docs/screenshots/23-artex-new-task.png" alt="New ARTEX task dialog with name, target description and goal" width="72%">
+<sub><b>New-task dialog.</b> The name is optional. The description names the target and the rules of engagement. The goal names the target and what counts as success; the hint below repeats the server rule (at least 80 characters and a target, or <code>[targetless]</code>).</sub>
+
+---
+
 ## 💾 Download
 
 Ready-to-run Windows builds are on the **[Releases page](https://github.com/dogenc/SENTINEL-F/releases/latest)**. No Python install is needed.
@@ -446,6 +474,7 @@ Optional extras:
 |---|---|
 | [Ollama](https://ollama.com/download) + `ollama pull phi3:3.8b-mini-4k-instruct-q4_K_M` | AI second opinion |
 | [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) + [Poppler](https://github.com/oschwartz10612/poppler-windows/releases) | OCR-based PDF redaction recovery |
+| [ARTEX](https://github.com/BaaRai/ARTEX) (`docker compose up`, port 8787) | Autonomous pentest tasks in the ARTEX panel — see [docs/ARTEX.md](docs/ARTEX.md) |
 
 ## 🔑 Configuration
 
@@ -457,6 +486,7 @@ Everything works without keys, except the imagery of the 3-D globe. **Secrets ar
 | `MAPTILER_KEY` | `config/local_secrets.py` or env `DGKN_MAPTILER_KEY` | satellite/hybrid tiles on the globe ([free key](https://cloud.maptiler.com/account/keys/)) |
 | `DGKN_YARA_DIR` *(optional)* | env | extra YARA rule folder |
 | `OLLAMA_HOST` / `OLLAMA_MODEL` *(optional)* | `config/settings.py` | local AI |
+| `DGKN_OLLAMA_KEEP_ALIVE` / `DGKN_OLLAMA_NUM_PREDICT` / `DGKN_OLLAMA_MAX_RESPONSE_CHARS` / `DGKN_OLLAMA_MIN_FREE_RAM_MB` / `DGKN_OLLAMA_RAM_HEADROOM_MB` / `DGKN_OLLAMA_UNKNOWN_MODEL_RAM_MB` / `DGKN_OLLAMA_MIN_FREE_VRAM_MB` / `DGKN_OLLAMA_NUM_GPU` *(optional)* | env | local AI resource limits |
 | `DGKN_HASH_LOOKUP=1` *(optional)* | env, or `HASH_LOOKUP_ENABLED` in `config/settings.py` | hash lookup at all (off by default) |
 | `VT_API_KEY` *(optional)* | `config/local_secrets.py` or env `DGKN_VT_API_KEY` | VirusTotal lookups ([free key](https://www.virustotal.com/gui/my-apikey)) |
 | `MB_AUTH_KEY` *(optional)* | `config/local_secrets.py` or env `DGKN_MB_AUTH_KEY` | MalwareBazaar lookups ([abuse.ch key](https://auth.abuse.ch/)) |
@@ -490,7 +520,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 **Automatic releases:** pushing a version tag builds both editions on a GitHub Windows runner, after the full test suite, and attaches them to a GitHub release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)):
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.2.0 && git push origin v1.2.0
 ```
 
 Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.
@@ -560,7 +590,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     199 tests
+└── tests/                     228 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -573,7 +603,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 199 tests. On Linux 176 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 228 tests. On Linux 205 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite
@@ -581,6 +611,7 @@ There are 199 tests. On Linux 176 pass and 23 Windows-only tests (sandbox barrie
 - similarity search, checked against reference TLSH vectors
 - reports: escaping, defanging, chain of custody, PDF, Ed25519 tamper detection and RFC 3161 against a local TSA
 - detective mode, including a fake model whose invented claim gets flagged
+- local AI guard: model-size RAM preflight, loaded-state check, GPU fallback, resource status line, answer cap and model unload
 - hash lookup against a local fake service, proving that only hashes are sent
 - mailbox scan: Thunderbird profile, mbox limits, PST conversion and the full mbox → case → IOC-graph flow
 - photo authenticity: C2PA, AI markers and a synthetic two-camera PRNU test
@@ -593,7 +624,7 @@ There are 199 tests. On Linux 176 pass and 23 Windows-only tests (sandbox barrie
 
 Malware-like patterns are only checked **in memory**, so your antivirus never deletes test files.
 
-To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It builds harmless demo files, drives the real app through every feature (dashboard, analysis tabs, history, cases, batch, mailbox, watch, IOC graph, YARA rule, route, diff and report) and writes all 20 PNGs into `docs/screenshots/`. It works headless: without a display it uses Qt's offscreen platform. Image 04 needs WebGL for the Cesium globe, so a run on a host without WebGL keeps the existing 3-D capture instead of replacing it with the wireframe globe (set `SENTINEL_FORCE_WIREFRAME=1` to overwrite it anyway).
+To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It builds harmless demo files, drives the real app through every feature (dashboard, analysis tabs, history, cases, batch, mailbox, watch, IOC graph, YARA rule, route, diff, report and AI guard) and writes the PNGs into `docs/screenshots/`. It works headless: without a display it uses Qt's offscreen platform. Image 04 needs WebGL for the Cesium globe, so a run on a host without WebGL keeps the existing 3-D capture instead of replacing it with the wireframe globe (set `SENTINEL_FORCE_WIREFRAME=1` to overwrite it anyway).
 
 ---
 
