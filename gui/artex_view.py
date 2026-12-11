@@ -9,6 +9,7 @@ shows tasks and findings, so a test started in ARTEX can be watched from
 SENTINEL-F. The password is never stored; only the URL is saved.
 """
 import datetime
+import threading
 
 from PyQt6.QtCore import Qt, QObject, pyqtSignal, QTimer, QSettings, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices
@@ -89,8 +90,8 @@ class _NewTaskDialog(QDialog):
         form.addRow("GOAL", self.ed_goal)
         lay.addLayout(form)
 
-        hint = QLabel("ARTEX refuses goals shorter than 80 characters that name no target. "
-                      "Use [targetless] only for an analysis task without a target.")
+        hint = QLabel("ARTEX refuses a goal shorter than 80 characters, and a goal that names "
+                      "no target. Use [targetless] only for an analysis task without a target.")
         hint.setWordWrap(True)
         hint.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt;")
         lay.addWidget(hint)
@@ -131,7 +132,6 @@ class ArtexView(QWidget):
         self._busy = False
         self._tasks = []
         self._task_id = None
-        self._findings = []
         self._select_after = None
 
         self.bridge = _Bridge()
@@ -161,8 +161,7 @@ class ArtexView(QWidget):
         return self._settings
 
     def _load_settings(self):
-        url = self.settings.value("url", ARTEX_URL, type=str) or ARTEX_URL
-        self.ed_url.setText(url)
+        self.ed_url.setText(self.settings.value("url", ARTEX_URL, type=str) or ARTEX_URL)
 
     def _save_settings(self):
         self.settings.setValue("url", self.ed_url.text().strip())
@@ -289,7 +288,7 @@ class ArtexView(QWidget):
         self.lbl_findings.setObjectName("CardTitle")
         fl.addWidget(self.lbl_findings)
         self.tbl_findings = self._table(FINDING_COLUMNS, (85, 320, 260, 120, 140))
-        self.tbl_findings.itemSelectionChanged.connect(self._on_finding_selected)
+        self.tbl_findings.itemSelectionChanged.connect(self._show_finding_detail)
         fl.addWidget(self.tbl_findings, stretch=1)
         self.txt_detail = QPlainTextEdit()
         self.txt_detail.setReadOnly(True)
@@ -347,6 +346,7 @@ class ArtexView(QWidget):
         self.btn_connect.setEnabled(not busy)
         if not busy and self._connected:
             self._set_state("●  ONLINE", T["accent"])
+            self._update_buttons()
 
     def _selected_task(self):
         row = self.tbl_tasks.currentRow()
@@ -413,7 +413,6 @@ class ArtexView(QWidget):
         self._busy = False
         self._task_id = None
         self._tasks = []
-        self._findings = []
         self.tbl_tasks.setRowCount(0)
         self.tbl_findings.setRowCount(0)
         self.txt_detail.clear()
@@ -431,12 +430,14 @@ class ArtexView(QWidget):
         if self._client is None:
             return
         self._connected = True
-        self._client.base_url = base_url
         self.ed_url.setText(base_url)
         self._save_settings()
         self.btn_connect.setText("DISCONNECT")
         self._set_busy(False)
-        self.lbl_hint.setText(f"Connected to {base_url}. Reports are read live; no data is written to ARTEX.")
+        self.lbl_hint.setText(
+            f"Connected to {base_url}. New tasks and control commands go to this server. "
+            "The password is not stored."
+        )
         LOG.log(f"ARTEX connected: {base_url}", "OK")
         self.refresh()
 
@@ -507,8 +508,6 @@ class ArtexView(QWidget):
                 elif col == 2:
                     item.setToolTip(task.get("goal") or desc)
                 self.tbl_tasks.setItem(row, col, item)
-        self.tbl_tasks.blockSignals(False)
-
         wanted = self._select_after or previous
         self._select_after = None
         target_row = -1
@@ -525,6 +524,7 @@ class ArtexView(QWidget):
             self._task_id = None
             self._show_findings([])
             self.txt_detail.clear()
+        self.tbl_tasks.blockSignals(False)
         self._on_task_selected()
 
     def _on_task_selected(self):
@@ -634,16 +634,11 @@ class ArtexView(QWidget):
         self._show_findings(list(rows or []))
 
     def _show_findings(self, rows):
-        self._findings = rows
         self.tbl_findings.blockSignals(True)
         self.tbl_findings.setRowCount(0)
         for row, finding in enumerate(rows):
             severity = str(finding.get("severity", "")).lower()
-            name = finding.get("name") or finding.get("vulnclass") or "Finding"
-            assets = ", ".join(
-                str(a.get("label") or a.get("id") or "")
-                for a in (finding.get("assets") or [])
-            )
+            name, assets = self._finding_labels(finding)
             values = [severity.upper(), name, assets,
                       str(finding.get("status", "")).upper(),
                       str(finding.get("ts", ""))[:16].replace("T", " ")]
@@ -664,9 +659,6 @@ class ArtexView(QWidget):
         else:
             self.txt_detail.setPlainText("No findings yet. ARTEX reports them while the task runs.")
 
-    def _on_finding_selected(self):
-        self._show_finding_detail()
-
     def _show_finding_detail(self):
         row = self.tbl_findings.currentRow()
         if row < 0:
@@ -677,11 +669,8 @@ class ArtexView(QWidget):
             return
         severity = str(finding.get("severity", "")).upper()
         status = str(finding.get("status", "")).replace("_", " ").upper()
-        assets = ", ".join(
-            str(a.get("label") or a.get("id") or "")
-            for a in (finding.get("assets") or [])
-        ) or "-"
-        name = finding.get("name") or finding.get("vulnclass") or "Finding"
+        name, assets = self._finding_labels(finding)
+        assets = assets or "-"
         lines = [
             f"{name}",
             f"{severity}  ·  {status}  ·  {assets}",
@@ -722,8 +711,16 @@ class ArtexView(QWidget):
         super().hideEvent(event)
 
     @staticmethod
+    def _finding_labels(finding):
+        name = finding.get("name") or finding.get("vulnclass") or "Finding"
+        assets = ", ".join(
+            str(asset.get("label") or asset.get("id") or "")
+            for asset in (finding.get("assets") or [])
+        )
+        return name, assets
+
+    @staticmethod
     def _spawn(fn):
-        import threading
         threading.Thread(target=fn, daemon=True).start()
 
     @staticmethod

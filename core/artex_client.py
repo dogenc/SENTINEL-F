@@ -36,12 +36,13 @@ GOAL_MIN_CHARS = 80           # server rule: goal_gate.go, goalMinLen = 80
 
 # The server refuses a goal that names no target. Mirror the usual forms here,
 # so the panel can say what is missing before a request is sent.
+# Mirrors goal_gate.go: URL, domain, IPv4, localhost:port or an absolute path.
 _TARGET_RE = re.compile(
     r"https?://"
-    r"|\b(?:\d{1,3}\.){3}\d{1,3}\b"                 # IPv4
-    r"|\blocalhost\b"
-    r"|/[\w.~-]+"                                    # path
-    r"|\.(?:com|org|net|de|at|ch|io|dev|app|cloud|local|internal)\b",
+    r"|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b"                       # IPv4
+    r"|\blocalhost:\d+\b"
+    r"|\b[a-z0-9][a-z0-9-]{1,61}\.[a-z]{2,}(?::\d+)?(?:/\S*)?\b"   # domain
+    r"|(?:^|\s)/[a-z0-9_-]+(?:/[a-z0-9_.-]+)+",                     # absolute path
     re.IGNORECASE,
 )
 
@@ -71,9 +72,10 @@ def normalize_base_url(url: str) -> str:
 def goal_problem(goal: str) -> str:
     """Return a hint for a goal the server would refuse, else an empty string."""
     text = (goal or "").strip()
-    if "[targetless]" in text.lower():
+    if "[targetless]" in text:
         return ""
-    if len(text) < GOAL_MIN_CHARS:
+    # The server counts UTF-8 bytes (len() in Go), not characters.
+    if len(text.encode("utf-8")) < GOAL_MIN_CHARS:
         return (f"The goal needs at least {GOAL_MIN_CHARS} characters. "
                 "Name the target and say what counts as success.")
     if not _TARGET_RE.search(text):

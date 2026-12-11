@@ -150,6 +150,8 @@ def test_goal_problem():
     no_target = ("Test the application thoroughly for weaknesses and write a clear "
                  "report about every step that was taken and every result.")
     assert goal_problem(no_target) != ""
+    assert goal_problem("Prüfe example.xyz gründlich auf offene Admin-Panels und sehr schwache Passwörter.") == ""
+    assert goal_problem("[Targetless] only") != ""
 
 
 def test_login_tasks_findings_control(stub_url):
