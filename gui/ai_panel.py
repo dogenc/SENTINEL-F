@@ -136,11 +136,11 @@ class AIPanel(QWidget):
         )
         self.lbl_guard.setToolTip(
             "The local model runs in Ollama. SENTINEL-F checks free RAM before "
-            "Ollama loads a model. The limit follows the model size plus 1024 MB; "
+            "Ollama loads a model. The limit follows the model size plus 512 MB; "
             "DGKN_OLLAMA_MIN_FREE_RAM_MB raises it. An already loaded model "
             "is neither blocked nor moved to the CPU. Answers are limited to "
             "512 tokens. Ollama unloads the model after 2 minutes idle; UNLOAD "
-            "frees it immediately. Below 512 MB free NVIDIA VRAM a new model "
+            "frees it immediately. Below 128 MB free NVIDIA VRAM a new model "
             "runs on the CPU. Set DGKN_OLLAMA_NUM_GPU=0 to keep it off the GPU."
         )
         root.addWidget(self.lbl_guard)

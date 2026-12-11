@@ -132,9 +132,9 @@ OLLAMA_MAX_RESPONSE_CHARS = _env_int("DGKN_OLLAMA_MAX_RESPONSE_CHARS", 100_000)
 # 0 = derive the RAM requirement from the model size and OLLAMA_RAM_HEADROOM_MB.
 # A positive value raises the minimum in MB; it never lowers the model need.
 OLLAMA_MIN_FREE_RAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_RAM_MB", 0)
-OLLAMA_RAM_HEADROOM_MB = _env_int("DGKN_OLLAMA_RAM_HEADROOM_MB", 1024)
+OLLAMA_RAM_HEADROOM_MB = _env_int("DGKN_OLLAMA_RAM_HEADROOM_MB", 512)
 OLLAMA_UNKNOWN_MODEL_RAM_MB = _env_int("DGKN_OLLAMA_UNKNOWN_MODEL_RAM_MB", 4096)
-OLLAMA_MIN_FREE_VRAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_VRAM_MB", 512)
+OLLAMA_MIN_FREE_VRAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_VRAM_MB", 128)
 _ollama_gpu = _os.environ.get("DGKN_OLLAMA_NUM_GPU", "").strip()
 OLLAMA_NUM_GPU = int(_ollama_gpu) if _ollama_gpu.isdigit() else None
 

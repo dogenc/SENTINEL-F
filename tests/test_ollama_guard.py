@@ -83,8 +83,11 @@ def test_windows_ram_path():
 
 def test_generate_sets_resource_limits(monkeypatch):
     monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "OLLAMA_RAM_HEADROOM_MB", 512)
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_VRAM_MB", 128)
     monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
-    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(ram_free_mb=8192))
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
+        ram_free_mb=8192, vram_free_mb=256, vram_total_mb=8192))
     captured = _fake_ollama(
         monkeypatch, tags=(("m", 900),),
         generate_lines=[_line("hello"), _line("", True)])
@@ -96,16 +99,16 @@ def test_generate_sets_resource_limits(monkeypatch):
     assert body["keep_alive"] == oc.OLLAMA_KEEP_ALIVE
     assert body["options"]["num_predict"] == oc.OLLAMA_NUM_PREDICT
     assert body["options"]["num_ctx"] == 4096
-    assert body["options"].get("num_gpu") is None
+    assert body["options"].get("num_gpu") is None   # 256 MB free VRAM stays on the GPU
 
 
 def test_ram_limit_follows_model_size(monkeypatch):
     monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
-    monkeypatch.setattr(oc, "OLLAMA_RAM_HEADROOM_MB", 1024)
+    monkeypatch.setattr(oc, "OLLAMA_RAM_HEADROOM_MB", 512)
     monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(ram_free_mb=1500))
     captured = _fake_ollama(monkeypatch, tags=(("m", 2400),))
 
-    with pytest.raises(oc.ResourceGuardError, match="3424 MB free RAM"):
+    with pytest.raises(oc.ResourceGuardError, match="2912 MB free RAM"):
         oc.OllamaClient("http://test", "m")._generate_stream("prompt")
 
     assert captured["body"] is None                     # no generation request
@@ -144,8 +147,9 @@ def test_loaded_model_skips_check_and_cpu_switch(monkeypatch):
 def test_low_vram_uses_cpu_when_not_loaded(monkeypatch):
     monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
     monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_VRAM_MB", 128)
     monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
-        ram_free_mb=8192, vram_free_mb=128, vram_total_mb=8192))
+        ram_free_mb=8192, vram_free_mb=64, vram_total_mb=8192))
     captured = _fake_ollama(
         monkeypatch, tags=(("m", 900),), generate_lines=[_line("hello")])
 
