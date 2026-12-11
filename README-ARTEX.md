@@ -91,7 +91,7 @@ SENTINEL-F does not search the computer for Ollama, LM Studio or GGUF files.
 ```bash
 pip install -r requirements.txt pytest pytest-timeout
 python -m pytest tests -q
-# 200 passed, 23 skipped (Linux)
+# 205 passed, 23 skipped (Linux)
 ```
 
 The panel tests run against a local stub: connect, a 401 login error, refresh

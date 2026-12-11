@@ -14,6 +14,7 @@ Uses only stdlib (urllib) — no external deps.
 import json
 import urllib.request
 import urllib.error
+from dataclasses import dataclass
 from config.settings import (
     OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_TIMEOUT, OLLAMA_TEMPERATURE,
     OLLAMA_KEEP_ALIVE, OLLAMA_NUM_PREDICT, OLLAMA_MAX_RESPONSE_CHARS,
@@ -50,6 +51,23 @@ Rules:
 
 class ResourceGuardError(RuntimeError):
     """The local model was not started because free RAM is too low."""
+
+
+@dataclass(frozen=True)
+class GuardStatus:
+    """What the guard sees and which device a new model would use."""
+    model: str
+    installed: bool | None
+    loaded: bool | None
+    ram_free_mb: int | None
+    ram_required_mb: int | None
+    vram_free_mb: int | None
+    vram_total_mb: int | None
+    mode: str
+    blocked: bool
+    reason: str
+    ram_detail: str = ""
+    num_gpu: int | None = None
 
 
 class OllamaClient:
@@ -106,11 +124,52 @@ class OllamaClient:
         except Exception:
             return None
 
+    def model_load_state(self, timeout=3):
+        """Return (loaded, used_vram_mb, loaded_size_mb).
+
+        `loaded` is None when Ollama cannot be queried. Used VRAM and size are
+        None when the endpoint does not report them.
+        """
+        try:
+            req = urllib.request.Request(f"{self.host}/api/ps")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8", errors="replace"))
+            for m in data.get("models") or []:
+                name = str(m.get("name") or m.get("model") or "")
+                if not self._model_matches(name):
+                    continue
+                used = self._vram_mb(m.get("size_vram"))
+                size = self._mb(m.get("size"))
+                return True, used, size
+            return False, None, None
+        except Exception:
+            return None, None, None
+
+    @staticmethod
+    def _mb(value):
+        if isinstance(value, (int, float)) and value > 0:
+            return int(value // (1024 * 1024))
+        return None
+
+    @staticmethod
+    def _vram_mb(value):
+        # 0 is valid here: it means the loaded model is on the CPU.
+        if isinstance(value, (int, float)) and value >= 0:
+            return int(value // (1024 * 1024))
+        return None
+
+    @staticmethod
+    def _loaded_mode(used_vram_mb, loaded_size_mb):
+        if used_vram_mb is None:
+            return "LOADED"
+        if used_vram_mb <= 0:
+            return "CPU"
+        if loaded_size_mb and used_vram_mb < loaded_size_mb:
+            return "GPU+CPU"
+        return "GPU"
+
     def _model_loaded(self):
-        names = self.loaded_models()
-        if names is None:
-            return None
-        return any(self._model_matches(name) for name in names)
+        return self.model_load_state()[0]
 
     def model_size_info(self, timeout=3):
         """Return (size in MiB or None, installed True/False/None)."""
@@ -130,9 +189,10 @@ class OllamaClient:
             return None, None
 
     # ─── Resource guard ───────────────────────────────────────────────────
-    def _required_ram_mb(self):
+    def _ram_requirement(self, size, installed):
         """RAM needed to load the selected model, plus a context reserve."""
-        size, installed = self.model_size_info()
+        if installed is None:
+            return None, "model state unknown"       # let Ollama report this
         if installed is False:
             return None, "model not installed"       # let Ollama report this
         if size:
@@ -146,18 +206,92 @@ class OllamaClient:
             return OLLAMA_MIN_FREE_RAM_MB, "configured minimum"
         return need, detail
 
-    def _resource_problem(self, snap=None):
-        """Return a user-facing reason when free RAM is below the model need."""
-        snap = snap or snapshot()
-        required, detail = self._required_ram_mb()
-        if required is None:
-            return ""
-        free = snap.ram_free_mb
-        if free is not None and free < required:
-            return (f"Local AI needs about {required} MB free RAM for "
-                    f"'{self.model}' ({detail}); only {free} MB free. "
-                    f"Close other programs or unload another model.")
-        return ""
+    def guard_status(self, detailed=True):
+        """Show the values and device decision used by the guard.
+
+        `detailed=False` is used by a real generation run: a loaded model is
+        returned without another RAM check, model-size query or GPU probe.
+        """
+        loaded, used_vram, loaded_size = self.model_load_state()
+        if loaded is True and not detailed:
+            mode = self._loaded_mode(used_vram, loaded_size)
+            return GuardStatus(
+                model=self.model, installed=None, loaded=True,
+                ram_free_mb=None, ram_required_mb=None,
+                vram_free_mb=None, vram_total_mb=None, mode=mode,
+                blocked=False,
+                reason=(f"Model is already loaded; RAM check skipped and it "
+                        f"stays on {mode}."),
+                num_gpu=OLLAMA_NUM_GPU,
+            )
+
+        size, installed = self.model_size_info()
+        snap = snapshot()
+        required, detail = self._ram_requirement(size, installed)
+        ram_free = snap.ram_free_mb
+        vram_free = snap.vram_free_mb
+        blocked = (loaded is not True and required is not None
+                   and ram_free is not None and ram_free < required)
+
+        if loaded is True:
+            mode = self._loaded_mode(used_vram, loaded_size)
+        elif OLLAMA_NUM_GPU == 0:
+            mode = "CPU"
+        elif OLLAMA_NUM_GPU is not None:
+            mode = "GPU"
+        elif (loaded is False and OLLAMA_MIN_FREE_VRAM_MB > 0
+              and vram_free is not None
+              and vram_free < OLLAMA_MIN_FREE_VRAM_MB):
+            mode = "CPU"
+        elif vram_free is None:
+            mode = "AUTO"
+        else:
+            mode = "GPU"
+
+        if OLLAMA_NUM_GPU is not None:
+            num_gpu = OLLAMA_NUM_GPU
+        elif (loaded is False and OLLAMA_MIN_FREE_VRAM_MB > 0
+              and vram_free is not None
+              and vram_free < OLLAMA_MIN_FREE_VRAM_MB):
+            num_gpu = 0
+        else:
+            num_gpu = None
+
+        if blocked:
+            reason = (f"Local AI needs about {required} MB free RAM for "
+                      f"'{self.model}' ({detail}); only {ram_free} MB free. "
+                      f"Close other programs or unload another model.")
+        elif loaded is True:
+            reason = (f"Model is already loaded; the RAM check is skipped "
+                      f"and it stays on {mode}.")
+        elif installed is False:
+            reason = (f"Model '{self.model}' is not installed; the RAM check "
+                      f"is skipped and Ollama will report the missing model.")
+        elif installed is None:
+            reason = ("Ollama did not report the model state; the RAM check "
+                      "is skipped.")
+        elif required is None:
+            reason = "The model size is unknown; the guard cannot check RAM."
+        elif ram_free is None:
+            reason = "Free RAM could not be read; the guard cannot block the load."
+        elif mode == "CPU" and OLLAMA_NUM_GPU == 0:
+            reason = "DGKN_OLLAMA_NUM_GPU=0 forces CPU-only mode."
+        elif mode == "CPU":
+            reason = (f"Only {vram_free} MB free GPU memory; a new model starts "
+                      f"on the CPU (threshold {OLLAMA_MIN_FREE_VRAM_MB} MB).")
+        elif mode in ("GPU", "GPU+CPU"):
+            reason = "Enough free RAM; a new model can use the GPU."
+        else:
+            reason = ("Enough free RAM; free GPU memory is unknown, so Ollama "
+                      "chooses the device.")
+
+        return GuardStatus(
+            model=self.model, installed=installed, loaded=loaded,
+            ram_free_mb=ram_free, ram_required_mb=required,
+            vram_free_mb=vram_free, vram_total_mb=snap.vram_total_mb,
+            mode=mode, blocked=blocked, reason=reason, ram_detail=detail,
+            num_gpu=num_gpu,
+        )
 
     # ─── Core generation ──────────────────────────────────────────────────
     def _generate_stream(self, prompt, system=None, on_token=None):
@@ -166,30 +300,19 @@ class OllamaClient:
         Returns full text. Raises ResourceGuardError before a request when free
         RAM is too low. Answers are capped by token count and character count.
         """
-        loaded = self._model_loaded()
         # A loaded model needs no load-time RAM gate and must not get num_gpu=0:
         # changing that option would make Ollama reload it.
-        snap = snapshot() if loaded is not True else None
-        if loaded is not True:
-            problem = self._resource_problem(snap)
-            if problem:
-                raise ResourceGuardError(problem)
+        status = self.guard_status(detailed=False)
+        if status.blocked:
+            raise ResourceGuardError(status.reason)
 
         options = {
             "temperature": OLLAMA_TEMPERATURE,
             "num_ctx": 4096,
             "num_predict": OLLAMA_NUM_PREDICT,
         }
-        if OLLAMA_NUM_GPU is not None:
-            options["num_gpu"] = OLLAMA_NUM_GPU          # 0 = CPU only
-        elif (loaded is False
-              and snap is not None
-              and OLLAMA_MIN_FREE_VRAM_MB > 0
-              and snap.vram_free_mb is not None
-              and snap.vram_free_mb < OLLAMA_MIN_FREE_VRAM_MB):
-            # Not loaded and GPU nearly full: load on the CPU instead.
-            # A loaded model is never switched, because that would reload it.
-            options["num_gpu"] = 0
+        if status.num_gpu is not None:
+            options["num_gpu"] = status.num_gpu
         body = {
             "model": self.model,
             "prompt": prompt,

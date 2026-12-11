@@ -31,14 +31,23 @@ def _line(text, done=False):
     return (json.dumps({"response": text, "done": done}) + "\n").encode()
 
 
-def _fake_ollama(monkeypatch, *, loaded=(), tags=(), generate_lines=()):
+def _fake_ollama(monkeypatch, *, loaded=(), tags=(), generate_lines=(),
+                 loaded_vram_mb=None, loaded_size_mb=None):
     captured = {"urls": [], "body": None}
 
     def fake_urlopen(req, timeout=None):
         url = req.full_url
         captured["urls"].append(url)
         if url.endswith("/api/ps"):
-            body = {"models": [{"name": name} for name in loaded]}
+            models = []
+            for name in loaded:
+                item = {"name": name}
+                if loaded_vram_mb is not None:
+                    item["size_vram"] = loaded_vram_mb * 1024 * 1024
+                if loaded_size_mb is not None:
+                    item["size"] = loaded_size_mb * 1024 * 1024
+                models.append(item)
+            body = {"models": models}
             return _Response(json.dumps(body).encode())
         if url.endswith("/api/tags"):
             body = {"models": [
@@ -87,7 +96,7 @@ def test_generate_sets_resource_limits(monkeypatch):
     monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_VRAM_MB", 128)
     monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
     monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
-        ram_free_mb=8192, vram_free_mb=256, vram_total_mb=8192))
+        ram_free_mb=8192, vram_free_mb=128, vram_total_mb=8192))
     captured = _fake_ollama(
         monkeypatch, tags=(("m", 900),),
         generate_lines=[_line("hello"), _line("", True)])
@@ -99,7 +108,7 @@ def test_generate_sets_resource_limits(monkeypatch):
     assert body["keep_alive"] == oc.OLLAMA_KEEP_ALIVE
     assert body["options"]["num_predict"] == oc.OLLAMA_NUM_PREDICT
     assert body["options"]["num_ctx"] == 4096
-    assert body["options"].get("num_gpu") is None   # 256 MB free VRAM stays on the GPU
+    assert body["options"].get("num_gpu") is None   # 128 MB is the exact GPU threshold
 
 
 def test_ram_limit_follows_model_size(monkeypatch):
@@ -112,6 +121,22 @@ def test_ram_limit_follows_model_size(monkeypatch):
         oc.OllamaClient("http://test", "m")._generate_stream("prompt")
 
     assert captured["body"] is None                     # no generation request
+
+
+def test_offline_state_is_not_a_ram_block(monkeypatch):
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(ram_free_mb=100))
+
+    def offline(req, timeout=None):
+        raise oc.urllib.error.URLError("offline")
+
+    monkeypatch.setattr(oc.urllib.request, "urlopen", offline)
+    status = oc.OllamaClient("http://test", "m").guard_status()
+
+    assert status.blocked is False
+    assert status.ram_required_mb is None
+    assert status.loaded is None and status.installed is None
+    assert "RAM check is skipped" in status.reason
 
 
 def test_missing_model_is_not_a_ram_block(monkeypatch):
@@ -179,3 +204,85 @@ def test_unload_releases_model(monkeypatch):
     assert body["model"] == "m"
     assert body["keep_alive"] == 0
     assert body["stream"] is False
+
+
+def test_guard_status_shows_ram_block_and_gpu_choice(monkeypatch):
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "OLLAMA_RAM_HEADROOM_MB", 512)
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_VRAM_MB", 128)
+    monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
+        ram_free_mb=1500, vram_free_mb=6144, vram_total_mb=8192))
+    _fake_ollama(monkeypatch, tags=(("m", 2400),))
+
+    status = oc.OllamaClient("http://test", "m").guard_status()
+
+    assert status.blocked is True
+    assert status.ram_free_mb == 1500
+    assert status.ram_required_mb == 2912
+    assert status.vram_free_mb == 6144
+    assert status.mode == "GPU"
+    assert "only 1500 MB free" in status.reason
+
+
+def test_guard_status_shows_cpu_fallback(monkeypatch):
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_VRAM_MB", 128)
+    monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
+        ram_free_mb=8192, vram_free_mb=64, vram_total_mb=8192))
+    _fake_ollama(monkeypatch, tags=(("m", 900),))
+
+    status = oc.OllamaClient("http://test", "m").guard_status()
+
+    assert status.blocked is False
+    assert status.mode == "CPU"
+    assert status.num_gpu == 0
+    assert "64 MB free GPU memory" in status.reason
+
+    # At exactly 128 MB the strict "below" check keeps the GPU.
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
+        ram_free_mb=8192, vram_free_mb=128, vram_total_mb=8192))
+    status = oc.OllamaClient("http://test", "m").guard_status()
+    assert status.mode == "GPU"
+    assert status.num_gpu is None
+
+
+def test_guard_status_shows_loaded_gpu(monkeypatch):
+    monkeypatch.setattr(oc, "OLLAMA_MIN_FREE_RAM_MB", 0)
+    monkeypatch.setattr(oc, "OLLAMA_NUM_GPU", None)
+    monkeypatch.setattr(oc, "snapshot", lambda: ResourceSnapshot(
+        ram_free_mb=100, vram_free_mb=1024, vram_total_mb=8192))
+    _fake_ollama(
+        monkeypatch, loaded=("m",), loaded_size_mb=900, loaded_vram_mb=900,
+        tags=(("m", 900),))
+
+    status = oc.OllamaClient("http://test", "m").guard_status()
+
+    assert status.loaded is True
+    assert status.mode == "GPU"
+    assert status.blocked is False
+    assert "already loaded" in status.reason
+
+    _fake_ollama(
+        monkeypatch, loaded=("m",), loaded_size_mb=900, loaded_vram_mb=0,
+        tags=(("m", 900),))
+    status = oc.OllamaClient("http://test", "m").guard_status()
+    assert status.mode == "CPU"
+
+
+def test_resource_summary_has_guard_values():
+    from gui.ai_panel import format_resource_status
+
+    status = oc.GuardStatus(
+        model="m", installed=True, loaded=False,
+        ram_free_mb=1500, ram_required_mb=2912,
+        vram_free_mb=6144, vram_total_mb=8192,
+        mode="GPU", blocked=True, reason="not enough RAM",
+    )
+
+    text = format_resource_status(status)
+
+    assert "RAM FREE 1500 MB / NEED 2912 MB" in text
+    assert "VRAM FREE 6144 MB" in text
+    assert "MODE GPU" in text and "BLOCKED" in text

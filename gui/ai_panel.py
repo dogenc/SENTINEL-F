@@ -6,7 +6,7 @@
 import datetime
 import threading
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QTextCursor
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPlainTextEdit, QLineEdit,
@@ -18,6 +18,31 @@ from engines.ollama_client import OllamaClient
 from engines import detective
 
 
+def format_resource_status(status):
+    """One-line RAM/GPU summary for the AI panel."""
+    if status is None:
+        return "RESOURCES  ·  status unavailable"
+    free = "—" if status.ram_free_mb is None else f"{status.ram_free_mb} MB"
+    need = "—" if status.ram_required_mb is None else f"{status.ram_required_mb} MB"
+    vram = "—" if status.vram_free_mb is None else f"{status.vram_free_mb} MB"
+    mode = status.mode
+    if status.installed is False or (
+            status.loaded is None and status.installed is None):
+        mode = "—"
+    parts = [
+        f"RAM FREE {free} / NEED {need}",
+        f"VRAM FREE {vram}",
+        f"MODE {mode}",
+    ]
+    if status.blocked:
+        parts.append("BLOCKED")
+    if status.installed is False:
+        parts.append("MODEL NOT INSTALLED")
+    elif status.loaded is None and status.installed is None:
+        parts.append("OLLAMA OFFLINE")
+    return "RESOURCES  ·  " + "  ·  ".join(parts)
+
+
 # ── Qt signal bridge so Ollama threads can safely update the UI ───────────────
 class _Bridge(QObject):
     token   = pyqtSignal(str)
@@ -26,6 +51,7 @@ class _Bridge(QObject):
     status  = pyqtSignal(bool, str)
     models  = pyqtSignal(list)
     unloaded = pyqtSignal(str, bool)
+    resources = pyqtSignal(object)
 
 
 class AIPanel(QWidget):
@@ -39,6 +65,7 @@ class AIPanel(QWidget):
         self._context = {}           # similar / previous / case_rows für die Beweisliste
         self._verify_ev = None       # aktive Beweisliste, gegen die die Antwort geprüft wird
         self._answer_start = 0
+        self._status_seq = 0         # discard stale resource checks
 
         self.bridge.token.connect(self._append_token)
         self.bridge.done.connect(self._on_done)
@@ -46,8 +73,13 @@ class AIPanel(QWidget):
         self.bridge.status.connect(self._on_status)
         self.bridge.models.connect(self._on_models)
         self.bridge.unloaded.connect(self._on_unloaded)
+        self.bridge.resources.connect(self._on_resources)
 
         self._build()
+        self._resource_timer = QTimer(self)
+        self._resource_timer.setInterval(30_000)
+        self._resource_timer.timeout.connect(self._periodic_refresh)
+        self._resource_timer.start()
         # probe on startup
         threading.Thread(target=self._probe_worker, daemon=True).start()
 
@@ -88,6 +120,8 @@ class AIPanel(QWidget):
         self.cb_model.setEditable(True)
         self.cb_model.addItem(OLLAMA_MODEL)
         self.cb_model.setMinimumWidth(320)
+        self.cb_model.currentIndexChanged.connect(self._refresh_resources)
+        self.cb_model.lineEdit().editingFinished.connect(self._refresh_resources)
         cfg_lay.addWidget(self.cb_model)
 
         self.btn_probe = QPushButton("PROBE")
@@ -144,6 +178,14 @@ class AIPanel(QWidget):
             "runs on the CPU. Set DGKN_OLLAMA_NUM_GPU=0 to keep it off the GPU."
         )
         root.addWidget(self.lbl_guard)
+
+        self.lbl_resources = QLabel("RESOURCES  ·  checking free RAM and GPU …")
+        self.lbl_resources.setWordWrap(True)
+        self.lbl_resources.setStyleSheet(
+            f"color:{T['text_dim']}; font-size:9pt; font-weight:bold;"
+            "letter-spacing:0.5px;"
+        )
+        root.addWidget(self.lbl_resources)
 
         # Output transcript
         self.txt = QPlainTextEdit()
@@ -208,6 +250,8 @@ class AIPanel(QWidget):
                 f"color:{T['err']}; font-size:9pt; letter-spacing:1.5px; font-weight:bold;"
                 f"font-family:'{FONT_MONO}',monospace;"
             )
+            if "probing" not in info.lower():
+                self._show_resources_offline(info)
         # find parent main window to update dashboard card
         self._bubble_status(ok, info)
 
@@ -225,12 +269,105 @@ class AIPanel(QWidget):
 
     def _on_models(self, models):
         current = self.cb_model.currentText()
-        self.cb_model.clear()
-        if models:
-            self.cb_model.addItems(models)
-        if current and current not in models:
-            self.cb_model.addItem(current)
-            self.cb_model.setCurrentText(current)
+        self.cb_model.blockSignals(True)
+        try:
+            self.cb_model.clear()
+            if models:
+                self.cb_model.addItems(models)
+            if current and current not in models:
+                self.cb_model.addItem(current)
+                self.cb_model.setCurrentText(current)
+        finally:
+            self.cb_model.blockSignals(False)
+        self._refresh_resources()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._refresh_resources()
+
+    # ─── Resource status ─────────────────────────────────────────────
+    def _periodic_refresh(self):
+        if self.isVisible() and self._online and not self._busy:
+            self._refresh_resources()
+
+    def _refresh_resources(self, *_args):
+        """Read RAM, GPU and model state without blocking the UI."""
+        if self._busy:
+            return
+        model = self.cb_model.currentText().strip() or OLLAMA_MODEL
+        self._status_seq += 1
+        seq = self._status_seq
+        self.lbl_resources.setText("RESOURCES  ·  checking free RAM, GPU and model …")
+        self.lbl_resources.setStyleSheet(
+            f"color:{T['text_dim']}; font-size:9pt; font-weight:bold;"
+            "letter-spacing:0.5px;"
+        )
+        self.lbl_resources.setToolTip(
+            "The guard reads free RAM, NVIDIA memory and the loaded model state."
+        )
+        host = self.client.host
+
+        def worker():
+            try:
+                status = OllamaClient(host, model).guard_status()
+            except Exception:
+                status = None
+            if seq != self._status_seq:
+                return
+            try:
+                self.bridge.resources.emit((seq, status))
+            except RuntimeError:       # window closed while the check ran
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_resources(self, payload):
+        if not payload:
+            return
+        seq, status = payload
+        if seq != self._status_seq:
+            return
+        current = self.cb_model.currentText().strip() or OLLAMA_MODEL
+        if status is not None and status.model != current:
+            return
+
+        self.lbl_resources.setText(format_resource_status(status))
+        if status is None:
+            color = T["text_dim"]
+            tip = "Could not read free RAM or GPU memory."
+        else:
+            if status.blocked:
+                color = T["err"]
+            elif status.installed is False or (
+                    status.loaded is None and status.installed is None):
+                color = T["text_dim"]
+            elif status.mode in ("CPU", "GPU+CPU"):
+                color = T["warn"]
+            elif status.mode == "GPU":
+                color = T["ok"]
+            else:
+                color = T["text_dim"]
+            tip = status.reason
+            if status.ram_detail and status.ram_required_mb is not None:
+                tip += (f"\nRAM need: {status.ram_required_mb} MB "
+                        f"({status.ram_detail}).")
+            tip += f"\nChecked: {datetime.datetime.now().strftime('%H:%M:%S')}"
+        self.lbl_resources.setStyleSheet(
+            f"color:{color}; font-size:9pt; font-weight:bold;"
+            "letter-spacing:0.5px;"
+        )
+        self.lbl_resources.setToolTip(tip)
+
+    def _show_resources_offline(self, info):
+        self._status_seq += 1
+        self.lbl_resources.setText(
+            "RESOURCES  ·  OLLAMA OFFLINE  ·  RAM and GPU are not checked"
+        )
+        self.lbl_resources.setStyleSheet(
+            f"color:{T['text_dim']}; font-size:9pt; font-weight:bold;"
+            "letter-spacing:0.5px;"
+        )
+        self.lbl_resources.setToolTip(f"{info}\nStart Ollama with: ollama serve")
 
     # ─── Result ingestion ────────────────────────────────────────────
     def load_result(self, result):
@@ -280,6 +417,7 @@ class AIPanel(QWidget):
     def _stream_llm(self, prompt, ev, header=""):
         model = self.cb_model.currentText().strip() or OLLAMA_MODEL
         self.client.model = model
+        self._refresh_resources()
         if header:
             self.txt.appendPlainText(header)
         self._verify_ev = ev
@@ -313,6 +451,7 @@ class AIPanel(QWidget):
             f"─── SENTINEL-F SECOND-OPINION  ·  {model} "
             f"·  {datetime.datetime.now().strftime('%H:%M:%S')}  ────────"
         )
+        self._refresh_resources()
         self._busy = True
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
@@ -364,6 +503,7 @@ class AIPanel(QWidget):
             )
         full_prompt = context + text
 
+        self._refresh_resources()
         self._busy = True
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
@@ -430,6 +570,7 @@ class AIPanel(QWidget):
         self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_send.setEnabled(True)
         self.btn_unload.setEnabled(True)
+        self._refresh_resources()
 
     def _on_done(self):
         self._set_idle()

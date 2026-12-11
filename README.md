@@ -24,12 +24,12 @@
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
 [![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-C4001D?style=for-the-badge)](#-mitre-attck-heatmap)
-[![Tests](https://img.shields.io/badge/tests-223-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-228-35FF8A?style=for-the-badge)](#-tests)
 [![YARA](https://img.shields.io/badge/YARA-ready-4DE6FF?style=for-the-badge)](#-custom-yara-rules)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.1.0** — one design system for every view (rounded panels, accent rails, phosphor risk ramp on the gauge, live status chips), a geo panel that always renders (Cesium 3-D, or an animated wireframe globe when WebGL is missing), search-safe number shortcuts, and a capture script that rebuilds all 20 screenshots by itself.
+> **New in v1.2.0** — optional **ARTEX** panel (separate AGPL service, not bundled), a model-aware local AI resource guard with live RAM/VRAM status, and refreshed AI panel screenshots.
 
 <img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a 21 KB zip bomb rated CRITICAL 100/100 without extracting it" width="100%">
 
@@ -109,7 +109,7 @@
 </tr>
 </table>
 
-<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night earth with the GPS pin of a Berlin photo.</sub>
+<sub>Every screenshot is the real app, captured by <code>scripts/capture_screenshots.py</code> on harmless demo files. Details for each feature follow below. Screenshot 04 shows the Cesium night earth with the GPS pin of a Berlin photo. Screenshot 24 uses sample resource values for a GPU host.</sub>
 
 ---
 
@@ -309,9 +309,13 @@ From that list it tells **what happened**, along the kill chain: delivery → hi
 
 The forensic report includes the narrative together with its evidence table.
 
-**Resource guard for the local model.** Before a local run, SENTINEL-F checks whether the selected model is already loaded. A loaded model is neither blocked nor moved to the CPU. For a new load it reads the installed model size from Ollama and requires that size plus **512 MB** headroom (minimum **1 GB**; the standard phi3 model needs about **3 GB**). If the model is not installed, the RAM check is skipped and Ollama returns its normal error. Answers are capped at **512 tokens** and 100,000 characters. A model that is not loaded starts on the CPU only below **128 MB free NVIDIA VRAM**; otherwise it uses the GPU. Ollama unloads the model after **2 minutes** idle, and **UNLOAD** frees RAM and GPU immediately. `DGKN_OLLAMA_NUM_GPU=0` forces CPU-only mode; `DGKN_OLLAMA_MIN_FREE_RAM_MB` raises the minimum above the automatic RAM limit. Raise `DGKN_OLLAMA_RAM_HEADROOM_MB` or `DGKN_OLLAMA_MIN_FREE_VRAM_MB` for a larger safety margin. These are app-side guards: for a hard memory limit, run Ollama in a container or VM with its own limit.
+**Resource guard for the local model.** Before a local run, SENTINEL-F checks whether the selected model is already loaded. A loaded model is neither blocked nor moved to the CPU. The AI panel shows free RAM, the RAM needed for a new load, free NVIDIA VRAM and the **GPU/CPU mode**. A blocked load is marked **BLOCKED**, and the tooltip gives the reason and the time of the check. The line refreshes every 30 seconds while the panel is visible. If Ollama does not report the model state, the RAM check is skipped and Ollama reports the connection or model error. For a new load the guard reads the installed model size from Ollama and requires that size plus **512 MB** headroom (minimum **1 GB**; the standard phi3 model needs about **3 GB**). If the model is not installed, the RAM check is skipped and Ollama returns its normal error. Answers are capped at **512 tokens** and 100,000 characters. A model that is not loaded starts on the CPU only below **128 MB free NVIDIA VRAM**; otherwise it uses the GPU. Ollama unloads the model after **2 minutes** idle, and **UNLOAD** frees RAM and GPU immediately. `DGKN_OLLAMA_NUM_GPU=0` forces CPU-only mode; `DGKN_OLLAMA_MIN_FREE_RAM_MB` raises the minimum above the automatic RAM limit. Raise `DGKN_OLLAMA_RAM_HEADROOM_MB` or `DGKN_OLLAMA_MIN_FREE_VRAM_MB` for a larger safety margin. These are app-side guards: for a hard memory limit, run Ollama in a container or VM with its own limit.
 
 <img src="docs/screenshots/16-detective.png" alt="Detective mode: evidence list and fully cited narrative" width="100%">
+
+<img src="docs/screenshots/24-ai-resources.png" alt="AI panel before a run: free RAM, required RAM, free GPU memory and GPU mode" width="100%">
+
+<sub>The resource line before a run. Free RAM, the RAM needed for a new load, free GPU memory and the selected mode are visible. The resource values in this demo are sample values for a GPU host.</sub>
 
 ### 📸 Photo authenticity: real camera or AI?
 
@@ -516,7 +520,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 **Automatic releases:** pushing a version tag builds both editions on a GitHub Windows runner, after the full test suite, and attaches them to a GitHub release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)):
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.2.0 && git push origin v1.2.0
 ```
 
 Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.
@@ -586,7 +590,7 @@ DGKN_FileForensic/
 ├── resources/                 cesium_globe.html (Cesium 3-D + wireframe fallback) · yara/
 ├── installer/                 Inno Setup script (Setup.exe) + portable.txt marker
 ├── scripts/                   build_windows.ps1 (Setup + Portable), capture_screenshots.py, make_icon.py
-└── tests/                     223 tests
+└── tests/                     228 tests
 ```
 
 Adding a format means adding one analyzer module and one registry line in [`engines/analyzers/__init__.py`](engines/analyzers/__init__.py).
@@ -599,7 +603,7 @@ Adding a format means adding one analyzer module and one registry line in [`engi
 python -m pytest tests -q
 ```
 
-There are 223 tests. On Linux 200 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
+There are 228 tests. On Linux 205 pass and 23 Windows-only tests (sandbox barrier probes, Authenticode, AppContainer) are skipped. Every release is built by GitHub Actions on Windows only after the full suite passed there, including the sandbox probes in the AppContainer. They cover:
 - every analyzer, the zip-bomb variants and the payload chain
 - sandbox barrier probes (Windows), including network and user-file probes in the AppContainer
 - a false-positive regression suite
@@ -607,7 +611,7 @@ There are 223 tests. On Linux 200 pass and 23 Windows-only tests (sandbox barrie
 - similarity search, checked against reference TLSH vectors
 - reports: escaping, defanging, chain of custody, PDF, Ed25519 tamper detection and RFC 3161 against a local TSA
 - detective mode, including a fake model whose invented claim gets flagged
-- local AI guard: model-size RAM preflight, loaded-state check, GPU fallback, answer cap and model unload
+- local AI guard: model-size RAM preflight, loaded-state check, GPU fallback, resource status line, answer cap and model unload
 - hash lookup against a local fake service, proving that only hashes are sent
 - mailbox scan: Thunderbird profile, mbox limits, PST conversion and the full mbox → case → IOC-graph flow
 - photo authenticity: C2PA, AI markers and a synthetic two-camera PRNU test
@@ -620,7 +624,7 @@ There are 223 tests. On Linux 200 pass and 23 Windows-only tests (sandbox barrie
 
 Malware-like patterns are only checked **in memory**, so your antivirus never deletes test files.
 
-To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It builds harmless demo files, drives the real app through every feature (dashboard, analysis tabs, history, cases, batch, mailbox, watch, IOC graph, YARA rule, route, diff and report) and writes all 20 PNGs into `docs/screenshots/`. It works headless: without a display it uses Qt's offscreen platform. Image 04 needs WebGL for the Cesium globe, so a run on a host without WebGL keeps the existing 3-D capture instead of replacing it with the wireframe globe (set `SENTINEL_FORCE_WIREFRAME=1` to overwrite it anyway).
+To regenerate the screenshots, run `python scripts/capture_screenshots.py`. It builds harmless demo files, drives the real app through every feature (dashboard, analysis tabs, history, cases, batch, mailbox, watch, IOC graph, YARA rule, route, diff, report and AI guard) and writes the PNGs into `docs/screenshots/`. It works headless: without a display it uses Qt's offscreen platform. Image 04 needs WebGL for the Cesium globe, so a run on a host without WebGL keeps the existing 3-D capture instead of replacing it with the wireframe globe (set `SENTINEL_FORCE_WIREFRAME=1` to overwrite it anyway).
 
 ---
 

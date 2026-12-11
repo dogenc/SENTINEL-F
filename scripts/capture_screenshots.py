@@ -795,6 +795,25 @@ def main():
         except Exception as e:
             cap.skip("13-report-signed.png", f"report window failed: {e}")
 
+        # ── 17 · AI resource guard (sample values for a GPU host) ────
+        from engines.ollama_client import GuardStatus
+        cap.goto(2)
+        w.ai_panel.load_result(flow_out["chain"])
+        w.ai_panel._clear_output()
+        w.ai_panel._status_seq += 1
+        w.ai_panel._on_status(True, "online · model loaded (1 total)")
+        demo_status = GuardStatus(
+            model=w.ai_panel.client.model, installed=True, loaded=False,
+            ram_free_mb=12288, ram_required_mb=2912,
+            vram_free_mb=6144, vram_total_mb=8192,
+            mode="GPU", blocked=False,
+            reason="Enough free RAM; a new model can use the GPU.",
+            ram_detail="2400 MB model + 512 MB headroom",
+        )
+        w.ai_panel._on_resources((w.ai_panel._status_seq, demo_status))
+        yield delay(300)
+        cap.shot("24-ai-resources.png")
+
         # ── done ────────────────────────────────────────────────────
         yield delay(300)
 
@@ -842,7 +861,7 @@ ALL_SHOTS = [
     "07-history-cases.png", "08-watch-folder.png", "09-attack-matrix.png", "10-timeline.png",
     "11-similar.png", "12-ioc-graph.png", "13-report-signed.png", "14-payload-chain.png",
     "15-yara-rule.png", "16-detective.png", "17-lineage.png", "18-route.png", "19-diff.png",
-    "20-mailbox.png",
+    "20-mailbox.png", "24-ai-resources.png",
 ]
 
 

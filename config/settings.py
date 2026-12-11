@@ -1,16 +1,16 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.1.0  by DGKN@Labs  2026                ║
+║                    v1.2.0  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
-APP_VERSION    = "1.1.0"
+APP_VERSION    = "1.2.0"
 APP_CODENAME   = "SENTINEL-F"
-APP_BUILD      = "2026.12.10"
+APP_BUILD      = "2026.12.11"
 APP_AUTHOR     = "DGKN@Labs"
 APP_DESC       = "Unified Forensic Intelligence Suite // Classified-Tier"
 

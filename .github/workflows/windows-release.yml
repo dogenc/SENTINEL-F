@@ -149,6 +149,13 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
+            ### ✨ Highlights
+            - **Optional ARTEX panel:** connect to a self-hosted ARTEX server over HTTP, with setup help in the panel.
+            - **Local AI resource guard:** model-aware RAM check, live free RAM/VRAM status, GPU/CPU mode, 128 MB VRAM fallback and model unload.
+            - **Refreshed AI panel screenshots** in the README.
+
+            **ARTEX is a separate AGPL-3.0 service.** Its source is not included in the Setup or Portable build. Start it separately with Docker; SENTINEL-F only talks to it over HTTP.
+
             | Download | For |
             |---|---|
             | **SENTINEL-F-…-Setup-win64.exe** | Normal install: Start menu, optional desktop icon, right-click *Analyze with SENTINEL-F*, uninstaller. No admin rights needed. |
