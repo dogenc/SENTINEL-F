@@ -26,6 +26,7 @@ from core.utils import LOG
 TASK_COLUMNS = ["STATUS", "TASK", "DESCRIPTION / TARGET", "SEVERITY", "RUNNING", "LAST ACTIVITY"]
 FINDING_COLUMNS = ["SEV", "FINDING", "ASSET", "STATUS", "FOUND"]
 
+SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 SEV_COLOR = {
     "critical": T["crit"],
     "high": T["score_3"],
@@ -634,6 +635,9 @@ class ArtexView(QWidget):
         self._show_findings(list(rows or []))
 
     def _show_findings(self, rows):
+        keep = self._selected_finding_key()
+        rows = sorted(rows or [],
+                      key=lambda f: SEV_ORDER.get(str(f.get("severity", "")).lower(), 4))
         self.tbl_findings.blockSignals(True)
         self.tbl_findings.setRowCount(0)
         for row, finding in enumerate(rows):
@@ -654,10 +658,29 @@ class ArtexView(QWidget):
         self.tbl_findings.blockSignals(False)
         self.lbl_findings.setText(f"▸  FINDINGS  ·  {len(rows)}")
         if rows:
-            self.tbl_findings.selectRow(0)
+            target = 0
+            if keep is not None:
+                for row, finding in enumerate(rows):
+                    if self._finding_key(finding) == keep:
+                        target = row
+                        break
+            self.tbl_findings.selectRow(target)
             self._show_finding_detail()
         else:
             self.txt_detail.setPlainText("No findings yet. ARTEX reports them while the task runs.")
+
+    def _selected_finding_key(self):
+        row = self.tbl_findings.currentRow()
+        if row < 0:
+            return None
+        item = self.tbl_findings.item(row, 0)
+        finding = item.data(Qt.ItemDataRole.UserRole) if item else None
+        return self._finding_key(finding) if isinstance(finding, dict) else None
+
+    @staticmethod
+    def _finding_key(finding):
+        return str(finding.get("id") or
+                   f"{finding.get('name') or finding.get('vulnclass') or ''}|{finding.get('ts') or ''}")
 
     def _show_finding_detail(self):
         row = self.tbl_findings.currentRow()

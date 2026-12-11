@@ -101,7 +101,8 @@ REPORT_TSA_URL = _os.environ.get("DGKN_TSA_URL", "")
 HASH_LOOKUP_ENABLED = _os.environ.get("DGKN_HASH_LOOKUP", "") == "1"
 
 # ─── ARTEX (optional, external pentest service) ───────────────────────────────
-# ARTEX is NOT bundled. Start it separately (Docker) and connect from the panel.
+# ARTEX is not part of the builds. Start it separately (Docker) and connect from
+# the panel; the unmodified source is vendored in third_party/artex.
 # https://github.com/BaaRai/ARTEX  ·  AGPL-3.0  ·  separate process, HTTP API only
 ARTEX_URL         = _os.environ.get("DGKN_ARTEX_URL", "http://127.0.0.1:8787")
 ARTEX_TIMEOUT     = 15        # seconds per request

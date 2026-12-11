@@ -29,6 +29,8 @@ and changes no forensic code.
 | `docs/screenshots/23-artex-new-task.png` | New-task dialog |
 | `third_party/artex/` | Unmodified ARTEX v0.7.1 source (AGPL-3.0, separate program) |
 | `third_party/README.md` | Why the source is there and how it is separated |
+| `third_party/artex/VENDORED.md` | Origin, commit and licence of the vendored copy |
+| `THIRD_PARTY_NOTICES.md` | Licence overview, including the vendored ARTEX source |
 
 ## Screenshots
 
@@ -45,7 +47,7 @@ commands go to this server and that the password is not stored.
 - **Findings:** four findings of the selected task, ordered by severity:
   critical admin API without authentication, two high findings and one medium.
 - **Evidence:** the selected critical finding shows its summary and the captured
-  request/response (`GET /v1/admin/users` → `HTTP/1.1 200 OK`).
+  request (`GET /v1/admin/users`, `Host: api.example.com`).
 
 ### New task
 

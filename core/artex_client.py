@@ -4,8 +4,8 @@
 ╚══════════════════════════════════════════════════════════════╝
 
 ARTEX (https://github.com/BaaRai/ARTEX) is a separate penetration-testing
-service: Go binary + PostgreSQL + an LLM. SENTINEL-F does not bundle it.
-This module talks to its HTTP API, so the app needs a running ARTEX server.
+service: Go binary + PostgreSQL + an LLM. SENTINEL-F does not run it; this
+module talks to its HTTP API, so the app needs a running ARTEX server.
 
 Licence: ARTEX is AGPL-3.0. This module only calls the HTTP API. The
 unmodified ARTEX source lives in third_party/artex as a separate work and is
@@ -153,12 +153,8 @@ class ArtexClient:
         return token
 
     def logout(self) -> None:
-        try:
-            self._request("POST", "/api/auth/logout")
-        except ArtexError:
-            pass
-        finally:
-            self.token = ""
+        # ARTEX v0.7.1 has no logout route. Drop the token locally.
+        self.token = ""
 
     # ── tasks ────────────────────────────────────────────────────────────
     def tasks(self) -> list:

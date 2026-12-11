@@ -31,6 +31,18 @@ TASK = {
     "findings": {"critical": 1, "high": 2, "medium": 0, "low": 0},
 }
 
+MEDIUM = {
+    "id": "f2",
+    "vulnclass": "info-leak",
+    "name": "Stack traces in error responses",
+    "severity": "medium",
+    "status": "in_progress",
+    "summary": "Errors reveal library versions.",
+    "evidence": "GET /missing returned a trace with version strings.",
+    "assets": [{"id": "a1", "label": "staging.example.com"}],
+    "ts": "2026-12-10T11:00:00Z",
+}
+
 FINDING = {
     "id": "f1",
     "vulnclass": "sqli",
@@ -54,10 +66,15 @@ def test_tables_render_tasks_and_findings(app, tmp_path):
     assert "3 FINDINGS" in view.lbl_counts.text()
     assert view._task_id == "7"
 
-    view._show_findings([FINDING])
-    assert view.tbl_findings.rowCount() == 1
-    assert view.tbl_findings.item(0, 0).text() == "CRITICAL"
+    view._show_findings([MEDIUM, FINDING])
+    assert view.tbl_findings.rowCount() == 2
+    assert view.tbl_findings.item(0, 0).text() == "CRITICAL"       # sorted by severity
     assert "SQL injection" in view.txt_detail.toPlainText()
+
+    view.tbl_findings.selectRow(1)                                 # pick the medium finding
+    view._show_findings([FINDING, MEDIUM])                         # next refresh
+    assert view.tbl_findings.currentRow() == 1                     # selection survives
+    assert "Stack traces" in view.txt_detail.toPlainText()
 
     view._show_tasks([])
     assert view.tbl_tasks.rowCount() == 0

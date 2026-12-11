@@ -173,6 +173,9 @@ def test_login_tasks_findings_control(stub_url):
     with pytest.raises(ValueError):
         client.control("1", "delete")
 
+    client.logout()                     # no logout route: token is dropped locally
+    assert client.token == ""
+
 
 def test_create_task_sends_expected_fields(stub_url):
     client = ArtexClient(stub_url)
