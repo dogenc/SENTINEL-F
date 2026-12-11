@@ -273,9 +273,7 @@ database or into a forensic report.
 - **OPEN ARTEX UI** is useful for settings that the panel does not expose, such
   as the LLM configuration.
 
-### Screenshots
-
-![ARTEX panel in SENTINEL-F](docs/screenshots/22-artex-panel.png)
+### Panel layout
 
 The sidebar shows `[A] ARTEX`. The panel is connected to
 `http://127.0.0.1:8787`. The note under the URL says that new tasks and control
@@ -289,9 +287,7 @@ commands go to this server and that the password is not stored.
 - **Evidence:** the selected critical finding shows its summary and the captured
   request (`GET /v1/admin/users`, `Host: api.example.com`).
 
-![New ARTEX task dialog](docs/screenshots/23-artex-new-task.png)
-
-The dialog asks for a name, a target description and a goal. The description
+The new-task dialog asks for a name, a target description and a goal. The description
 names the allowed target; the goal names the target and the success criterion.
 The hint repeats the server rule: at least 80 characters, the server counts
 UTF-8 bytes, and a target, or the marker `[targetless]` in lowercase.

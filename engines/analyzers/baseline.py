@@ -9,6 +9,7 @@ Basisanalyse für JEDE Datei:
   * Mark-of-the-Web (Zone.Identifier) — woher kam die Datei?
 """
 import base64
+import hashlib
 import ipaddress
 import math
 import mmap
@@ -327,6 +328,70 @@ def _image_bomb(ctx):
     return [], d
 
 
+# ── Harmlose Prüfmuster für Scanner ──────────────────────────────────────────
+# EICAR ist die Standard-Testdatei für Virenscanner. Die Erkennung nutzt den
+# SHA-256 und drei Teilstücke. Die vollständige 68-Byte-Zeichenkette steht
+# absichtlich nicht im Quelltext, sonst melden manche Virenscanner die Datei.
+EICAR_SHA256 = "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"
+_EICAR_PARTS = (b"X5O!P%@AP[4", b"EICAR-STANDARD-ANTIVIRUS-TEST-FILE", b"$H+H*")
+_GTUBE_PARTS = (b"GTUBE", b"ANTI-UBE-TEST-EMAIL")
+
+# XML-Entities: Billion Laughs / quadratic blowup
+XML_ENTITY_RX = re.compile(rb"<!ENTITY\s+([%\w.:-]+)\s+[\"']([^\"']*)[\"']", re.I)
+
+
+def _window_contains(data, parts, window=192):
+    """Alle Teile in einem kleinen Fenster? Das verhindert Zufallstreffer über die ganze Datei."""
+    pos = data.find(parts[0])
+    while pos != -1:
+        chunk = data[pos:pos + window]
+        if all(p in chunk for p in parts[1:]):
+            return True
+        pos = data.find(parts[0], pos + 1)
+    return False
+
+
+def detect_test_patterns(data):
+    """
+    Erkennt die üblichen harmlosen Scanner-Prüfmuster in Rohdaten: die
+    EICAR-Testdatei und die GTUBE-Testzeile. Ohne Datei und Pfad, damit die
+    Erkennung ohne Schreiben auf die Platte prüfbar ist.
+    """
+    out = []
+    exact = (68 <= len(data) <= 128
+             and hashlib.sha256(data[:68]).hexdigest() == EICAR_SHA256)
+    if exact or _window_contains(data, _EICAR_PARTS):
+        out.append(finding("test_virus_eicar",
+                           "EICAR-Testdatei: das harmlose Standard-Prüfmuster für Virenscanner "
+                           "(keine Schadsoftware, die Erkennungskette ist damit belegbar)", "CRIT"))
+    if _window_contains(data, _GTUBE_PARTS):
+        out.append(finding("test_spam_gtube",
+                           "GTUBE-Testzeile: das harmlose Standard-Prüfmuster für Spamfilter", "INFO"))
+    return out
+
+
+def _xml_bomb(ctx):
+    """XML-Bombe: viele Entities, die einander referenzieren (Billion Laughs)."""
+    if b"<!doctype" not in ctx.data[:4096].lower():
+        return [], {}
+    window = ctx.data[: 1 << 20]          # Entity-Köpfe stehen am Anfang
+    if b"<!entity" not in window.lower():
+        return [], {}
+    defs = XML_ENTITY_RX.findall(window)
+    names = {n.lower() for n, _ in defs}
+    nested = sum(1 for _, val in defs if any(b"&" + n + b";" in val.lower() for n in names))
+    biggest = max((len(v) for _, v in defs), default=0)
+    d = {"entities": len(defs), "nested": nested, "largest": biggest}
+    if len(defs) >= 5 and nested >= 1:
+        return [finding("xml_bomb", f"XML-Bombe: {len(defs)} Entities, davon {nested} verschachtelt "
+                                     f"(Billion-Laughs-Muster)", "CRIT")], d
+    if biggest >= 1 << 20:
+        return [finding("xml_bomb", f"XML-Bombe: Entity mit {biggest / (1 << 20):.1f} MiB Text", "CRIT")], d
+    if len(defs) >= 20:
+        return [finding("xml_bomb", f"{len(defs)} XML-Entities in einer Datei", "WARN")], d
+    return [], d
+
+
 def _strings(data, min_len=5):
     ascii_rx = re.compile(rb"[\x20-\x7e]{%d,}" % min_len)
     utf16_rx = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_len)
@@ -457,6 +522,16 @@ class BaselineAnalyzer:
         findings += f4
         if d4:
             data["image"] = d4
+
+        # Bomben in XML und harmlose Scanner-Prüfmuster
+        f5, d5 = _xml_bomb(ctx)
+        findings += f5
+        if d5:
+            data["xml"] = d5
+        f6 = detect_test_patterns(ctx.data)
+        findings += f6
+        if f6:
+            data["test_patterns"] = [f["code"] for f in f6]
 
         # Strings + IOCs
         a, u = _strings(ctx.data)

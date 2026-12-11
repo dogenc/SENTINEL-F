@@ -1,12 +1,12 @@
 ; ═══════════════════════════════════════════════════════════════════════════════
 ;  SENTINEL-F · Windows-Setup (Inno Setup 6)
 ;  Wird von scripts\build_windows.ps1 aufgerufen:
-;     ISCC.exe /DAppVersion=1.2.2 installer\sentinel-f.iss
+;     ISCC.exe /DAppVersion=1.3.0 installer\sentinel-f.iss
 ;  Erwartet den PyInstaller-Build in dist\DGKN-FileForensic\
 ; ═══════════════════════════════════════════════════════════════════════════════
 
 #ifndef AppVersion
-  #define AppVersion "1.2.2"
+  #define AppVersion "1.3.0"
 #endif
 #define AppName      "SENTINEL-F"
 #define AppLongName  "SENTINEL-F File-Forensic Suite"

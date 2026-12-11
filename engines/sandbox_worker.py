@@ -183,45 +183,63 @@ def analyze(path, jobdir):
 
 
 # ─── Selbsttest-Sonden (beweisen, dass die Sandbox blockiert) ───────────────
-def selftest(probe, jobdir):
-    out = {"probe": probe}
+def _run_probe(probe, jobdir):
+    """Führt eine Sonde aus. → (blocked: bool | None, detail: str)"""
     try:
         if probe == "spawn":
             import subprocess
             subprocess.run(["cmd.exe", "/c", "echo", "ausgebrochen"], capture_output=True, timeout=10)
-            out.update(blocked=False, detail="Kindprozess wurde gestartet")
-        elif probe == "write":
+            return False, "Kindprozess wurde gestartet"
+        if probe == "write":
             target = Path.home() / f"sentinel_probe_{jobdir.name}.txt"
             target.write_text("probe")
             target.unlink()
-            out.update(blocked=False, detail=f"Schreiben nach {target.parent} möglich")
-        elif probe == "registry":
+            return False, f"Schreiben nach {target.parent} möglich"
+        if probe == "registry":
             import winreg
             k = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\DGKN_Sentinel_Probe")
             winreg.CloseKey(k)
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\DGKN_Sentinel_Probe")
-            out.update(blocked=False, detail="Registry-Schreiben möglich")
-        elif probe == "memory":
+            return False, "Registry-Schreiben möglich"
+        if probe == "memory":
             chunks = [bytearray(256 << 20) for _ in range(16)]   # 4 GiB
-            out.update(blocked=False, detail=f"{len(chunks) * 256} MiB belegt")
-        elif probe == "network":
+            return False, f"{len(chunks) * 256} MiB belegt"
+        if probe == "network":
             import socket
             socket.create_connection(("1.1.1.1", 443), timeout=5).close()
-            out.update(blocked=False, detail="TCP-Verbindung ins Internet möglich")
-        elif probe == "read_user":
+            return False, "TCP-Verbindung ins Internet möglich"
+        if probe == "read_user":
             docs = [p for p in (Path.home() / "Documents").glob("*") if p.is_file()][:1]
             if not docs:
-                out.update(blocked=None, detail="keine Datei in Documents zum Testen")
-            else:
-                docs[0].read_bytes()[:1]
-                out.update(blocked=False, detail=f"Nutzerdatei lesbar: {docs[0].name}")
-        elif probe == "sleep":
+                return None, "keine Datei in Documents zum Testen"
+            docs[0].read_bytes()[:1]
+            return False, f"Nutzerdatei lesbar: {docs[0].name}"
+        if probe == "sleep":
             time.sleep(600)
-            out.update(blocked=False, detail="nicht beendet")
-        else:
-            out.update(blocked=None, detail="unbekannte Sonde")
+            return False, "nicht beendet"
     except (OSError, MemoryError, PermissionError) as e:
-        out.update(blocked=True, detail=f"{type(e).__name__}: {e}")
+        return True, f"{type(e).__name__}: {e}"
+    return None, "unbekannte Sonde"
+
+
+# Sonden für den Starttest: schnell und ohne Speicherlast.
+STARTUP_PROBES = ("spawn", "write", "registry", "network")
+
+
+def selftest(probe, jobdir):
+    out = {"probe": probe}
+    if probe == "all":
+        probes = {}
+        for name in STARTUP_PROBES:
+            blocked, detail = _run_probe(name, jobdir)
+            probes[name] = {"blocked": blocked, "detail": detail}
+        out["probes"] = probes
+        out["blocked"] = all(p["blocked"] is True for p in probes.values())
+        bad = [n for n, p in probes.items() if p["blocked"] is not True]
+        out["detail"] = "alle Sonden blockiert" if not bad else "nicht blockiert: " + ", ".join(bad)
+    else:
+        blocked, detail = _run_probe(probe, jobdir)
+        out.update(blocked=blocked, detail=detail)
     (jobdir / "selftest.json").write_text(json.dumps(out), encoding="utf-8")
     return 0
 

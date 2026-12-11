@@ -171,6 +171,7 @@ CODE_MAP = {
     "zip_overlap": ["T1499"],
     "decompression_ratio_high": ["T1499"],
     "image_bomb": ["T1499"],
+    "xml_bomb": ["T1499"],
 }
 
 SEV_RANK = {"INFO": 0, "WARN": 1, "CRIT": 2}

@@ -10,7 +10,8 @@ Erkennt:
   * lügende Header (deklarierte ≠ tatsächliche Größe)
   * Zip-Slip / Pfad-Traversal, absolute Pfade, Symlinks
   * verschlüsselte Einträge, ausführbare Dateien, Doppel-Endungen im Archiv
-Formate: ZIP-Familie (inkl. JAR/APK/OOXML), TAR, GZIP, BZIP2, XZ, ZSTD, 7z, CAB, ISO, RAR (nur Header).
+Formate: ZIP-Familie (inkl. JAR/APK/OOXML), TAR, GZIP, BZIP2, XZ, ZSTD, 7z (Inhalt im
+Speicher), CAB, ISO-9660 (Inhalt), RAR4/RAR5 (nur Namen – kein Entpacker in der Sandbox).
 """
 import bz2
 import gzip
@@ -22,6 +23,7 @@ import struct
 import tarfile
 import time
 import zipfile
+import zlib
 
 from core.filetype import DANGEROUS_EXTS
 from . import limits
@@ -258,6 +260,12 @@ def analyze_blob(fobj, kind, rep, budget, depth, where, size):
         analyze_stream(fobj, kind, rep, budget, depth, where, size)
     elif kind == "tar":
         analyze_tar(fobj, rep, depth, where)
+    elif kind == "7z":
+        analyze_7z(fobj, rep, budget, depth, where, size)
+    elif kind in ("rar", "rar5"):
+        scan_rar(fobj, rep, size, where)
+    elif kind == "iso":
+        analyze_iso(fobj, rep, budget, depth, where, size)
     else:
         rep.add("nested_archives", f"Inneres {kind.upper()}-Archiv{where} (nicht weiter geöffnet)", "INFO")
 
@@ -353,38 +361,329 @@ def analyze_tar(fobj, rep, depth, where, streaming=False):
 
 
 # ─── 7z ─────────────────────────────────────────────────────────────────────
-def analyze_7z(path, rep, size):
+def _read_7z_entry(z, name, cap):
+    """Einen 7z-Eintrag im Speicher lesen, hart auf `cap` begrenzt."""
+    try:
+        from py7zr.io import BytesIOFactory
+    except ImportError:
+        return None
+    factory = BytesIOFactory(cap)
+    try:
+        z.reset()
+    except Exception:
+        pass
+    try:
+        z.extract(targets=[name], factory=factory)
+    except Exception:
+        return None
+    product = factory.products.get(name)
+    if product is None and factory.products:
+        product = next(iter(factory.products.values()))
+    if product is None:
+        return None
+    try:
+        product.seek(0)
+        data = product.read(cap + 1)
+    except Exception:
+        return None
+    return None if len(data) > cap else data
+
+
+def analyze_7z(source, rep, budget, depth, where, size):
+    """7z-Inhaltsverzeichnis und verschachtelte Stufen, ohne Entpacken auf die Platte."""
     try:
         import py7zr
     except ImportError:
-        rep.add("archive_scan_incomplete", "7z-Inhalt nicht prüfbar (py7zr fehlt)", "INFO")
+        rep.add("archive_scan_incomplete", f"7z-Inhalt nicht prüfbar (py7zr fehlt){where}", "INFO")
         return
     try:
-        with py7zr.SevenZipFile(path, mode="r") as z:
-            if z.needs_password():
-                rep.stats["encrypted"] += 1
-                rep.add("archive_encrypted", "7z ist passwortgeschützt", "INFO")
-            items = z.list()
+        z = py7zr.SevenZipFile(source, mode="r")
     except py7zr.exceptions.PasswordRequired:
-        rep.add("archive_encrypted", "7z mit verschlüsselten Dateinamen (Header-Verschlüsselung)", "WARN")
+        rep.stats["encrypted"] += 1
+        rep.add("archive_encrypted", f"7z mit verschlüsselten Dateinamen{where}", "WARN")
         return
     except Exception as e:
-        rep.add("archive_corrupt", f"7z nicht lesbar: {str(e)[:100]}", "WARN")
+        rep.add("archive_corrupt", f"7z nicht lesbar{where}: {str(e)[:100]}", "WARN")
         return
-    rep.stats["entries"] = len(items)
-    rep.stats["compressed"] = size
-    rep.stats["measurement_complete"] = False   # 7z: nur deklarierte Größen
-    for it in items:
-        if it.is_directory:
-            rep.stats["dirs"] += 1
-            continue
-        rep.stats["declared_uncompressed"] += it.uncompressed or 0
-        _check_name(rep, it.filename, "")
-        if len(rep.entries) < limits.MAX_LISTED_ENTRIES:
-            rep.entries.append({"name": it.filename[:200], "size": it.uncompressed, "compressed": it.compressed,
-                                "depth": 0})
-        if _ext(it.filename) in {".zip", ".7z", ".rar", ".gz", ".xz", ".bz2", ".tar", ".cab"}:
-            rep.nested.append({"name": it.filename[:200], "type": _ext(it.filename)[1:], "depth": 1})
+    with z:
+        try:
+            encrypted = bool(z.needs_password())
+            items = z.list()
+        except py7zr.exceptions.PasswordRequired:
+            rep.stats["encrypted"] += 1
+            rep.add("archive_encrypted", f"7z mit verschlüsselten Dateinamen{where}", "WARN")
+            return
+        except Exception as e:
+            rep.add("archive_corrupt", f"7z nicht lesbar{where}: {str(e)[:100]}", "WARN")
+            return
+        if encrypted:
+            rep.stats["encrypted"] += 1
+            rep.add("archive_encrypted", f"7z ist passwortgeschützt{where}", "INFO")
+        if depth == 0:
+            rep.stats["entries"] += len(items)
+            rep.stats["compressed"] += size
+        if len(items) > limits.MAX_ENTRIES:
+            rep.add("archive_too_many_entries", f"{len(items):,} 7z-Einträge{where} (Ressourcen-Angriff?)", "WARN")
+        rep.stats["measurement_complete"] = False   # 7z: nur deklarierte Größen
+        seen = 0
+        for it in items[:limits.MAX_LISTED_ENTRIES]:
+            if it.is_directory:
+                rep.stats["dirs"] += 1
+                continue
+            seen += 1
+            declared = int(it.uncompressed or 0)
+            if depth == 0:
+                rep.stats["declared_uncompressed"] += declared
+            _check_name(rep, it.filename, f"{where} (7z)")
+            entry = {"name": it.filename[:200], "size": declared, "compressed": it.compressed,
+                     "depth": depth, "encrypted": encrypted,
+                     "method": "stored" if not it.compressed else "lzma2"}
+            if getattr(it, "is_symlink", False):
+                rep.add("archive_symlink", f"Symlink im 7z{where}: {it.filename[:80]}", "WARN")
+            if len(rep.entries) < limits.MAX_LISTED_ENTRIES:
+                rep.entries.append(entry)
+            if encrypted or not getattr(it, "archivable", True) or budget.exhausted:
+                continue
+            if declared <= 0 or declared > limits.NESTED_READ_CAP:
+                continue
+            if seen > 40 or time.monotonic() > budget.deadline:
+                budget.exhausted = budget.exhausted or "time"
+                break
+            data = _read_7z_entry(z, it.filename, limits.NESTED_READ_CAP)
+            if data is None:
+                rep.add("archive_scan_incomplete",
+                        f"7z-Eintrag nicht lesbar{where}: {it.filename[:60]}", "INFO")
+                continue
+            entry["measured"] = len(data)
+            if depth == 0:
+                rep.stats["measured_uncompressed"] += len(data)
+            inner = _magic(data[:512])
+            if inner and depth < limits.MAX_NEST_DEPTH and budget.take(len(data)):
+                rep.stats["max_depth"] = max(rep.stats["max_depth"], depth + 1)
+                rep.nested.append({"name": it.filename[:200], "type": inner, "depth": depth + 1})
+                sub = f"{where} › {posixpath.basename(it.filename)[:40]}"
+                analyze_blob(io.BytesIO(data), inner, rep, budget, depth + 1, sub, len(data))
+
+
+# ─── RAR (nur Namen, kein Entpacken) ────────────────────────────────────────
+RAR_MAX_HEADER = 2 << 20
+
+
+def _rar_vint(buf, pos, limit=10):
+    """RAR5-vint aus einem Puffer. → (Wert, neue Position)"""
+    value = shift = 0
+    for _ in range(limit):
+        if pos >= len(buf):
+            raise ValueError("Datenende im vint")
+        b = buf[pos]
+        pos += 1
+        value |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return value, pos
+        shift += 7
+    raise ValueError("vint zu lang")
+
+
+def _rar_vint_file(f):
+    """RAR5-vint direkt aus der Datei. → (Wert, Rohbytes)"""
+    value = shift = 0
+    raw = bytearray()
+    for _ in range(10):
+        b = f.read(1)
+        if not b:
+            raise ValueError("Datenende im vint")
+        raw += b
+        value |= (b[0] & 0x7F) << shift
+        if not b[0] & 0x80:
+            return value, bytes(raw)
+        shift += 7
+    raise ValueError("vint zu lang")
+
+
+def _rar5_encrypted(extra):
+    """Verschlüsselungs-Record (Typ 1) im Extra-Bereich eines RAR5-Headers."""
+    pos = 0
+    while pos < len(extra):
+        try:
+            size, pos = _rar_vint(extra, pos)
+        except ValueError:
+            return False
+        start = pos
+        if size < 2 or start + size > len(extra):
+            return False
+        try:
+            rtype, _ = _rar_vint(extra, start)
+        except ValueError:
+            return False
+        if rtype == 1:
+            return True
+        pos = start + size
+    return False
+
+
+def _rar_name(raw, flags):
+    """RAR4-Namen sind ASCII/latin-1 oder (Flag 0x200) ein eigenes Unicode-Format."""
+    raw = raw.split(b"\x00", 1)[0]
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1", "replace")
+
+
+def scan_rar4(f, rep, where):
+    f.seek(7)
+    count = 0
+    while count < limits.MAX_LISTED_ENTRIES:
+        base = f.read(7)
+        if len(base) < 7:
+            return True
+        crc16, htype, hflags, hsize = struct.unpack("<HBHH", base)
+        if hsize < 7 or hsize > RAR_MAX_HEADER:
+            rep.add("archive_corrupt", f"RAR4-Header unplausibel{where}", "WARN")
+            return False
+        body = f.read(hsize - 7)
+        if len(body) < hsize - 7:
+            rep.add("archive_corrupt", f"RAR4-Header abgeschnitten{where}", "WARN")
+            return False
+        if zlib.crc32(base[2:] + body) & 0xFFFF != crc16:
+            rep.add("archive_corrupt", f"RAR4-Header-CRC falsch{where}", "WARN")
+            return False
+        if htype == 0x7B:         # Ende des Archivs
+            return True
+        if htype == 0x74:         # Datei-Header
+            if len(body) < 25:
+                rep.add("archive_corrupt", f"RAR4-Dateiheader zu kurz{where}", "WARN")
+                return False
+            pack, unp, _host, _crc, _time, _ver, method, nlen, attr = struct.unpack_from("<IIBIIBBHI", body, 0)
+            pos = 25
+            if hflags & 0x0100:   # LHD_LARGE: 64-Bit-Größen
+                if len(body) < pos + 8:
+                    rep.add("archive_corrupt", f"RAR4-Header zu kurz{where}", "WARN")
+                    return False
+                pack |= struct.unpack_from("<I", body, pos)[0] << 32
+                unp |= struct.unpack_from("<I", body, pos + 4)[0] << 32
+                pos += 8
+            raw = body[pos:pos + min(nlen, max(0, len(body) - pos))]
+            name = _rar_name(raw, hflags) or "(unbenannt)"
+            count += 1
+            rep.stats["entries"] += 1
+            if attr & 0x10 or raw.endswith(b"\\") or raw.endswith(b"/"):
+                rep.stats["dirs"] += 1
+            else:
+                rep.stats["declared_uncompressed"] += unp
+                _check_name(rep, name, f"{where} (RAR)")
+                enc = bool(hflags & 0x04)
+                if enc:
+                    rep.stats["encrypted"] += 1
+                if len(rep.entries) < limits.MAX_LISTED_ENTRIES:
+                    rep.entries.append({"name": name[:200], "size": unp, "compressed": pack,
+                                        "method": "stored" if method == 0x30 else f"rar-{method:#x}",
+                                        "encrypted": enc, "depth": 0})
+            if pack:
+                f.seek(min(pack, 1 << 40), 1)
+    rep.add("archive_too_many_entries", f"RAR: mehr als {limits.MAX_LISTED_ENTRIES} Einträge{where}", "WARN")
+    return True
+
+
+def scan_rar5(f, rep, where):
+    f.seek(8)
+    count = 0
+    while count < limits.MAX_LISTED_ENTRIES:
+        crc_raw = f.read(4)
+        if len(crc_raw) < 4:
+            return True
+        try:
+            hsize, size_raw = _rar_vint_file(f)
+        except ValueError:
+            rep.add("archive_corrupt", f"RAR5-Header defekt{where}", "WARN")
+            return False
+        if hsize <= 0 or hsize > RAR_MAX_HEADER:
+            rep.add("archive_corrupt", f"RAR5-Header unplausibel{where}", "WARN")
+            return False
+        body = f.read(hsize)
+        if len(body) < hsize:
+            rep.add("archive_corrupt", f"RAR5-Header abgeschnitten{where}", "WARN")
+            return False
+        if zlib.crc32(size_raw + body) & 0xFFFFFFFF != struct.unpack("<I", crc_raw)[0]:
+            rep.add("archive_corrupt", f"RAR5-Header-CRC falsch{where}", "WARN")
+            return False
+        try:
+            pos = 0
+            htype, pos = _rar_vint(body, pos)
+            hflags, pos = _rar_vint(body, pos)
+            extra_size = data_size = 0
+            if hflags & 0x01:
+                extra_size, pos = _rar_vint(body, pos)
+            if hflags & 0x02:
+                data_size, pos = _rar_vint(body, pos)
+            if hflags & 0x18:     # Multi-Volume: Rest liegt in anderen Teilen
+                rep.add("archive_scan_incomplete", f"RAR5 über mehrere Teile{where} – nur dieser Teil gelesen", "INFO")
+            if htype == 5:        # Ende des Archivs
+                return True
+            if htype in (4,):     # verschlüsselte Header
+                rep.stats["encrypted"] += 1
+                rep.add("archive_encrypted", f"RAR5-Archiv ist verschlüsselt{where}", "WARN")
+            if htype == 2:        # Datei-Header
+                fflags, pos = _rar_vint(body, pos)
+                unp, pos = _rar_vint(body, pos)
+                _attr, pos = _rar_vint(body, pos)
+                if fflags & 0x02:
+                    pos += 4      # mtime
+                if fflags & 0x04:
+                    pos += 4      # crc32
+                _comp, pos = _rar_vint(body, pos)
+                _host, pos = _rar_vint(body, pos)
+                nlen, pos = _rar_vint(body, pos)
+                raw = body[pos:pos + min(nlen, max(0, len(body) - pos))]
+                name = raw.decode("utf-8", "replace") or "(unbenannt)"
+                extra = body[len(body) - extra_size:] if 0 < extra_size <= len(body) else b""
+                enc = _rar5_encrypted(extra)
+                count += 1
+                rep.stats["entries"] += 1
+                if fflags & 0x01:
+                    rep.stats["dirs"] += 1
+                else:
+                    rep.stats["declared_uncompressed"] += unp
+                    _check_name(rep, name, f"{where} (RAR)")
+                    if enc:
+                        rep.stats["encrypted"] += 1
+                    if len(rep.entries) < limits.MAX_LISTED_ENTRIES:
+                        rep.entries.append({"name": name[:200], "size": unp, "compressed": data_size,
+                                            "method": "stored" if (_comp >> 7) & 0x07 == 0 else "rar5",
+                                            "encrypted": enc, "depth": 0})
+            if data_size:
+                f.seek(min(data_size, 1 << 40), 1)
+        except ValueError:
+            rep.add("archive_corrupt", f"RAR5-Header unlesbar{where}", "WARN")
+            return False
+    rep.add("archive_too_many_entries", f"RAR: mehr als {limits.MAX_LISTED_ENTRIES} Einträge{where}", "WARN")
+    return True
+
+
+def scan_rar(source, rep, size, where=""):
+    """RAR4/RAR5: Namen, Größen, Methode und Verschlüsselung lesen – nichts entpacken."""
+    own = not hasattr(source, "read")
+    f = open(source, "rb") if own else source
+    try:
+        sig = f.read(8)
+        rep.stats["compressed"] = size
+        rep.stats["measurement_complete"] = False
+        if sig.startswith(b"Rar!\x1a\x07\x01"):
+            scan_rar5(f, rep, where)
+        elif sig.startswith(b"Rar!\x1a\x07\x00"):
+            scan_rar4(f, rep, where)
+        else:
+            rep.add("archive_corrupt", f"RAR-Signatur fehlt{where}", "WARN")
+            return
+        rep.add("archive_scan_incomplete",
+                f"RAR-Archiv{where}: nur Namen gelesen, Inhalt nicht entpackt "
+                f"(kein Entpacker in der Sandbox)", "INFO")
+    finally:
+        if own:
+            try:
+                f.close()
+            except OSError:
+                pass
 
 
 # ─── CAB ────────────────────────────────────────────────────────────────────
@@ -417,43 +716,183 @@ def analyze_cab(path, rep, size):
                 rep.entries.append({"name": n, "size": cb_file, "depth": 0})
 
 
-# ─── ISO-9660 (nur Wurzelverzeichnis) ───────────────────────────────────────
-def analyze_iso(path, rep, size):
-    with open(path, "rb") as f:
-        f.seek(0x8000)
-        pvd = f.read(2048)
-        if pvd[1:6] != b"CD001":
-            return
-        root = pvd[156:190]
-        lba = struct.unpack_from("<I", root, 2)[0]
-        length = struct.unpack_from("<I", root, 10)[0]
-        f.seek(lba * 2048)
-        buf = f.read(min(length, 1 << 20))
-    pos, names = 0, []
-    while pos < len(buf):
-        rlen = buf[pos]
-        if rlen == 0:
-            pos = (pos // 2048 + 1) * 2048
-            continue
-        rec = buf[pos:pos + rlen]
-        nlen = rec[32] if len(rec) > 32 else 0
-        name = rec[33:33 + nlen]
-        flags = rec[25] if len(rec) > 25 else 0
-        fsize = struct.unpack_from("<I", rec, 10)[0] if len(rec) >= 14 else 0
-        if name not in (b"\x00", b"\x01"):
-            n = name.decode("latin-1").split(";")[0]
-            names.append(n)
-            if not flags & 0x02:
-                _check_name(rep, n, " (ISO)")
-                rep.entries.append({"name": n, "size": fsize, "depth": 0})
-                rep.stats["declared_uncompressed"] += fsize
-        pos += rlen
-    rep.stats["entries"] = len(names)
-    rep.stats["compressed"] = size
-    rep.stats["measurement_complete"] = False
-    if rep.stats["executables"]:
-        rep.add("container_executable",
-                "Disk-Image mit ausführbarem Inhalt – klassischer Trick, um Mark-of-the-Web zu umgehen", "CRIT")
+# ─── ISO-9660 ───────────────────────────────────────────────────────────────
+ISO_SECTOR = 2048
+ISO_MAX_DEPTH = 8
+ISO_DIR_CAP = 8 << 20          # max. Bytes eines Verzeichnis-Extents
+ISO_NAME_MAX = 512
+
+
+def _iso_record(rec):
+    """Directory Record → (Name-Bytes, LBA, Größe, Flags) oder None."""
+    if len(rec) < 34:
+        return None
+    nlen = rec[32]
+    if 33 + nlen > len(rec):
+        return None
+    name = rec[33:33 + nlen]
+    lba = struct.unpack_from("<I", rec, 2)[0]
+    size = struct.unpack_from("<I", rec, 10)[0]
+    return name, lba, size, rec[25]
+
+
+class IsoImage:
+    """Kleiner, rein lesender ISO-9660-Leser (Primary + Joliet), mit harten Grenzen."""
+
+    def __init__(self, source):
+        self._own = not hasattr(source, "read")
+        self.f = open(source, "rb") if self._own else source
+        try:
+            pos = self.f.tell()
+            self.f.seek(0, 2)
+            self._size = self.f.tell()
+            self.f.seek(pos)
+            pvd = self._sector(16)
+            if len(pvd) < 190 or pvd[0] != 1 or pvd[1:6] != b"CD001":
+                raise ValueError("kein ISO-9660 Primary Volume Descriptor")
+            self.joliet = False
+            self.root = self._root(pvd)
+            svd = self._sector(17)
+            if (len(svd) >= 191 and svd[0] == 2 and svd[1:6] == b"CD001"
+                    and svd[88:91] in (b"%/@", b"%/C", b"%/E")):
+                self.joliet = True
+                self.root = self._root(svd)
+        except Exception:
+            if self._own:
+                self.f.close()
+            raise
+
+    def _sector(self, n):
+        if n < 0 or (n + 1) * ISO_SECTOR > self._size:
+            return b""
+        self.f.seek(n * ISO_SECTOR)
+        return self.f.read(ISO_SECTOR)
+
+    @staticmethod
+    def _root(pvd):
+        rec = _iso_record(pvd[156:190])
+        if not rec or rec[1] <= 0:
+            raise ValueError("ISO-Wurzelverzeichnis fehlt")
+        return int(rec[1]), int(rec[2])
+
+    def _extent(self, lba, size, cap):
+        if lba <= 0 or lba * ISO_SECTOR >= self._size:
+            return b""
+        self.f.seek(lba * ISO_SECTOR)
+        return self.f.read(min(int(size), cap))
+
+    def _name(self, raw):
+        try:
+            n = raw.decode("utf-16-be", "replace") if self.joliet else raw.decode("latin-1")
+        except Exception:
+            return ""
+        n = n.split(";")[0].strip()
+        if not self.joliet and n.endswith(".") and len(n) > 1:
+            n = n[:-1]
+        return n[:ISO_NAME_MAX]
+
+    def entries(self, deadline=None):
+        """Alle Einträge, iterativ und begrenzt. → dicts mit name/size/is_dir/lba."""
+        stack = [(self.root[0], self.root[1], 0, "")]
+        seen, count = set(), 0
+        while stack and count < limits.MAX_ENTRIES:
+            lba, size, depth, prefix = stack.pop()
+            if depth > ISO_MAX_DEPTH or (lba, size) in seen:
+                continue
+            seen.add((lba, size))
+            data = self._extent(lba, size, ISO_DIR_CAP)
+            pos = 0
+            while pos < len(data) and count < limits.MAX_ENTRIES:
+                rlen = data[pos]
+                if rlen == 0:
+                    pos = (pos // ISO_SECTOR + 1) * ISO_SECTOR
+                    continue
+                if rlen < 34 or pos + rlen > len(data):
+                    break
+                rec = _iso_record(data[pos:pos + rlen])
+                pos += rlen
+                if rec is None:
+                    continue
+                raw, lba2, size2, flags = rec
+                if raw in (b"\x00", b"\x01"):
+                    continue
+                name = self._name(raw)
+                if not name:
+                    continue
+                count += 1
+                full = prefix + name
+                if flags & 0x02:
+                    stack.append((lba2, size2, depth + 1, full + "/"))
+                    yield {"name": full, "size": 0, "is_dir": True, "multi": False, "depth": depth}
+                else:
+                    yield {"name": full, "size": int(size2), "is_dir": False,
+                           "multi": bool(flags & 0x80), "depth": depth, "lba": int(lba2)}
+                if deadline and time.monotonic() > deadline:
+                    return
+
+    def read(self, entry, cap):
+        size = int(entry.get("size") or 0)
+        if size <= 0 or size > cap:
+            return None
+        data = self._extent(entry.get("lba") or 0, size, cap)
+        return data if len(data) == size else None
+
+    def close(self):
+        if self._own:
+            try:
+                self.f.close()
+            except OSError:
+                pass
+
+
+def analyze_iso(source, rep, budget, depth, where, size):
+    try:
+        iso = IsoImage(source)
+    except (OSError, ValueError, struct.error) as e:
+        rep.add("archive_corrupt", f"ISO nicht lesbar{where}: {str(e)[:100]}", "WARN")
+        return
+    try:
+        rep.stats["compressed"] = size
+        rep.stats["measurement_complete"] = False
+        checked = 0
+        for ent in iso.entries(budget.deadline):
+            if ent["is_dir"]:
+                rep.stats["dirs"] += 1
+                continue
+            if depth == 0:
+                rep.stats["entries"] += 1
+                rep.stats["declared_uncompressed"] += ent["size"]
+            _check_name(rep, ent["name"], f"{where} (ISO)")
+            if ent["multi"]:
+                rep.add("archive_scan_incomplete",
+                        f"Multi-Extent-Eintrag im ISO{where}: {ent['name'][:60]}", "INFO")
+            if len(rep.entries) < limits.MAX_LISTED_ENTRIES:
+                rep.entries.append({"name": ent["name"][:200], "size": ent["size"],
+                                    "depth": depth + ent["depth"]})
+            checked += 1
+            if checked > 400 or budget.exhausted:
+                break
+            if time.monotonic() > budget.deadline:
+                budget.exhausted = "time"
+                break
+            if ent["size"] <= 0 or ent["size"] > limits.NESTED_READ_CAP or depth >= limits.MAX_NEST_DEPTH:
+                continue
+            head = iso.read(ent, 4096) or b""
+            inner = _magic(head)
+            if not inner:
+                continue
+            data = iso.read(ent, limits.NESTED_READ_CAP)
+            if not data or not budget.take(len(data)):
+                continue
+            rep.stats["max_depth"] = max(rep.stats["max_depth"], depth + 1)
+            rep.nested.append({"name": ent["name"][:200], "type": inner, "depth": depth + 1})
+            sub = f"{where} › {posixpath.basename(ent['name'])[:40]}"
+            analyze_blob(io.BytesIO(data), inner, rep, budget, depth + 1, sub, len(data))
+        if rep.stats["executables"]:
+            rep.add("container_executable",
+                    "Disk-Image mit ausführbarem Inhalt – klassischer Trick, um Mark-of-the-Web zu umgehen", "CRIT")
+    finally:
+        iso.close()
 
 
 # ─── Analysator ─────────────────────────────────────────────────────────────
@@ -477,13 +916,13 @@ class ArchiveAnalyzer:
             with open(ctx.path, "rb") as f:
                 analyze_tar(f, rep, 0, "")
         elif st == "7z":
-            analyze_7z(ctx.path, rep, ctx.size)
+            analyze_7z(ctx.path, rep, budget, 0, "", ctx.size)
         elif st == "cab":
             analyze_cab(ctx.path, rep, ctx.size)
         elif st == "iso":
-            analyze_iso(ctx.path, rep, ctx.size)
+            analyze_iso(ctx.path, rep, budget, 0, "", ctx.size)
         elif st in ("rar", "rar5"):
-            rep.add("archive_scan_incomplete", "RAR-Inhalt wird nicht entpackt (nur Header erkannt)", "INFO")
+            scan_rar(ctx.path, rep, ctx.size)
 
         s = rep.stats
         comp = max(1, ctx.size)   # echte Bytes auf der Platte (geteilte Blöcke zählen nur einmal)

@@ -42,6 +42,7 @@ class _AnalysisBridge(QObject):
     logLine   = pyqtSignal(dict)
     done      = pyqtSignal(dict)
     failed    = pyqtSignal(str)
+    sandboxChecked = pyqtSignal(dict)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -63,6 +64,7 @@ class MainWindow(QMainWindow):
         self.bridge.logLine.connect(self._on_log_line)
         self.bridge.done.connect(self._on_analysis_done)
         self.bridge.failed.connect(self._on_analysis_failed)
+        self.bridge.sandboxChecked.connect(self._on_sandbox_checked)
 
         LOG.subscribe(lambda line: self.bridge.logLine.emit(line))
 
@@ -71,6 +73,7 @@ class MainWindow(QMainWindow):
         self._tray = None
         self._last_alert_id = None
         self._last_history_id = None
+        self._start_sandbox_check()
 
     # ══════════════════════════════════════════════════════════════════
     # UI construction
@@ -416,7 +419,55 @@ class MainWindow(QMainWindow):
         # Immediately run analysis for a smooth UX
         self._run_current()
 
+    def _start_sandbox_check(self):
+        """Startet den Sandbox-Beweis im Hintergrund (Windows, Sandbox an)."""
+        if not SANDBOX_ENABLED:
+            self.titlebar.chip_state.set("SANDBOX · OFF", "mute")
+            return
+        self.titlebar.chip_state.set("SANDBOX · CHECKING", "info")
+        self.titlebar.chip_state.setToolTip(
+            "Starttest: Kindprozess, Profil-Schreiben, Registry und Netzwerk müssen blockiert sein")
+
+        def worker():
+            from core.sandbox import check_sandbox
+            res = check_sandbox(log=LOG.log)
+            self.bridge.sandboxChecked.emit(res)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_sandbox_checked(self, res):
+        state = (res or {}).get("state", "error")
+        detail = (res or {}).get("detail", "")
+        if state == "verified":
+            self.titlebar.chip_state.set("SANDBOX · VERIFIED", "ok")
+        elif state == "failed":
+            self.titlebar.chip_state.set("SANDBOX · FAILED", "crit")
+            self.status_left.setText("SANDBOX CHECK FAILED")
+            self.status_left.setStyleSheet(f"color:{T['crit']}; font-weight:bold;")
+            QMessageBox.critical(
+                self, "Sandbox check failed",
+                "The sandbox self-test found a gap:\n\n" + detail +
+                "\n\nAnalysis is blocked until the sandbox works again.")
+        elif state == "unavailable":
+            self.titlebar.chip_state.set("SANDBOX · N/A", "mute")
+        else:
+            self.titlebar.chip_state.set("SANDBOX · CHECK ERROR", "warn")
+        probes = (res or {}).get("probes") or {}
+        tip = [f"State: {state}", f"Detail: {detail}"]
+        tip += [f"{name}: {'blocked' if p.get('blocked') is True else p.get('detail')}"
+                for name, p in probes.items() if isinstance(p, dict)]
+        self.titlebar.chip_state.setToolTip("\n".join(tip))
+        if probes:
+            LOG.log(f"Sandbox check: {state} — {detail}",
+                    "OK" if state == "verified" else "WARN")
+
     def _run_current(self):
+        if SANDBOX_ENABLED:
+            from core.sandbox import analysis_block_reason
+            blocked = analysis_block_reason()
+            if blocked:
+                QMessageBox.critical(self, "Sandbox not verified", blocked)
+                return
         if not self._current_path:
             QMessageBox.information(self, "No file", "Load a file first.")
             return

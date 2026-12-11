@@ -243,6 +243,44 @@ def _iocs(result):
             '<th width="86%">INDICATOR (defanged)</th></tr>' + "".join(rows) + '</table>')
 
 
+def _decision(result):
+    """Klartext-Urteil für Nicht-Fachleute, mit fertigem Text zum Weiterleiten."""
+    from core import advice
+    d = advice.decision(result)
+    color = {"crit": "#a8001c", "err": "#c0392b", "warn": "#b36b00",
+             "ok": "#1b7f3b", "info": "#1f5f8b"}.get(d["tone"], "#56606b")
+    reasons = "".join(f"<li>{esc(r)}</li>" for r in d["reasons"]) or "<li>No single signal stands out.</li>"
+    return (f'<div style="border-left:5px solid {color}; padding:8px 12px; margin:6px 0;">'
+            f'<p style="font-size:15pt; font-weight:bold; color:{color}; margin:2px 0;">'
+            f'{esc(d["headline"])}</p><p style="margin:4px 0;">{esc(d["action"])}</p></div>'
+            f'<p><b>What was found</b></p><ul>{reasons}</ul>'
+            f'<p class="small muted">Ready-to-send text:</p>'
+            f'<pre style="white-space:pre-wrap; font-size:8.5pt; background:#f4f6f8; '
+            f'padding:8px; border:1px solid #dde3e8;">{esc(d["share_text"])}</pre>')
+
+
+def _coverage(result):
+    """Wie viel des Urteils beruht auf direkten Belegen?"""
+    from core import evidence
+    c = evidence.coverage(result)
+    if c["percent"] is None:
+        bar = '<p class="muted">No signal fired, so there is nothing to weigh.</p>'
+    elif c["hard"] == 0:
+        hint_word = "hint" if c["hint"] == 1 else "hints"
+        bar = (f'<p>Only hints fired ({c["hint"]} {hint_word}); there is no direct proof in this '
+               f'result.</p>')
+    else:
+        hint_word = "hint" if c["hint"] == 1 else "hints"
+        bar = (f'<p><b>{c["percent"]}%</b> of the score comes from direct proof '
+               f'({c["hard"]} direct, {c["hint"]} {hint_word}).</p>'
+               f'<table width="100%"><tr><td style="background:#e9eef2; height:8px;">'
+               f'<table width="{max(1, min(100, c["percent"]))}%" style="background:#1f5f8b;">'
+               f'<tr><td style="height:8px;"></td></tr></table></td></tr></table>')
+    gaps = "".join(f"<li>{esc(m)}</li>" for m in c["missing"])
+    return (bar + f'<p class="small muted">{esc(c["note"])}</p>'
+            f'<p><b>Missing checks</b></p><ul class="small">{gaps}</ul>')
+
+
 def _narrative(result, similar):
     from engines import detective
     ev = detective.build_evidence(result, similar=similar)
@@ -377,7 +415,9 @@ def file_report_html(result, examiner="", similar=None, custody=None):
     parts = [_header(name, "Single-file analysis · heuristic assessment", examiner, rid,
                      kicker="FORENSIC REPORT"),
              sec("Verdict"),
-             _verdict_box(result)]
+             _verdict_box(result),
+             sec("Decision for the user"),
+             _decision(result)]
     parts += [sec("Chain of custody"),
               _banner("CHAIN OF CUSTODY", custody["status"],
                       f'<b>Re-hashed at report time</b> · {esc(custody["checked_at"])} · '
@@ -404,6 +444,7 @@ def file_report_html(result, examiner="", similar=None, custody=None):
     ])]
     parts += [sec("Investigator narrative"), _narrative(result, similar)]
     parts += [sec("Findings"), _findings(result)]
+    parts += [sec("Evidence coverage"), _coverage(result)]
     parts += [sec("Payload chain"), _chain(result)]
     parts += [sec("MITRE ATT&amp;CK"), _attack(result)]
     parts += [sec("Timeline"), _timeline(result)]

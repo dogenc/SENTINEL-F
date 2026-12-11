@@ -140,6 +140,78 @@ def _from_tar(path):
     return out
 
 
+def _from_7z(path):
+    """7z-Einträge im Speicher lösen (py7zr, hart begrenzt)."""
+    out = []
+    try:
+        import py7zr
+        from py7zr.io import BytesIOFactory
+    except ImportError:
+        return out
+    try:
+        z = py7zr.SevenZipFile(path, mode="r")
+    except Exception:
+        return out
+    attempts = 0
+    with z:
+        try:
+            items = z.list()
+        except Exception:
+            return out
+        for it in items[:100]:
+            if len(out) >= MAX_CHILDREN or attempts >= 24:
+                break
+            if it.is_directory or not getattr(it, "archivable", True):
+                continue
+            size = int(it.uncompressed or 0)
+            if size <= 0 or size > MAX_CHILD_BYTES:
+                continue
+            attempts += 1
+            try:
+                z.reset()
+                factory = BytesIOFactory(MAX_CHILD_BYTES)
+                z.extract(targets=[it.filename], factory=factory)
+                product = factory.products.get(it.filename)
+                if product is None and factory.products:
+                    product = next(iter(factory.products.values()))
+                if product is None:
+                    continue
+                product.seek(0)
+                data = product.read(MAX_CHILD_BYTES + 1)
+            except Exception:
+                continue
+            if not data or len(data) > MAX_CHILD_BYTES:
+                continue
+            if _interesting(it.filename, data[:64]):
+                out.append(("archive entry", it.filename, data))
+    return out
+
+
+def _from_iso(path):
+    """Dateien aus einem ISO-9660-Image lesen (gleiche Grenzen wie andere Archive)."""
+    out = []
+    try:
+        from .analyzers.archive import IsoImage
+        iso = IsoImage(path)
+    except Exception:
+        return out
+    try:
+        for i, ent in enumerate(iso.entries(time.monotonic() + 20)):
+            if len(out) >= MAX_CHILDREN or i > 800:
+                break
+            if ent["is_dir"] or ent["size"] <= 0 or ent["size"] > MAX_CHILD_BYTES:
+                continue
+            head = iso.read(ent, 64) or b""
+            if not _interesting(ent["name"], head):
+                continue
+            data = iso.read(ent, MAX_CHILD_BYTES)
+            if data:
+                out.append(("ISO image entry", ent["name"], data))
+    finally:
+        iso.close()
+    return out
+
+
 def _from_stream(path, opener, suffix):
     try:
         with opener(path) as fh:
@@ -303,6 +375,10 @@ def extract(path, ft, report):
         out += _from_stream(path, bz2.open, ".bz2")
     elif sub == "xz":
         out += _from_stream(path, lzma.open, ".xz")
+    elif sub == "7z":
+        out += _from_7z(path)
+    elif sub == "iso":
+        out += _from_iso(path)
     if cat == "email" or (an.get("email") or {}).get("attachments"):
         out += _from_email(path)
     if cat == "pdf":

@@ -614,6 +614,10 @@ def analyze_isolated(path, progress_fn=None, log_fn=None, timeout=WALL_TIMEOUT):
     raw_path = str(path)
     validate_input(raw_path)          # fail-closed: Links, Spezialdateien und Übergrößen bleiben draußen
     path = os.path.abspath(raw_path)  # nicht resolve(): keinen Link unbemerkt zum Ziel machen
+    blocked = analysis_block_reason()
+    if blocked:
+        log(blocked, "ERR")
+        return _fallback_result(path, None, blocked)
     if not available():
         from engines import run_forensic
         log("Sandbox nur unter Windows verfügbar – Analyse läuft im App-Prozess", "WARN")
@@ -716,6 +720,64 @@ def _run_best(args, stage, progress_fn, timeout, log):
     except (OSError, subprocess.SubprocessError) as e:
         raise OSError(f"AppContainer-Start fehlgeschlagen; Analyse ohne Netzwerkblock "
                       f"wird verweigert: {e}") from e
+
+
+# ─── Starttest: beweist, dass die Sandbox wirklich blockiert ────────────────
+_CHECK = {"state": "unknown", "at": None, "detail": "noch nicht geprüft", "probes": {}}
+
+
+def sandbox_status():
+    """Letztes Ergebnis von check_sandbox(). → dict(state, at, detail, probes, seconds)"""
+    return dict(_CHECK)
+
+
+def analysis_block_reason():
+    """Blockiert nur ein nachweislich durchgebrochener Schutz, nicht eine fehlende Probe."""
+    if _CHECK.get("state") == "failed":
+        return ("Der Sandbox-Selbsttest ist fehlgeschlagen: " + str(_CHECK.get("detail") or "") +
+                ". Die Analyse wird verweigert, bis der Schutz wieder steht.")
+    return None
+
+
+def check_sandbox(timeout=120, log=None):
+    """
+    Startet einen Worker im AppContainer und prüft vier Grenzen in einem Lauf:
+    Kindprozess, Schreiben ins Profil, Registry, Netzwerk.
+
+    → dict(state, at, detail, probes, seconds)
+    state: verified | failed | error | unavailable
+    "failed" heißt: eine Sonde ist durchgekommen. Dann blockiert die App Analysen.
+    "error" heißt: die Probe konnte nicht laufen; die Analyse selbst bleibt fail-closed.
+    """
+    global _CHECK
+    import datetime as _dt
+    log = log or (lambda m, l="INFO": None)
+    stamp = _dt.datetime.now().astimezone().isoformat(timespec="seconds")
+    if not IS_WINDOWS or not available():
+        _CHECK = {"state": "unavailable", "at": stamp, "probes": {},
+                  "detail": "Sandbox nur unter Windows verfügbar"}
+        return dict(_CHECK)
+    t0 = time.monotonic()
+    try:
+        run = run_worker([SELFTEST_FLAG, "all"], timeout=timeout, appcontainer=True)
+        path = run.jobdir / "selftest.json"
+        if run.timed_out or not path.exists():
+            raise OSError("Selbsttest hat kein Ergebnis geschrieben")
+        data = _read_json_limited(path, 1 << 20)
+        probes = data.get("probes") if isinstance(data, dict) else None
+        if not isinstance(probes, dict) or not probes:
+            raise ValueError("Selbsttest-Ergebnis hat keine Sonden")
+        bad = [n for n, p in probes.items() if not isinstance(p, dict) or p.get("blocked") is not True]
+        _CHECK = {"state": "failed" if bad else "verified", "at": stamp, "probes": probes,
+                  "detail": ("nicht blockiert: " + ", ".join(bad)) if bad else "alle Sonden blockiert",
+                  "seconds": round(time.monotonic() - t0, 1)}
+    except Exception as exc:
+        _CHECK = {"state": "error", "at": stamp, "probes": {},
+                  "detail": f"Selbsttest nicht ausführbar: {exc}",
+                  "seconds": round(time.monotonic() - t0, 1)}
+    log(f"Sandbox-Selbsttest: {_CHECK['state']} – {_CHECK['detail']}",
+        "OK" if _CHECK["state"] == "verified" else "WARN")
+    return dict(_CHECK)
 
 
 def diff_isolated(a, b, timeout=WALL_TIMEOUT):

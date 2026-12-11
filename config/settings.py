@@ -1,14 +1,14 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.2.2  by DGKN@Labs  2026                ║
+║                    v1.3.0  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
-APP_VERSION    = "1.2.2"
+APP_VERSION    = "1.3.0"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.11"
 APP_AUTHOR     = "DGKN@Labs"
@@ -256,6 +256,7 @@ SCORE_WEIGHTS = {
     # Archive / Zipbomb / Bild-Bombe / Sandbox
     "zip_bomb":               65,
     "image_bomb":             60,
+    "xml_bomb":               60,
     "sandbox_violation":      60,
     "zip_overlap":            55,
     "nested_archives":        20,
@@ -342,6 +343,9 @@ SCORE_WEIGHTS = {
     # YARA
     "yara_match":             30,
     "yara_timeout":            0,
+    # Harmlose Scanner-Prüfmuster (EICAR, GTUBE)
+    "test_virus_eicar":       60,
+    "test_spam_gtube":         0,
 }
 
 SCORE_LEVELS = [

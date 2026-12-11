@@ -22,6 +22,7 @@ from .similar_widget import SimilarView
 from .chain_widget import ChainView
 from .lineage_widget import LineageView
 from .intel_widget import IntelView
+from .decision_card import DecisionCard
 from engines.attack import map_result as attack_map
 from config.settings import (
     T, FONT_MONO, REPORT_DIR, EXT_IMAGE,
@@ -68,6 +69,10 @@ class AnalysisView(QWidget):
             top.addWidget(b)
 
         root.addLayout(top)
+
+        # Klartext-Urteil + Evidenz-Deckung (für Nicht-Fachleute)
+        self.decision = DecisionCard(self)
+        root.addWidget(self.decision)
 
         # Tabs
         self.tabs = QTabWidget()
@@ -255,6 +260,9 @@ class AnalysisView(QWidget):
         self.btn_export_txt.setEnabled(True)
         self.btn_report.setEnabled(True)
 
+        # Klartext-Urteil zuerst: es trägt die Entscheidung
+        self.decision.load_result(result)
+
         # Preview
         self._render_preview(result)
 
@@ -314,6 +322,7 @@ class AnalysisView(QWidget):
         self.tbl_find.setRowCount(0)
         self.tbl_hash.setRowCount(0)
         self.tree_threats.clear()
+        self.decision.clear()
         self.attack.set_result(None)
         self.chain.set_result(None)
         self.intel.set_result(None)
