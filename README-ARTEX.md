@@ -1,21 +1,18 @@
-# feature/artex — ARTEX link for SENTINEL-F
+# ARTEX link for SENTINEL-F
 
-This branch adds an optional panel that connects SENTINEL-F to a self-hosted
-[ARTEX](https://github.com/BaaRai/ARTEX) server. It is separate from `main`
-and changes no forensic code.
+The optional ARTEX panel connects SENTINEL-F to a self-hosted
+[ARTEX](https://github.com/BaaRai/ARTEX) server. It is part of SENTINEL-F
+since v1.2.0 and changes no forensic code.
 
-**Branch description (for GitHub):**
+It logs in over the ARTEX HTTP API, lists tasks, creates tasks, pauses and
+resumes them, shows findings with their captured evidence, and opens the
+ARTEX web UI. The unmodified ARTEX v0.7.1 source is vendored as a separate
+AGPL-3.0 work; the builds do not include it. It is tested against the ARTEX
+v0.7.1 API with a local stub server. A GitHub Actions job builds and starts
+the real Docker stack and tests health, setup, login, task creation and
+cleanup, the task list and findings.
 
-> Adds the optional **ARTEX** panel to SENTINEL-F. It logs in to a self-hosted
-> ARTEX server over its HTTP API, lists tasks, creates tasks, pauses and
-> resumes them, shows findings with their captured evidence, and opens the
-> ARTEX web UI. The unmodified ARTEX v0.7.1 source is vendored as a separate
-> AGPL-3.0 work; the builds do not include it. Tested against the ARTEX v0.7.1
-> API with a local stub server. A GitHub Actions job builds and starts the real
-> Docker stack and tests health, setup, login, task creation and cleanup, the
-> task list and findings.
-
-## What this branch changes
+## What the integration adds
 
 | File | Change |
 |---|---|
@@ -130,7 +127,7 @@ ARTEX is **AGPL-3.0**. The vendored copy in `third_party/artex/` keeps its
 licence and is not linked into SENTINEL-F. The SENTINEL-F builds do not contain
 it. See `third_party/artex/VENDORED.md` and `THIRD_PARTY_NOTICES.md`.
 
-## Before a merge
+## Before you connect
 
 - ARTEX needs PostgreSQL, an LLM and the sandbox runner. Task creation fails
   with HTTP 503 when the runner is not up.
