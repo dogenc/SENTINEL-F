@@ -29,6 +29,8 @@
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
+> **New in v1.2.1** — fresh Windows Setup and Portable builds from `main`. No application code changed since v1.2.0; the ARTEX panel and the AI resource guard are included.
+>
 > **New in v1.2.0** — optional **ARTEX** panel (separate AGPL service, not bundled), a model-aware local AI resource guard with live RAM/VRAM status, and refreshed AI panel screenshots.
 
 <img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a 21 KB zip bomb rated CRITICAL 100/100 without extracting it" width="100%">
@@ -426,7 +428,7 @@ Optionally, set `REPORT_TSA_URL` (or env `DGKN_TSA_URL`, e.g. `https://freetsa.o
 - read findings with severity, asset, summary and the captured evidence
 - open the full ARTEX web UI in one click
 
-The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence. Its unmodified source is vendored in [`third_party/artex`](third_party/artex) as a separate work; the SENTINEL-F builds do not contain it. With Docker Desktop, `python scripts/artex_stack.py up` creates the secrets, builds the Go server and starts PostgreSQL. Connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps, the licences and the limits. The branch description, the changed files and the test notes are in [README-ARTEX.md](README-ARTEX.md).
+The panel talks to the ARTEX HTTP API. ARTEX stays a separate service (Go + PostgreSQL + LLM) under its own **AGPL-3.0** licence. Its unmodified source is vendored in [`third_party/artex`](third_party/artex) as a separate work; the SENTINEL-F builds do not contain it. With Docker Desktop, `python scripts/artex_stack.py up` creates the secrets, builds the Go server and starts PostgreSQL. Connect on port 8787, and see [docs/ARTEX.md](docs/ARTEX.md) for the setup steps, the licences and the limits. The feature description, the changed files and the test notes are in [README-ARTEX.md](README-ARTEX.md).
 
 <img src="docs/screenshots/22-artex-panel.png" alt="ARTEX panel in SENTINEL-F: connected to a server, three tasks and four findings with captured evidence" width="100%">
 <sub><b>Connected panel.</b> The sidebar shows the new entry <code>[A] ARTEX</code>. Three tasks are listed with status, target, severity counts, running workers and last activity: a running web test, a paused API test and a finished lab recon. The lower table shows the four findings of the selected task, ordered by severity. The pane below shows the captured request behind the selected critical finding (<code>GET /v1/admin/users</code>, <code>Host: api.example.com</code>).</sub>
@@ -520,7 +522,7 @@ The script installs the requirements, builds the EXE with PyInstaller ([`DGKN_Fi
 **Automatic releases:** pushing a version tag builds both editions on a GitHub Windows runner, after the full test suite, and attaches them to a GitHub release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)):
 
 ```bash
-git tag v1.2.0 && git push origin v1.2.0
+git tag v1.2.1 && git push origin v1.2.1
 ```
 
 Or without a local tag: **Actions → Windows build → Run workflow → ☑ release**. The tag `v<APP_VERSION>` from `config/settings.py` is created for you, so raise `APP_VERSION` first.

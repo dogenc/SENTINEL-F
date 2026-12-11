@@ -149,6 +149,10 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
+            ### 🔧 Maintenance rebuild
+            - **v1.2.1:** fresh Setup and Portable builds from `main`.
+            - Same application code as v1.2.0; the merged ARTEX documentation is included.
+
             ### ✨ Highlights
             - **Optional ARTEX panel:** connect to a self-hosted ARTEX server over HTTP, with setup help in the panel.
             - **Local AI resource guard:** model-aware RAM check, live free RAM/VRAM status, GPU/CPU mode, 128 MB VRAM fallback and model unload.
