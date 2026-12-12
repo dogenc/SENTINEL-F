@@ -37,6 +37,16 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller fehlgeschlagen" }
 $App = "dist\DGKN-FileForensic"
 Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.md, README.md $App -Force
 
+# ── 1b. Code-Signierung (nur mit Zertifikat) ─────────────────────────────────
+# SENTINEL_SIGN_PFX (Pfad zur .pfx) und SENTINEL_SIGN_PFX_PASSWORD setzen.
+# Ohne Zertifikat bleibt der Build unsigniert; das Setup verhält sich gleich.
+if ($env:SENTINEL_SIGN_PFX) {
+    Write-Host "Signiere EXE und DLLs ..." -ForegroundColor Cyan
+    & "$PSScriptRoot\sign_windows.ps1" -Path $App
+} else {
+    Write-Host "Kein Zertifikat gesetzt (SENTINEL_SIGN_PFX) – Build bleibt unsigniert." -ForegroundColor Yellow
+}
+
 # Kurzer Rauchtest: der Sandbox-Worker der gebauten EXE muss eine Datei analysieren können
 $job = Join-Path $env:TEMP ("sentinel_build_" + [guid]::NewGuid())
 New-Item -ItemType Directory $job | Out-Null
@@ -68,7 +78,12 @@ if (-not $PortableOnly) {
     if ($iscc) {
         & $iscc "/DAppVersion=$Version" "installer\sentinel-f.iss"
         if ($LASTEXITCODE -ne 0) { throw "Inno Setup fehlgeschlagen" }
-        Write-Host "Setup: dist\SENTINEL-F-$Version-Setup-win64.exe" -ForegroundColor Green
+        $Setup = "dist\SENTINEL-F-$Version-Setup-win64.exe"
+        if ($env:SENTINEL_SIGN_PFX) {
+            Write-Host "Signiere Setup ..." -ForegroundColor Cyan
+            & "$PSScriptRoot\sign_windows.ps1" -Path $Setup
+        }
+        Write-Host "Setup: $Setup" -ForegroundColor Green
     } else {
         Write-Host "Inno Setup 6 nicht gefunden – nur Portable gebaut. Installieren: winget install JRSoftware.InnoSetup" -ForegroundColor Yellow
     }

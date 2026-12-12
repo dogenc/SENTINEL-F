@@ -242,7 +242,7 @@ The latest published build is **v1.3.0**:
 | `SENTINEL-F-…-Portable-win64.zip` | Unzip and run `DGKN-FileForensic.exe`. All data stays in `UserData\` next to the EXE. |
 | `SHA256SUMS.txt` | Check your download. |
 
-Windows 10/11, 64-bit. No Python needed. The builds are not code-signed yet, so SmartScreen may warn on first start: *More info → Run anyway*.
+Windows 10/11, 64-bit. No Python needed. Without a signing certificate the builds are not code-signed, so SmartScreen may warn on first start: *More info → Run anyway*. See [docs/SIGNING.md](docs/SIGNING.md).
 
 The v1.4.0 features in this README are in the source tree. The Ghidra bridge is not in the v1.3.0 build.
 

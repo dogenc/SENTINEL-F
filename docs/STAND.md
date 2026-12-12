@@ -122,6 +122,16 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
 5. **Fehlerfälle:** weniger als 4 GiB frei (Abbruch ohne Download) und Abbruch mitten im Download
    (keine halbe Installation, `tools\` bleibt benutzbar).
 
+## Code-Signierung (vorbereitet 2026-12-12)
+- `scripts/sign_windows.ps1` signiert EXE/DLL und das Setup mit `signtool` (SHA-256, RFC-3161-Zeitstempel)
+  und prüft jede Signatur mit `signtool verify /pa /all`. Ein Fehler bricht den Build ab.
+- `scripts/build_windows.ps1` ruft das Skript automatisch auf, sobald `SENTINEL_SIGN_PFX` gesetzt ist.
+  Ohne Zertifikat baut es unverändert unsigniert und nennt den Grund.
+- Windows-CI: Secrets `WINDOWS_SIGN_PFX_BASE64` und `WINDOWS_SIGN_PFX_PASSWORD`; die PFX liegt nur in
+  `%RUNNER_TEMP%` und wird nach dem Build gelöscht. Die Release-Notizen nennen den Signaturstand.
+- **Offen:** Zertifikat kaufen (OV/EV) oder Azure Trusted Signing einrichten, dann die Secrets eintragen,
+  einen Lauf starten und die Signatur auf einem Windows-PC prüfen. Anleitung: `docs/SIGNING.md`.
+
 ## Zwei Repos
 - **dogenc/DGKN_FileForensic** (privat): Arbeits-Repo mit voller Historie
 - **dogenc/SENTINEL-F** (öffentlich): dort liegen `main` und je Release ein Branch `release/v<version>`;
@@ -153,8 +163,9 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
 ## Nächste Feature-Ideen (Reihenfolge)
 1. **Ghidra unter Windows prüfen** (klein): Auto-Setup, Marker, Start und Export auf einem echten PC testen.
    Der echte Download lief nur auf Linux. Erst danach ist die neue Funktion belegt.
-2. **Setup und EXE signieren** (mittel, kostet ein Zertifikat): Windows zeigt sonst SmartScreen-Warnungen.
-   Eine Signatur macht Herkunft und Unverändertheit prüfbar – wichtig für Behörden und Firmen.
+2. **Setup und EXE signieren** (Pipeline steht, es fehlt nur das Zertifikat): Windows zeigt sonst
+   SmartScreen-Warnungen. Eine Signatur macht Herkunft und Unverändertheit prüfbar – wichtig für
+   Behörden und Firmen.
 3. **Signiertes Auto-Update** (mittel, setzt Punkt 2 voraus): Nutzer erhalten Sicherheitsfixes ohne neuen
    Download. Das Manifest wird signiert, damit niemand fremden Code unterschiebt.
 4. **Falschalarm-Korpus und Kalibrierung** (mittel): gesammelte Falschalarme als Regressionstests nutzen
