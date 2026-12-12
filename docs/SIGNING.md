@@ -59,6 +59,18 @@ $env:SENTINEL_SIGN_PFX_PASSWORD = "test"
 ./scripts/build_windows.ps1 -SkipInstall
 ```
 
+## Selbsttest in der CI
+
+Der Workflow `Windows build` hat den Job `signing-selftest`. Er braucht keine Secrets und läuft bei jedem Lauf:
+
+1. Erzeugt ein selbstsigniertes Zertifikat für den aktuellen Benutzer.
+2. Exportiert PFX und Zertifikat und legt das Zertifikat für diesen Lauf in den Trusted Root.
+3. Kopiert `notepad.exe` und signiert die Kopie mit `scripts/sign_windows.ps1`.
+4. Prüft mit `Get-AuthenticodeSignature`, dass die Signatur gültig ist und vom Testzertifikat kommt.
+5. Entfernt Zertifikat und Dateien wieder.
+
+Der Job belegt, dass die Signierkette läuft. Er belegt nicht die Reputation bei SmartScreen.
+
 ## Signatur prüfen
 
 ```powershell
