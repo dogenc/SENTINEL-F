@@ -1,15 +1,15 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.4.1  by DGKN@Labs  2026                ║
+║                    v1.4.2  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
-# v1.4.1: Earth at Night globe with NASA GIBS detail tiles for close views.
-APP_VERSION    = "1.4.1"
+# v1.4.2: reports are signed with Ed25519 + ML-DSA-65 (hybrid, old SIG-1 files still verify).
+APP_VERSION    = "1.4.2"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
 APP_AUTHOR     = "DGKN@Labs"

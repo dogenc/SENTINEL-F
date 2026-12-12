@@ -202,7 +202,12 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
-            ### 🌍 Earth at Night (new in v1.4.1)
+            ### 🔐 Hybrid report signatures (new in v1.4.2)
+            - Every report now carries two signatures: Ed25519 and ML-DSA-65 (FIPS 204). Verification needs both, so a future quantum computer cannot forge a report with the classical key alone.
+            - Reports signed before this release (Ed25519 only) stay valid. Old `.sig` keys keep working; the ML-DSA-65 key is added next to them.
+            - The Windows build signs and verifies a test report inside the finished EXE before it publishes anything.
+
+            ### 🌍 Earth at Night (v1.4.1)
             - The globe shows NASA's real Earth at Night composite instead of dimmed street tiles.
             - At close range, NASA GIBS detail tiles fade in, so the city lights stay sharp when you zoom.
             - The texture is bundled; the 2-D fallback uses the same image, also without WebGL.
