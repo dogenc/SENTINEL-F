@@ -158,10 +158,30 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "hybrid signing self-test failed (exit $($p.ExitCode))" }
           $r = Get-Content $out -Raw | ConvertFrom-Json
           $r | ConvertTo-Json
-          if (-not $r.ok -or $r.format -ne "SENTINEL-F-SIG-2" -or -not $r.post_quantum -or -not $r.legacy_valid) {
-            throw "the built EXE did not produce and verify a hybrid signature"
+          # The full JSON goes into the step summary, so every run shows that the
+          # downgrade from SIG-2 to SIG-1 was rejected. Write it before the check,
+          # so a failed run shows the same data.
+          $lines = @(
+            "### Hybrid report signing in the built EXE",
+            "",
+            "- format: $($r.format) ($($r.alg))",
+            "- ML-DSA-65 signature: $($r.ml_dsa_signature_bytes) bytes",
+            "- hybrid verify: $($r.hybrid_valid)",
+            "- legacy SIG-1 verify: $($r.legacy_valid)",
+            "- downgrade SIG-2 to SIG-1 rejected: $($r.downgrade_rejected)",
+            "",
+            "<details><summary>Self-test JSON</summary>",
+            "",
+            '```json',
+            (Get-Content $out -Raw).Trim(),
+            '```',
+            "",
+            "</details>"
+          )
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if (-not $r.ok -or $r.format -ne "SENTINEL-F-SIG-2" -or -not $r.post_quantum -or -not $r.legacy_valid -or -not $r.downgrade_rejected) {
+            throw "the built EXE did not produce and verify a hybrid signature or accepted a downgraded one"
           }
-          "### Hybrid report signing in the built EXE`n- format: $($r.format) ($($r.alg))`n- ML-DSA-65 signature: $($r.ml_dsa_signature_bytes) bytes`n- hybrid verify: $($r.hybrid_valid)`n- legacy SIG-1 verify: $($r.legacy_valid)" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Remove signing key
         if: always()

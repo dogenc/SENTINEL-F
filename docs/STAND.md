@@ -107,7 +107,8 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - **Signatur-Rauchtest:** `DGKN-FileForensic.exe --sentinel-sign-selftest` signiert und prüft einen
   Testbericht in der gebauten EXE, prüft eine alte `SIG-1`-Datei und weist eine von `SIG-2` auf `SIG-1`
   herabgestufte Datei ab (`downgrade_rejected`); `build_windows.ps1` und ein eigener CI-Schritt brechen bei
-  Abweichung ab.
+  Abweichung ab. Der CI-Schritt schreibt die JSON-Ausgabe in die GitHub-Step-Summary, damit jeder Lauf die
+  Ablehnung zeigt.
 - **Tests:** 328, davon 305 grün und 23 Windows-only übersprungen. Neuer Test: eine von `SIG-2` auf `SIG-1`
   herabgestufte Datei wird abgelehnt; ein Test prüft das Standalone-Skript.
 - **Doku:** Format, signierte Bytes und Prüfweg ohne App in `docs/REPORT-SIGNATURES.md`, Skript
