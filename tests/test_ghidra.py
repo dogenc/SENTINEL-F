@@ -102,16 +102,19 @@ def fake_java(tmp_path, jdk=True, version="25.0.5"):
     return exe
 
 
-def test_find_java_below_an_unpacked_archive(tmp_path):
+def test_find_java_below_an_unpacked_archive(tmp_path, monkeypatch):
     name = "java.exe" if os.name == "nt" else "java"
     bin_dir = tmp_path / "jdk" / "jdk-25.0.5+2" / "bin"
     bin_dir.mkdir(parents=True)
     exe = bin_dir / name
-    exe.write_text("#!/bin/sh\necho 'openjdk version \"25.0.5\"' >&2\n", encoding="utf-8")
-    exe.chmod(0o755)
+    exe.write_text("", encoding="utf-8")
     (bin_dir / ("javac.exe" if os.name == "nt" else "javac")).write_text("")
+    # A stub cannot run on every OS: Windows will not execute a script as .exe.
+    monkeypatch.setattr(ghidra, "_run_java",
+                        lambda path: (True, 'openjdk version "25.0.5" 2026-11-20'))
     found = ghidra.find_java(extra=[tmp_path / "jdk"])
     assert found is not None
+    assert found["exe"] == str(exe.resolve())
     assert found["major"] == 25
     assert found["jdk"] is True
     assert found["home"].endswith("jdk-25.0.5+2")
