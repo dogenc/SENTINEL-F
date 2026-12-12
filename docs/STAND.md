@@ -105,7 +105,9 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   Ed25519-Schlüssel bleibt unverändert, der ML-DSA-Schlüssel kommt als `mldsa65_*` dazu (DPAPI unter Windows).
   Ohne ML-DSA fällt das Signieren auf `SIG-1` zurück. Herabstufen von `SIG-2` auf `SIG-1` wird erkannt.
 - **Signatur-Rauchtest:** `DGKN-FileForensic.exe --sentinel-sign-selftest` signiert und prüft einen
-  Testbericht in der gebauten EXE; `build_windows.ps1` und ein eigener CI-Schritt brechen bei Abweichung ab.
+  Testbericht in der gebauten EXE, prüft eine alte `SIG-1`-Datei und weist eine von `SIG-2` auf `SIG-1`
+  herabgestufte Datei ab (`downgrade_rejected`); `build_windows.ps1` und ein eigener CI-Schritt brechen bei
+  Abweichung ab.
 - **Tests:** 328, davon 305 grün und 23 Windows-only übersprungen. Neuer Test: eine von `SIG-2` auf `SIG-1`
   herabgestufte Datei wird abgelehnt; ein Test prüft das Standalone-Skript.
 - **Doku:** Format, signierte Bytes und Prüfweg ohne App in `docs/REPORT-SIGNATURES.md`, Skript

@@ -181,6 +181,7 @@ def test_signing_selftest(tmp_path):
     out = tmp_path / "result.json"
     result = run(str(out), tmp_path / "work")
     assert result["ok"] and result["hybrid_valid"] and result["post_quantum"] and result["legacy_valid"]
+    assert result["downgrade_rejected"]
     assert json.loads(out.read_text(encoding="utf-8"))["ml_dsa_signature_bytes"] == 3309
 
 

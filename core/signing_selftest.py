@@ -3,9 +3,10 @@ Self-test for hybrid report signing, used by the built EXE in CI.
 
     DGKN-FileForensic.exe --sentinel-sign-selftest <result.json>
 
-Signs a throw-away report with a fresh key pair, verifies it, and checks that an
-old SIG-1 file (Ed25519 only) still verifies. Writes a small JSON report and
-exits 0 only if everything matches. No window, no user data, no network.
+Signs a throw-away report with a fresh key pair, verifies it, checks that an
+old SIG-1 file (Ed25519 only) still verifies, and checks that a SIG-2 file
+relabelled as SIG-1 is rejected. Writes a small JSON report and exits 0 only if
+everything matches. No window, no user data, no network.
 """
 import base64
 import json
@@ -45,6 +46,18 @@ def run(out_path=None, base_dir=None):
     _legacy_sig(legacy_report, signing.load_or_create_key(key_dir))
     legacy = signing.verify_file(legacy_report, key_dir=key_dir)
 
+    # A SIG-2 file relabelled as SIG-1, with the PQ fields removed, must fail.
+    downgraded_report = root / "downgraded.html"
+    downgraded_report.write_text("<html><body>downgrade attempt</body></html>", encoding="utf-8")
+    signing.sign_file(downgraded_report, signer="CI self-test", key_dir=key_dir)
+    downgraded_sig = downgraded_report.with_name(downgraded_report.name + ".sig")
+    downgraded_doc = json.loads(downgraded_sig.read_text(encoding="utf-8"))
+    downgraded_doc["format"] = signing.FORMAT
+    for key in ("pq_public_key", "pq_signature", "pq_key_fingerprint"):
+        downgraded_doc.pop(key, None)
+    downgraded_sig.write_text(json.dumps(downgraded_doc), encoding="utf-8")
+    downgraded = signing.verify_file(downgraded_report, key_dir=key_dir)
+
     result = {
         "format": doc.get("format"),
         "alg": doc.get("alg"),
@@ -54,12 +67,15 @@ def run(out_path=None, base_dir=None):
         "post_quantum": bool(res.get("post_quantum")),
         "legacy_valid": bool(legacy.get("valid")),
         "legacy_format": legacy.get("format"),
+        "downgrade_rejected": (not downgraded.get("valid")
+                               and "altered" in downgraded.get("reason", "")),
     }
     result["ok"] = (result["format"] == signing.FORMAT_HYBRID
                     and result["alg"] == "Ed25519+ML-DSA-65"
                     and result["ml_dsa_signature_bytes"] == 3309      # FIPS 204 ML-DSA-65 signature
                     and result["ml_dsa_public_key_bytes"] == 1952     # FIPS 204 ML-DSA-65 public key
-                    and result["hybrid_valid"] and result["post_quantum"] and result["legacy_valid"])
+                    and result["hybrid_valid"] and result["post_quantum"] and result["legacy_valid"]
+                    and result["downgrade_rejected"])
     if out_path:
         Path(out_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
