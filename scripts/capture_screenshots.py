@@ -46,7 +46,8 @@ sys.path.insert(0, str(ROOT))
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "screenshots"
 # One screenshot for a release: analyse the demo zip bomb and capture the
-# dashboard only. All older screenshots are gone since v1.5.0.
+# dashboard only. All older screenshots are gone since v1.5.0. The value is
+# read before Qt starts, so the release capture skips the full gallery.
 ONLY_SHOT = (os.environ.get("SENTINEL_ONLY_SHOT") or "").strip()
 
 # ─── Environment (must be set before config/settings is imported) ─────────────
