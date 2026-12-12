@@ -1,6 +1,6 @@
 # Stand & nächste Schritte
 
-Stand: 2026-09-29 · für die nächste Arbeitssitzung (Mensch oder Claude)
+Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 
 ## Erledigt
 - Universelle Analyse für jede Datei (`engines/analyzers/`), Zipbomb- und Bild-Bomben-Erkennung,
@@ -59,8 +59,8 @@ Stand: 2026-09-29 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - Postfach-Scan (`engines/mailbox_split.py`, Worker-Modus `--sentinel-mailbox`, 📧 im Batch-Scan): PST/OST
   (libpff-python, nur Windows-Wheel), MSG (extract-msg), mbox/Thunderbird, EML-Ordner; Zerlegen im Low-IL-Worker,
   jede Mail danach im AppContainer; Mails bleiben in `data/mailboxes/`. PST mit echter Datei unter Windows testen
-- 182 Tests: `python -m pytest tests -q` (unter Linux schlagen 2 PE-Tests fehl, die `sys.executable`
-  als Windows-EXE voraussetzen; 13 Sandbox-Tests laufen nur unter Windows)
+- 321 Tests: `python -m pytest tests -q`; unter Linux 298 grün, 23 Windows-only übersprungen
+  (Sandbox-Proben, Authenticode, AppContainer). Die Windows-CI führt alle aus.
 - Design/Begründungen: `docs/design-universal-threat-analysis.md`
 
 ## Fehler-Runde (zuletzt)
@@ -94,15 +94,45 @@ Stand: 2026-09-29 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - Auf dem GitHub-Runner startet ein reiner Low-IL-Prozess nicht (0xC0000135); die Low-IL-Proben werden dort mit
   Begründung übersprungen, dieselben Proben laufen im AppContainer. Auf normalen PCs lief Low IL (Screenshots).
 
+## v1.4.0 (veröffentlicht 2026-12-12)
+- **Ghidra-Bridge (optional):** `core/ghidra.py`, `gui/ghidra_view.py`, Taste `g`. Das Panel findet Ghidra 12.2
+  und JDK 25+, zeigt die offiziellen Download-Seiten und richtet beides nach Klick im Datenordner `tools\` ein:
+  SHA-256 geprüft, kein Admin, kein PATH, keine Registry. Dazu `sentinel_import.py` in
+  `%USERPROFILE%\ghidra_scripts` und ein Export-Paket mit Dateikopie, `sentinel-ghidra.json` und Skript.
+- **Schutz der Installation:** 4 GiB freier Platz vor dem Download, Staging-Ordner mit Rollback, Größen- und
+  SHA-256-Prüfung, kaputte Downloads werden gelöscht. Symlinks im JDK-Tar werden als normale Datei kopiert;
+  Links, die aus dem Zielordner zeigen, bleiben verboten.
+- **Geprüft:** kompletter Lauf mit den echten Archiven auf Linux (Ghidra 12.2, 543 MB; Temurin JDK 25.0.5.1,
+  135 MB) und dem echten Windows-JDK-Zip (141 MB): Download, Prüfsumme, Entpacken, Marker, Aufräumen,
+  `java -version` = 25. Testsuite 298 grün, 23 übersprungen.
+- **Windows-CI grün:** Lauf #14 (Tests, Setup 1.4.0 mit 174 MB, Portable 1.4.0 mit 273 MB, SHA256SUMS.txt).
+  Die Release-Notizen nennen die Ghidra-Bridge.
+- Commits: `09c97bd` (Bridge), `bfcd376` (Windows-Testfix), `1e8e1a2` (Release-Notizen).
+
+### Ghidra – Windows-Prüfung (offen)
+Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
+1. **Auto-Setup:** `[G] GHIDRA` → AUTO-SETUP bestätigen. Download und Entpacken müssen durchlaufen; danach
+   zeigt das Panel „Ghidra 12.2 und Java 25 sind bereit“.
+2. **Marker:** `%LOCALAPPDATA%\DGKN-FileForensic\data\ghidra.json` (Portable: `UserData\data\ghidra.json`)
+   enthält `ghidra_home`, `java_exe`, `java_major` = 25 und `sha256`. `tools\_download` ist leer.
+3. **Ghidra-Start:** LAUNCH startet `ghidraRun.bat` mit dem portablen JDK (JAVA_HOME nur für diesen Prozess).
+   Es entsteht kein PATH-Eintrag und kein Registry-Eintrag.
+4. **Export:** Datei analysieren → EXPORT → Paket öffnen und `sentinel_import.py` in Ghidra ausführen.
+   Urteil, Befunde und IOCs müssen im Programm ankommen. Die Datei verlässt die Sandbox nur mit diesem Klick.
+5. **Fehlerfälle:** weniger als 4 GiB frei (Abbruch ohne Download) und Abbruch mitten im Download
+   (keine halbe Installation, `tools\` bleibt benutzbar).
+
 ## Zwei Repos
 - **dogenc/DGKN_FileForensic** (privat): Arbeits-Repo mit voller Historie
-- **dogenc/SENTINEL-F** (öffentlich): je Release ein einziger Commit mit dem aktuellen Stand, dort laufen
-  Windows-Build und Releases. Veröffentlichen: `scripts/publish_public.sh` (erzeugt einen Commit ohne Historie)
+- **dogenc/SENTINEL-F** (öffentlich): dort liegen `main` und je Release ein Branch `release/v<version>`;
+  die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
-- **v1.0.0 veröffentlicht:** https://github.com/dogenc/DGKN_FileForensic/releases/tag/v1.0.0
-  (Setup 180 MB, Portable 282 MB, SHA256SUMS.txt)
-- Nächstes Release: `APP_VERSION` in config/settings.py erhöhen, dann Actions → Windows build → Run workflow → release ☑
+- **v1.4.0 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.0
+  (Setup 174 MB, Portable 273 MB, SHA256SUMS.txt); Notizen nennen die Ghidra-Bridge.
+- **v1.3.0 veröffentlicht (2026-12-11):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.3.0
+- Nächstes Release: `APP_VERSION` in config/settings.py erhöhen, dann Branch `release/v<version>` pushen;
+  die CI testet, baut und legt Tag und Release an.
 
 ## Offen
 1. ~~Alte Bild-Engine: Fehlalarme bei `clone_detected` / `jpeg_ghost`~~ → neu geschrieben
@@ -117,6 +147,8 @@ Stand: 2026-09-29 · für die nächste Arbeitssitzung (Mensch oder Claude)
    **Unter Windows noch einmal prüfen:** `python -m pytest tests/test_sandbox.py -v` (Sonden `network`,
    `read_user`, Analyse im AppContainer). Scheitert die Einrichtung, läuft der Low-IL-Worker weiter
    und `result['sandbox']['network']` nennt den Grund.
+5. **Ghidra unter Windows prüfen:** Auto-Setup, Marker, Ghidra-Start und Export – Liste im Abschnitt
+   „Ghidra – Windows-Prüfung (offen)“ oben. Der echte Download lief bisher nur auf Linux.
 
 ## Nächste Feature-Ideen (Reihenfolge)
 1. Zeitleisten-Widersprüche optional als (niedrig gewichtetes) Signal in den Score übernehmen
