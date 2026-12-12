@@ -16,6 +16,12 @@ on:
   push:
     tags: ["v*"]
     branches: ["main", "release/*"]
+    # Reine Doku-Pushes brauchen keinen Build. Ein Push mit Code laeuft weiterhin.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE"
+      - "NOTICE"
 
 permissions:
   contents: write
