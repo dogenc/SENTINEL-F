@@ -14,7 +14,8 @@ param(
     [string]$PfxPath = $env:SENTINEL_SIGN_PFX,
     [string]$PfxPassword = $env:SENTINEL_SIGN_PFX_PASSWORD,
     [string]$TimestampUrl = $(if ($env:SENTINEL_SIGN_TIMESTAMP_URL) { $env:SENTINEL_SIGN_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }),
-    [switch]$SkipVerify   # nur für den Selbsttest mit einem nicht vertrauenswürdigen Zertifikat
+    [switch]$SkipVerify,      # nur für den Selbsttest mit einem nicht vertrauenswürdigen Zertifikat
+    [switch]$RemoveExisting   # alte Signatur zuerst entfernen (z. B. bei einer Kopie von notepad.exe)
 )
 $ErrorActionPreference = "Stop"
 
@@ -49,6 +50,9 @@ if ($files.Count -eq 0) { throw "Keine EXE/DLL zum Signieren gefunden." }
 
 $signtool = Find-SignTool
 foreach ($f in $files) {
+    if ($RemoveExisting) {
+        & $signtool remove /s $f.FullName | Out-Null
+    }
     Write-Host "Signiere $($f.FullName)" -ForegroundColor Cyan
     $signArgs = @("sign", "/fd", "SHA256", "/f", $PfxPath, "/tr", $TimestampUrl, "/td", "SHA256", "/d", "SENTINEL-F")
     if ($PfxPassword) { $signArgs += @("/p", $PfxPassword) }

@@ -249,11 +249,15 @@ jobs:
             $env:SENTINEL_SIGN_PFX = $pfx
             $env:SENTINEL_SIGN_PFX_PASSWORD = $password
             # An untrusted root cannot pass the policy check, so check signature and signer here.
-            ./scripts/sign_windows.ps1 -Path $exe -SkipVerify
+            # The copy carries a Microsoft signature; remove it before signing.
+            ./scripts/sign_windows.ps1 -Path $exe -SkipVerify -RemoveExisting
 
             $sig = Get-AuthenticodeSignature $exe
-            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
-              throw "The signature does not come from the test certificate."
+            if (-not $sig.SignerCertificate) {
+              throw "No signer found. Status: $($sig.Status), type: $($sig.SignatureType)."
+            }
+            if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
+              throw "Wrong signer $($sig.SignerCertificate.Thumbprint), expected $($cert.Thumbprint), status $($sig.Status)."
             }
             if ($sig.Status -notin @("Valid", "UnknownError")) { throw "Signature status is $($sig.Status)." }
             if (-not $sig.TimeStamperCertificate) { throw "The signature has no timestamp." }
