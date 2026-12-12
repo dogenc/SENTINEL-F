@@ -1,0 +1,29 @@
+name: Capture v2 documentation
+on:
+  push:
+    branches: ['docs/capture-ui-200']
+    paths: ['scripts/capture_v2_docs.py', '.github/workflows/capture-docs.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -X utf8 scripts/capture_v2_docs.py
+        env:
+          QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu'
+          QT_SCALE_FACTOR: '1'
+      - name: Save window captures to temporary branch
+        shell: bash
+        run: |
+          set -eu
+          git add -f docs/screenshots/v2-dashboard.png docs/screenshots/v2-workbench.png
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Capture actual v2 windows for documentation"
+          git push origin HEAD:refs/heads/docs/capture-ui-200
