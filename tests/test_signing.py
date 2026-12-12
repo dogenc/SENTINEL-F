@@ -3,7 +3,10 @@ import base64
 import hashlib
 import json
 import os
+import subprocess
+import sys
 import threading
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -55,6 +58,19 @@ def test_tampered_pq_signature_is_detected(report):
     sig.write_text(json.dumps(doc))
     res = signing.verify_file(report)
     assert not res["valid"] and "post-quantum" in res["reason"]
+
+
+def test_downgraded_sig2_is_rejected(report):
+    """A SIG-2 file relabelled as SIG-1, with the PQ fields removed, must fail."""
+    signing.sign_file(report, signer="A")
+    sig = report.with_name(report.name + ".sig")
+    doc = json.loads(sig.read_text())
+    doc["format"] = signing.FORMAT
+    for key in ("pq_public_key", "pq_signature", "pq_key_fingerprint"):
+        doc.pop(key, None)
+    sig.write_text(json.dumps(doc))
+    res = signing.verify_file(report)
+    assert not res["valid"] and "altered" in res["reason"]
 
 
 def test_swapped_pq_key_is_detected(report, tmp_path):
@@ -148,6 +164,16 @@ def test_timestamp_roundtrip_with_local_tsa(report):
     ts = signing.verify_file(report)["timestamp"]
     assert ts["hash_match"] and ts["gen_time"].startswith("2026-09-29")
     assert not signing.parse_timestamp_response(_fake_tsr(digest, status=2), digest)["granted"]
+
+
+def test_standalone_verifier(report):
+    signing.sign_file(report, signer="A")
+    script = Path(__file__).resolve().parent.parent / "scripts" / "verify_signature.py"
+    ok = subprocess.run([sys.executable, str(script), str(report)], capture_output=True, text=True)
+    assert ok.returncode == 0 and "ML-DSA-65: valid" in ok.stdout
+    report.write_text("<html>changed</html>", encoding="utf-8")
+    bad = subprocess.run([sys.executable, str(script), str(report)], capture_output=True, text=True)
+    assert bad.returncode == 1 and "MODIFIED" in bad.stdout
 
 
 def test_signing_selftest(tmp_path):

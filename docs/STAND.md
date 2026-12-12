@@ -63,7 +63,7 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - Postfach-Scan (`engines/mailbox_split.py`, Worker-Modus `--sentinel-mailbox`, 📧 im Batch-Scan): PST/OST
   (libpff-python, nur Windows-Wheel), MSG (extract-msg), mbox/Thunderbird, EML-Ordner; Zerlegen im Low-IL-Worker,
   jede Mail danach im AppContainer; Mails bleiben in `data/mailboxes/`. PST mit echter Datei unter Windows testen
-- 326 Tests: `python -m pytest tests -q`; unter Linux 303 grün, 23 Windows-only übersprungen
+- 328 Tests: `python -m pytest tests -q`; unter Linux 305 grün, 23 Windows-only übersprungen
   (Sandbox-Proben, Authenticode, AppContainer). Die Windows-CI führt alle aus.
 - Design/Begründungen: `docs/design-universal-threat-analysis.md`
 
@@ -106,7 +106,10 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   Ohne ML-DSA fällt das Signieren auf `SIG-1` zurück. Herabstufen von `SIG-2` auf `SIG-1` wird erkannt.
 - **Signatur-Rauchtest:** `DGKN-FileForensic.exe --sentinel-sign-selftest` signiert und prüft einen
   Testbericht in der gebauten EXE; `build_windows.ps1` und ein eigener CI-Schritt brechen bei Abweichung ab.
-- **Tests:** 326, davon 303 grün und 23 Windows-only übersprungen.
+- **Tests:** 328, davon 305 grün und 23 Windows-only übersprungen. Neuer Test: eine von `SIG-2` auf `SIG-1`
+  herabgestufte Datei wird abgelehnt; ein Test prüft das Standalone-Skript.
+- **Doku:** Format, signierte Bytes und Prüfweg ohne App in `docs/REPORT-SIGNATURES.md`, Skript
+  `scripts/verify_signature.py`.
 - **Release:** Windows-CI grün (Lauf 49002281122; Tests, Sandbox-Proben, Signatur-Rauchtest in der EXE),
   Setup 1.4.2 (182 MB) und Portable 1.4.2 (286 MB) mit SHA256SUMS.txt veröffentlicht. SHA-256 beider Dateien
   geprüft; die Portable enthält `cryptography` 51.0.1 mit `_rust.pyd` (ML-DSA-65) und `earth_night.jpg`.

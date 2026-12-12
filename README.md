@@ -6,7 +6,7 @@
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-quick-start)
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
-[![Tests](https://img.shields.io/badge/tests-326-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-328-35FF8A?style=for-the-badge)](#-tests)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
@@ -206,6 +206,8 @@ There is no server and no telemetry. The user decides whether to send the file.
 - hybrid signature Ed25519 + ML-DSA-65 (`.sig`, format `SIG-2`; older Ed25519-only `SIG-1` files still verify, but older app versions cannot check `SIG-2`) and optional RFC 3161 time-stamp (`.tsr`),
 - IOCs defanged, every value escaped, the sandbox-rendered preview only.
 
+To check a report on a machine without SENTINEL-F, run [`scripts/verify_signature.py`](scripts/verify_signature.py). The format, the signed bytes and the manual steps are in [`docs/REPORT-SIGNATURES.md`](docs/REPORT-SIGNATURES.md).
+
 ---
 
 ## 🕸 ARTEX link (optional)
@@ -283,7 +285,7 @@ The tag starts the GitHub Windows build. It runs the full suite and the sandbox 
 
 ## 🧪 Tests
 
-There are **326 tests**. On Linux **303 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
+There are **328 tests**. On Linux **305 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
 
 ```bash
 python -m pytest tests -q
