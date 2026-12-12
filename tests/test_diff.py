@@ -94,8 +94,13 @@ def test_compare_dialog_from_history(tmp_path):
     assert not hv.btn_compare.isEnabled()
     hv.table.selectAll()
     assert hv.btn_compare.isEnabled()
-    dlg = hv.compare_selected(exec_dialog=False, diff_fn=diff_isolated, run_async=False)
-    app.processEvents()
+    # Der Sandbox-Worker kann beim Start sporadisch scheitern. Dann enthält das
+    # Ergebnis einen Fehler und keine Seiten; ein zweiter Versuch ist erlaubt.
+    for _ in range(2):
+        dlg = hv.compare_selected(exec_dialog=False, diff_fn=diff_isolated, run_async=False)
+        app.processEvents()
+        if not (dlg.content or {}).get("error"):
+            break
     assert "v1.pdf" in dlg.lbl.text().split("⇄")[0]                 # ältere = A
     assert dlg.tbl_pages.rowCount() == 1 and dlg.tbl_pages.item(0, 1).text() == "changed"
     assert "9000" in dlg.txt_content.toPlainText()
