@@ -93,6 +93,7 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   in den Job-Ordner kopiert), Startprüfung erkannte mailbox.json nicht
 - Auf dem GitHub-Runner startet ein reiner Low-IL-Prozess nicht (0xC0000135); die Low-IL-Proben werden dort mit
   Begründung übersprungen, dieselben Proben laufen im AppContainer. Auf normalen PCs lief Low IL (Screenshots).
+- Doku-Pushes (`docs/**`, `*.md`, `LICENSE`, `NOTICE`) starten keinen Build (`paths-ignore`).
 
 ## v1.4.0 (veröffentlicht 2026-12-12)
 - **Ghidra-Bridge (optional):** `core/ghidra.py`, `gui/ghidra_view.py`, Taste `g`. Das Panel findet Ghidra 12.2
