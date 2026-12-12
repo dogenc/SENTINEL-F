@@ -92,6 +92,16 @@ def build_evidence(result, similar=None, previous=None, case_rows=None):
     for p in (previous or [])[:3]:
         add("history", f"Identical file seen before on {p.get('analyzed_at')} as '{p.get('name')}' "
                        f"({p.get('level')} {p.get('score')}/100)" + (f", case {p.get('case_name')}" if p.get("case_name") else ""))
+    inventory = ((result.get("report") or {}).get("analyzers") or {}).get("artifact_inventory")
+    if inventory:
+        fields = ("format", "coverage", "reason", "packets", "protocols", "deleted_candidates",
+                  "root_entries_checked", "created_epoch_s", "sector_bytes")
+        for field in fields:
+            if field in inventory:
+                add("artifact", f"{field}: {inventory[field]}")
+        for field in ("partitions", "streams"):
+            if field in inventory:
+                add("artifact", f"{field}: {len(inventory[field])} entries")
     for r in (case_rows or [])[:12]:
         add("case", f"Case file '{r.get('name')}' {r.get('level')} {r.get('score')}/100: {r.get('headline')}")
     return ev

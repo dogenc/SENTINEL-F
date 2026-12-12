@@ -3,6 +3,7 @@ Registry aller Analysatoren. Neuer Dateityp = neues Modul + Eintrag hier.
 Reihenfolge: baseline zuerst (teilt IOCs), YARA zuletzt.
 """
 from .base import FileContext, run_all
+from .artifacts import ArtifactAnalyzer
 from .baseline import BaselineAnalyzer
 from .archive import ArchiveAnalyzer
 from .pe import PEAnalyzer
@@ -26,6 +27,7 @@ from .browser import BrowserAnalyzer
 def default_analyzers():
     return [
         BaselineAnalyzer(),
+        ArtifactAnalyzer(),
         PhotoAnalyzer(),
         LineageAnalyzer(),
         ArchiveAnalyzer(),

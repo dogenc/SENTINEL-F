@@ -255,7 +255,7 @@ class HistoryView(QWidget):
             return
         name = self._case_names.get(cid, "?")
         if QMessageBox.question(self, "Delete case",
-                                f"Delete case '{name}'?\n\nIts analyses stay in the history as unfiled."
+                                f"Delete case '{name}'?\n\nIts case journal will be deleted. Analyses stay in history as unfiled."
                                 ) != QMessageBox.StandardButton.Yes:
             return
         self.db.delete_case(cid)

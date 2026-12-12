@@ -132,6 +132,7 @@ class Workbench(QWidget):
         self.range = QLabel()
         pager.addWidget(self.range)
         pager.addStretch()
+        button(pager, "Case journal", self.case_journal)
         self.back = button(pager, "Previous", lambda: self.request(self.offset - PAGE))
         self.next = button(pager, "Next", lambda: self.request(self.offset + PAGE))
         actions = line()
@@ -261,6 +262,70 @@ class Workbench(QWidget):
             self.detail.setPlainText(
                 f"#{row['id']}  ·  {row['name']}\n{row['headline']}\n\nSHA-256\n{row['sha256'] or 'Unavailable'}"
                 + (f"\n\nIOC filter · {self.pivot[0]}\n{self.pivot[1]}" if self.pivot else ""))
+
+    def case_journal(self):
+        from core import case_log
+        from PyQt6.QtWidgets import QFileDialog
+        row = self.selected()
+        if not row or not row["case_id"]:
+            QMessageBox.information(self, "Journal", "Select an analysis assigned to a case in History.")
+            return
+        cid = row["case_id"]
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Case #{cid}   /   Journal")
+        dlg.resize(760, 550)
+        lay = QVBoxLayout(dlg)
+        history = QPlainTextEdit()
+        history.setReadOnly(True)
+        lay.addWidget(history, 2)
+        actor = QLineEdit()
+        actor.setPlaceholderText("Examiner name (self-declared)")
+        actor.setMaxLength(100)
+        lay.addWidget(actor)
+        note = QPlainTextEdit()
+        note.setPlaceholderText(f"Record an observation for analysis #{row['id']} (up to 4000 characters)")
+        lay.addWidget(note, 1)
+        controls = QHBoxLayout()
+        lay.addLayout(controls)
+        add = QPushButton("Append note")
+        save = QPushButton("Export full case · signed ZIP")
+        controls.addWidget(add)
+        controls.addWidget(save)
+
+        def refresh():
+            data = case_log.manifest(self.db, cid)
+            history.setPlainText(f"{data['case']['name']}  ·  {len(data['analyses'])} analyses"
+                                 f"\nJournal head   {data['journal_head']}\n\n" +
+                                 "\n\n".join(f"{e['utc']}   /   #{e['analysis']}   /   {e['examiner']}\n{e['note']}"
+                                             for e in data["journal"]))
+
+        def perform(export=False):
+            try:
+                if not actor.text().strip():
+                    raise ValueError("Enter the examiner name.")
+                if export:
+                    if note.toPlainText().strip():
+                        raise ValueError("Append or clear your draft note before export.")
+                    dest, _ = QFileDialog.getSaveFileName(dlg, "Choose a new file", f"case-{cid}.zip", "ZIP (*.zip)")
+                    if dest:
+                        fp = case_log.export_case(self.db, cid, dest, actor.text().strip())
+                        QMessageBox.information(dlg, "Hybrid signature checked", f"Ed25519 fingerprint\n{fp}")
+                else:
+                    case_log.append(self.db, row, actor.text(), note.toPlainText())
+                    note.clear()
+                    refresh()
+            except Exception as exc:
+                QMessageBox.warning(dlg, "Journal", str(exc))
+
+        add.clicked.connect(lambda: perform())
+        save.clicked.connect(lambda: perform(True))
+        try:
+            refresh()
+            dlg.exec()
+        except Exception as exc:
+            QMessageBox.warning(self, "Journal", str(exc))
+        finally:
+            dlg.deleteLater()
 
     def open(self, target):
         row = self.selected()

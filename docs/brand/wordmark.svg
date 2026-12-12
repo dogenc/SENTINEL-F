@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="284" viewBox="0 0 1200 284" role="img" aria-labelledby="title">
+<title id="title">SENTINEL-F 2.0.0 • Digital Forensics by DGKN@Labs</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#050b17"/><stop offset="1" stop-color="#102330"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#92c8e6" opacity=".09"/></pattern>
+</defs>
+<rect width="1200" height="284" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="284" rx="18" fill="url(#grid)"/>
+<g transform="translate(22 11) scale(.208)">
+<path fill="#48fba3" d="M479 174H1055L894 339H569L364 477L509 578V683L630 772L722 711V808H519L205 590V383Z"/>
+<path fill="#4aebf8" d="M577 443H750L1050 642V864L775 1079H201L375 909H694L890 772L747 679V567ZM628 557L686 627L628 697L570 627Z"/>
+</g>
+<g font-family="DejaVu Sans,sans-serif">
+<text x="298" y="81" font-size="17" letter-spacing="5" fill="#58e8c1">DGKN@LABS   /   DIGITAL FORENSICS</text>
+<text x="292" y="173" font-size="90" letter-spacing="3" font-weight="700" fill="#f3f8ff">SENTINEL<tspan fill="#51ebed">-F</tspan></text>
+<text x="298" y="221" font-size="21" fill="#bdd2df">Case analysis   /   Local AI   /   Signed evidence manifests</text>
+<rect x="992" y="111" width="145" height="54" rx="8" fill="#112d33" stroke="#42efd0"/>
+<text x="1065" y="146" font-size="24" fill="#7af6cc" text-anchor="middle" font-family="monospace">v2.0.0</text>
+</g></svg>

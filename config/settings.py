@@ -12,7 +12,7 @@ APP_NAME       = "DGKN@Labs-FileForensic"
 # v1.4.3: the route and diff dialogs show the version; the built EXE rejects a downgrade to SIG-1.
 # v1.5.0: five new forensic analyzers, the optional capa bridge and seven read-only tools for local agents.
 # Built and published from branch release/v1.5.0.
-APP_VERSION    = "1.5.0"
+APP_VERSION    = "2.0.0"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
 APP_AUTHOR     = "DGKN@Labs"

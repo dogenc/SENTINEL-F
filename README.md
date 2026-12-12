@@ -1,27 +1,33 @@
-# 🛰️ SENTINEL-F
+<p align="center"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 2.0.0 · Digital Forensics by DGKN@Labs"></p>
 
-**A file-forensic intelligence suite for Windows. Drop a file or a folder, let the sandbox take it apart, and get a verdict you can act on — from one plain sentence to a signed report.**
+<p align="center">
+  <a href="https://github.com/dogenc/SENTINEL-F/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dogenc/SENTINEL-F?style=for-the-badge&amp;color=49edac&amp;labelColor=10212f"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img alt="Windows build" src="https://img.shields.io/github/actions/workflow/status/dogenc/SENTINEL-F/windows-release.yml?branch=main&amp;style=for-the-badge&amp;label=Windows%20CI&amp;labelColor=10212f"></a>
+  <img alt="Windows 10 and 11 x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-54dcef?style=for-the-badge&amp;labelColor=10212f">
+  <a href="NOTICE"><img alt="GPL with attribution" src="https://img.shields.io/badge/GPL--3.0%2B-Attribution-ffcc75?style=for-the-badge&amp;labelColor=10212f"></a>
+</p>
 
-[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-quick-start)
-[![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
-[![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
-[![Tests](https://img.shields.io/badge/tests-386-35FF8A?style=for-the-badge)](#-tests)
-[![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
-[![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
+<h1 align="center">SENTINEL-F</h1>
+<p align="center">Investigate suspicious files on Windows, connect related evidence and hand over a signed case record.</p>
+<p align="center"><b><a href="https://github.com/dogenc/SENTINEL-F/releases/latest">Download for Windows</a>　·　<a href="docs/case-workbench.md">Case guide</a>　·　<a href="#-quick-start">Run from source</a>　·　<a href="#-kurzfassung">Deutsch</a></b></p>
 
-> **New in v1.5.0 · released 2026-12-12**
-> - **Five new forensic areas:** registry hives (autostarts, services, USB, Amcache, UserAssist, ShellBags), Windows event logs with eight own Sigma rules, browser history and downloads, APK manifests and certificates, and Mach-O headers, dylibs and signatures. All read-only and parsed in the sandbox.
-> - **capa on demand (optional):** a local `capa.exe` maps PE/ELF capabilities to ATT&CK. It starts only on click, outside the sandbox; nothing is downloaded.
-> - **Local agent tools:** a tool-capable Ollama model can inspect the current file with seven read-only tools: file info, hex, strings, byte search, entropy, scored findings and PE summary. No shell, no network, no other paths.
-> - **From v1.4.3:** the built EXE rejects a report downgraded from the hybrid signature (SIG-2) to the old Ed25519 signature (SIG-1).
-> - **From v1.4.2:** quantum-safe reports: every report carries a hybrid signature, Ed25519 + ML-DSA-65 (FIPS 204). Both must verify. Reports signed with Ed25519 only before that release stay valid.
-> - **From v1.4.1:** the globe shows NASA's Black Marble city lights instead of a dimmed street map. NASA GIBS detail tiles fade in at close range.
-> - **From v1.4.0:** Ghidra bridge with SHA-256-checked setup and verdict export for Ghidra.
+## Inside 2.0.0
+
+| Start here | What you can establish |
+|---|---|
+| **Case Workbench** | Which distinct files share an exact indicator? Filter the case, double-click an IOC and compare scores, timelines and ATT&CK mappings. |
+| **Case journal** | Who recorded an observation and when? Review self-declared notes and sign a JSON manifest with Ed25519 and ML-DSA-65. |
+| **Artifact inventory** | Inspect PCAP protocol counts, Windows minidump streams, partition layouts and deleted FAT directory entry candidates. [Coverage limits](docs/case-workbench.md#artifact-coverage) |
+| **AI Analyst** | Ask one local Ollama model to review chronology, competing explanations and evidence gaps separately. Check each cited observation yourself. |
+| **ARTEX and Ghidra** | Match SHA-256 against loaded findings, or hand a stored report to the Ghidra bridge without reading the original file. |
+
+**First investigation**　Press `Ctrl+O` to analyse a file. Assign it to a case under **History**. Press `Ctrl+K` and search for **Case Workbench**. Open **Case journal** to add observations and export a signed record.
+
+> A shared indicator is a lead. A risk score is a triage aid. Neither establishes attribution or proves intent.
 
 <img src="docs/screenshots/01-dashboard-v1.5.0.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
 
-<sub>A 21 KB archive that would expand past 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted. The globe shows NASA's real <b>Earth at Night</b> composite.</sub>
+<sub>Dashboard from v1.5.0. A 21 KB archive that would expand past 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted. The globe shows NASA's real <b>Earth at Night</b> composite.</sub>
 
 ---
 
@@ -85,7 +91,7 @@ flowchart LR
 
 | Layer | What it prevents |
 |---|---|
-| **Separate process** | A crash or parser exploit never reaches the app. |
+| **Separate process** | A separate worker reduces the impact of parser failures. Isolation cannot eliminate all risk. |
 | **AppContainer, no capabilities** | No network at all (no internet, no loopback) and no access to your files. If setup fails, the analysis is refused (fail-closed). |
 | **Low Integrity Level** | No writes to user files, programs or the registry. |
 | **Reduced token** | The worker runs without privileges; no debug, backup or change-notify rights beyond the minimum. |
@@ -251,7 +257,7 @@ The auto-setup was checked with the real archives (Ghidra 12.2, 543 MB; Temurin 
 
 ## ⬇️ Download
 
-The latest published build is **v1.5.0** (2026-12-12):
+Choose the latest published Windows build below.
 
 **[github.com/dogenc/SENTINEL-F/releases/latest](https://github.com/dogenc/SENTINEL-F/releases/latest)**
 
@@ -261,7 +267,7 @@ The latest published build is **v1.5.0** (2026-12-12):
 | `SENTINEL-F-…-Portable-win64.zip` | Unzip and run `DGKN-FileForensic.exe`. All data stays in `UserData\` next to the EXE. |
 | `SHA256SUMS.txt` | Check your download. |
 
-Windows 10/11, 64-bit. No Python needed. Without a signing certificate the builds are not code-signed, so SmartScreen may warn on first start: *More info → Run anyway*. See [docs/SIGNING.md](docs/SIGNING.md).
+Windows 10/11, 64-bit. No Python needed. Without a signing certificate the builds are not code-signed, so check the release source and SHA-256 before installation. See [docs/SIGNING.md](docs/SIGNING.md).
 
 ---
 
@@ -292,7 +298,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
 ```
-git tag v1.5.0 && git push origin v1.5.0
+git tag v2.0.0 && git push origin v2.0.0
 ```
 
 The tag starts the GitHub Windows build. It runs the full suite and the sandbox probes, builds both editions and attaches them to a release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)). Without a tag: **Actions → Windows build → Run workflow → ☑ release**, or push a branch named `release/v<version>`; the workflow creates the tag and the release. A push to `main` runs the same tests and the signing self-test, but creates no release; doc-only pushes are skipped.
@@ -301,7 +307,7 @@ The tag starts the GitHub Windows build. It runs the full suite and the sandbox 
 
 ## 🧪 Tests
 
-There are **386 tests**. On Linux **363 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
+The [Windows workflow](https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml) runs the application tests and the sandbox probes separately before packaging.
 
 ```bash
 python -m pytest tests -q
@@ -328,14 +334,7 @@ The false-alarm bundle is written locally and never sent automatically.
 
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
-**Neu in v1.5.0**
-- **Fünf neue Forensik-Bereiche:** Registry-Hives (Autostarts, Dienste, USB, Amcache, UserAssist, ShellBags), Windows-Ereignisprotokolle mit acht eigenen Sigma-Regeln, Browser-Verlauf und Downloads, APK-Manifest und Zertifikate sowie Mach-O-Header, Dylibs und Signaturen. Alles nur lesend in der Sandbox.
-- **capa auf Klick (optional):** Ein lokales `capa.exe` ordnet PE/ELF-Fähigkeiten ATT&CK zu. Es startet nur auf Klick, außerhalb der Sandbox; nichts wird heruntergeladen.
-- **Werkzeuge für lokale Agenten:** Ein tool-fähiges Ollama-Modell kann die aktuelle Datei mit sieben lesenden Werkzeugen prüfen: Dateiinfo, Hex, Strings, Byte-Suche, Entropie, Befunde und PE-Zusammenfassung. Keine Shell, kein Netz, keine anderen Pfade.
-- **Aus v1.4.3:** Die gebaute Windows-EXE prüft, dass ein von SIG-2 auf die alte SIG-1-Signatur herabgestufter Bericht nicht akzeptiert wird.
-- **Aus v1.4.2:** Quantensichere Berichte: Jeder Bericht wird hybrid signiert: Ed25519 + ML-DSA-65 (FIPS 204). Beide Signaturen müssen passen. Alte Berichte mit reiner Ed25519-Signatur bleiben gültig.
-- **Aus v1.4.1:** Der Globus zeigt die echte NASA-Aufnahme „Earth at Night“ mit den Lichtern der Städte statt einer abgedunkelten Straßenkarte. Beim Hineinzoomen blenden NASA-GIBS-Detailkacheln ein; die Städte bleiben scharf.
-- **Aus v1.4.0:** Die optionale Ghidra-Bridge findet Ghidra und Java 25, prüft die Downloads per SHA-256 und exportiert Urteil, Befunde und IOCs für Ghidra.
+**Neu in 2.0.0** – Die Fallübersicht verbindet gespeicherte Analysen über gemeinsame Indikatoren. Im Falljournal lassen sich Beobachtungen dokumentieren und als signiertes Manifest exportieren. Die drei KI-Prüfungen betrachten Zeitablauf, Gegenhypothesen und Beweislücken. Für PCAP, Minidumps und Datenträgerabbilder gelten [diese Auswertungsgrenzen](docs/case-workbench.md#artifact-coverage).
 
 **Ehrliche Grenzen:** Kein Scanner findet jede Malware. „CLEAN“ heißt „kein bekanntes Signal“, nicht „sicher“. RAR-Inhalte werden nicht entpackt. Die Analyse ist statisch; nichts wird ausgeführt.
 

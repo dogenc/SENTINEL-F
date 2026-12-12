@@ -32,6 +32,8 @@ if (-not $SkipInstall) {
 }
 
 # ── 1. PyInstaller ────────────────────────────────────────────────────────────
+python scripts/make_icon.py
+if ($LASTEXITCODE -ne 0) { throw "Icon packaging failed" }
 python -m PyInstaller DGKN_FileForensic.spec --clean --noconfirm
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller fehlgeschlagen" }
 $App = "dist\DGKN-FileForensic"

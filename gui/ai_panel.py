@@ -244,6 +244,11 @@ class AIPanel(QWidget):
         )
         il.addWidget(prompt_label)
 
+        self.review = QComboBox()
+        self.review.addItems(["Review…", "Three perspectives", "Timeline", "False positives", "Evidence gaps"])
+        self.review.activated.connect(self._review)
+        self.review.setToolTip("Runs the selected review on the configured Ollama model using numbered evidence")
+        il.addWidget(self.review)
         self.input = QLineEdit()
         self.input.setPlaceholderText("Ask SENTINEL-F anything about the current file or forensics …")
         self.input.returnPressed.connect(self._send_chat)
@@ -455,6 +460,25 @@ class AIPanel(QWidget):
             self.txt.appendPlainText(f" [{e['id']}] {e['kind']:<8} {e['text']}")
         self.txt.appendPlainText("")
 
+    def _review(self, index):
+        self.review.setCurrentIndex(0)
+        if not index or self._busy:
+            return
+        if not self._online or not (self._last_result or {}).get("ok"):
+            QMessageBox.information(self, "Review", "Load a result and connect Ollama first.")
+            return
+        ev = self.evidence()
+        jobs = [
+            ("Chronology", "Order observable facts by time. Distinguish collection time from event time. Flag gaps."),
+            ("Alternative explanations", "Challenge the verdict. Identify benign explanations and contrary evidence."),
+            ("Coverage", "State evidence limitations, missing data and which conclusions remain uncertain."),
+        ]
+        if index != 1:
+            jobs = [jobs[index-2]]
+        self._write_evidence(ev)
+        prompts = [(name, detective.llm_prompt(ev, task)) for name, task in jobs]
+        self._stream_llm(prompts, ev, "EVIDENCE REVIEW  ·  one local model  ·  separate prompts")
+
     def _stream_llm(self, prompt, ev, header=""):
         model = self.cb_model.currentText().strip() or OLLAMA_MODEL
         self.client.model = model
@@ -471,8 +495,11 @@ class AIPanel(QWidget):
 
         def worker():
             try:
-                self.client._generate_stream(prompt, system=detective.SYSTEM,
-                                             on_token=lambda t: self.bridge.token.emit(t))
+                for name, task in (prompt if isinstance(prompt, list) else [("", prompt)]):
+                    if name:
+                        self.bridge.token.emit(f"\n\n── {name} ──\n")
+                    self.client._generate_stream(task, system=detective.SYSTEM,
+                                                 on_token=lambda t: self.bridge.token.emit(t))
                 self.bridge.done.emit()
             except Exception as e:
                 self.bridge.failed.emit(str(e))
@@ -674,7 +701,7 @@ class AIPanel(QWidget):
             annotated, summary, v = detective.annotate(answer, self._verify_ev)
             self._verify_ev = None
             if any(not ok for _s, ok, _i in v["sentences"]):
-                self.txt.appendPlainText("\nVERIFIED VIEW (⚠ = statement without valid evidence):")
+                self.txt.appendPlainText("\nCITATION CHECK (⚠ = missing or unknown reference, factual accuracy requires review):")
                 self.txt.appendPlainText(annotated)
             self.txt.appendPlainText(f"\n✔ {summary}")
         self.txt.appendPlainText("")
