@@ -258,6 +258,10 @@ jobs:
             if ($sig.Status -notin @("Valid", "UnknownError")) { throw "Signature status is $($sig.Status)." }
             if (-not $sig.TimeStamperCertificate) { throw "The signature has no timestamp." }
             Write-Host "Self-test OK: status $($sig.Status), timestamp $($sig.TimeStamperCertificate.Subject)" -ForegroundColor Green
+          } catch {
+            # The log needs admin rights, so put the reason into a public annotation.
+            Write-Host "::error::Signing self-test failed: $($_.Exception.Message)"
+            throw
           } finally {
             Remove-Item $pfx, $exe -Force -ErrorAction SilentlyContinue
             Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
