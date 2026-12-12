@@ -19,7 +19,7 @@
 > - **From v1.4.1:** the globe shows NASA's Black Marble city lights instead of a dimmed street map. NASA GIBS detail tiles fade in at close range.
 > - **From v1.4.0:** Ghidra bridge with SHA-256-checked setup and verdict export for Ghidra.
 
-<img src="docs/screenshots/01-dashboard.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
+<img src="docs/screenshots/01-dashboard-v1.5.0.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
 
 <sub>A 21 KB archive that would expand past 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted. The globe shows NASA's real <b>Earth at Night</b> composite.</sub>
 

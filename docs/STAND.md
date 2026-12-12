@@ -114,7 +114,8 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   `test_agent.py`, `test_ollama_tools.py` (Tool-Schemas, Grenzen, Stream-Fragmente, Ablehnung ohne Tool-Support).
 - **Tests:** 386, davon 363 auf Linux grün und 23 Windows-only übersprungen.
 - **Screenshots:** alle 21 alten Bilder gelöscht; genau eine neue Aufnahme
-  `docs/screenshots/01-dashboard.png` aus der laufenden App.
+  `docs/screenshots/01-dashboard-v1.5.0.png` aus der laufenden App. Der neue Dateiname umgeht
+einen alten GitHub-Bildcache am früheren Pfad `01-dashboard.png` (dort lag noch ein Bild aus 1.3.0).
 - **Release:** Windows-CI grün (Lauf 49031393113; Tests, Sandbox-Proben, Signatur-Rauchtest in der EXE).
   Setup 1.5.0 (187 MB) und Portable 1.5.0 (292 MB) mit SHA256SUMS.txt veröffentlicht.
   Ohne Zertifikat sind die Builds unsigniert.
