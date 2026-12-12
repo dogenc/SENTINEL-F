@@ -8,6 +8,7 @@ from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
+# v1.4.1: Earth at Night globe with NASA GIBS detail tiles for close views.
 APP_VERSION    = "1.4.1"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
