@@ -115,8 +115,9 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - **Tests:** 386, davon 363 auf Linux grün und 23 Windows-only übersprungen.
 - **Screenshots:** alle 21 alten Bilder gelöscht; genau eine neue Aufnahme
   `docs/screenshots/01-dashboard.png` aus der laufenden App.
-- **Release:** Branch `release/v1.5.0` gestartet; die Windows-CI baut Setup und Portable 1.5.0.
-  Ergebnis nach dem Lauf ergänzen.
+- **Release:** Windows-CI grün (Lauf 49031393113; Tests, Sandbox-Proben, Signatur-Rauchtest in der EXE).
+  Setup 1.5.0 (187 MB) und Portable 1.5.0 (292 MB) mit SHA256SUMS.txt veröffentlicht.
+  Ohne Zertifikat sind die Builds unsigniert.
 
 ## v1.4.3 (2026-12-12)
 - **Version:** `APP_VERSION = "1.4.3"`; Titelleisten, Bericht, YARA-Autor und beide Dialoge zeigen 1.4.3.
@@ -206,7 +207,8 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
-- **v1.5.0:** Branch `release/v1.5.0` gestartet (2026-12-12); CI-Ergebnis nach dem Lauf ergänzen.
+- **v1.5.0 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.5.0
+  (Setup 187 MB, Portable 292 MB, SHA256SUMS.txt; CI-Lauf 49031393113); Build ohne Zertifikat unsigniert.
 - **v1.4.3 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.3
   (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 49015514120); Build ohne Zertifikat unsigniert.
 - **v1.4.2 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.2
