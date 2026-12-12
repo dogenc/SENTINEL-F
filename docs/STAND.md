@@ -107,7 +107,10 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - **Signatur-Rauchtest:** `DGKN-FileForensic.exe --sentinel-sign-selftest` signiert und prüft einen
   Testbericht in der gebauten EXE; `build_windows.ps1` und ein eigener CI-Schritt brechen bei Abweichung ab.
 - **Tests:** 326, davon 303 grün und 23 Windows-only übersprungen.
-- **Release:** folgt aus diesem Lauf (Setup, Portable, SHA256SUMS.txt).
+- **Release:** Windows-CI grün (Lauf 49002281122; Tests, Sandbox-Proben, Signatur-Rauchtest in der EXE),
+  Setup 1.4.2 (182 MB) und Portable 1.4.2 (286 MB) mit SHA256SUMS.txt veröffentlicht. SHA-256 beider Dateien
+  geprüft; die Portable enthält `cryptography` 51.0.1 mit `_rust.pyd` (ML-DSA-65) und `earth_night.jpg`.
+  Ohne Zertifikat sind die Builds unsigniert.
 
 ## v1.4.1 (2026-12-12)
 - **Erde bei Nacht:** `resources/earth_night.jpg` (NASA Earth at Night, 2048×1024, 185 KB, gemeinfrei)
@@ -168,6 +171,8 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
+- **v1.4.2 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.2
+  (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 49002281122); Build ohne Zertifikat unsigniert.
 - **v1.4.1 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.1
   (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 48992135548); Build ohne Zertifikat unsigniert.
 - **v1.4.0 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.0
