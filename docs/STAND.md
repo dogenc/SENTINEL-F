@@ -103,6 +103,9 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - **2-D-Fallback:** zeichnet dieselbe Textur als Kugel; Radar und Äquator nur noch im Drahtgitter.
   Code aufgeräumt (tote Guards, verspätete Deklarationen).
 - **README und Screenshots:** Stand v1.4.1, 21 neue Aufnahmen aus der laufenden App.
+- **Release:** Windows-CI grün (Tests, Sandbox-Proben, Signatur-Selbsttest), Setup 1.4.1 (182 MB) und
+  Portable 1.4.1 (286 MB) veröffentlicht. Im Portable geprüft: `earth_night.jpg` und der GIBS-Detail-Layer
+  sind enthalten, die SHA-256 stimmt. Ohne Zertifikat sind die Builds unsigniert.
 
 ## v1.4.0 (veröffentlicht 2026-12-12)
 - **Ghidra-Bridge (optional):** `core/ghidra.py`, `gui/ghidra_view.py`, Taste `g`. Das Panel findet Ghidra 12.2
@@ -151,6 +154,8 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
+- **v1.4.1 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.1
+  (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 48992135548); Build ohne Zertifikat unsigniert.
 - **v1.4.0 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.0
   (Setup 174 MB, Portable 273 MB, SHA256SUMS.txt); Notizen nennen die Ghidra-Bridge.
 - **v1.3.0 veröffentlicht (2026-12-11):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.3.0
