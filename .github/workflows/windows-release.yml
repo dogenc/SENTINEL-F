@@ -222,6 +222,10 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
+            ### 🔏 Downgrade protection (new in v1.4.3)
+            - The built Windows EXE verifies a hybrid report and a legacy SIG-1 report, then rejects a report downgraded from SIG-2 to SIG-1. The build fails if this check fails.
+            - The route and diff dialogs show the app version, and all 21 screenshots were remade on v1.4.3.
+
             ### 🔐 Hybrid report signatures (new in v1.4.2)
             - Every report now carries two signatures: Ed25519 and ML-DSA-65 (FIPS 204). Verification needs both, so a future quantum computer cannot forge a report with the classical key alone.
             - Reports signed before this release (Ed25519 only) stay valid. Old `.sig` keys keep working; the ML-DSA-65 key is added next to them.

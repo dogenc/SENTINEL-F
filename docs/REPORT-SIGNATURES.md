@@ -1,6 +1,6 @@
 # Berichtssignaturen: SIG-2 prüfen ohne die App
 
-Stand: 2026-12-12 · SENTINEL-F 1.4.2
+Stand: 2026-12-12 · SENTINEL-F 1.4.3
 
 Jeder forensische Bericht bekommt beim Speichern eine Datei `<bericht>.sig` (JSON).
 Seit 1.4.2 ist sie hybrid signiert: Ed25519 und ML-DSA-65 (FIPS 204, Level 3).

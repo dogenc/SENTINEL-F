@@ -1,7 +1,7 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.4.2  by DGKN@Labs  2026                ║
+║                    v1.4.3  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
@@ -9,8 +9,9 @@ from pathlib import Path
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
 # v1.4.2: reports are signed with Ed25519 + ML-DSA-65 (hybrid, old SIG-1 files still verify).
-# Built and published from branch release/v1.4.2.
-APP_VERSION    = "1.4.2"
+# v1.4.3: the route and diff dialogs show the version; the built EXE rejects a downgrade to SIG-1.
+# Built and published from branch release/v1.4.3.
+APP_VERSION    = "1.4.3"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
 APP_AUTHOR     = "DGKN@Labs"

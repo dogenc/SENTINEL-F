@@ -10,8 +10,10 @@
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.4.2 · released 2026-12-12**
-> - **Quantum-safe reports:** every report now carries a hybrid signature, Ed25519 + ML-DSA-65 (FIPS 204). Both must verify. Reports signed with Ed25519 only before this release stay valid.
+> **New in v1.4.3 · released 2026-12-12**
+> - **Downgrade check in the built EXE:** the Windows build proves that a report downgraded from the hybrid signature (SIG-2) to the old Ed25519 signature (SIG-1) is rejected.
+> - **Version in every dialog:** the route and diff dialogs show the app version, so every screenshot names the build it came from.
+> - **From v1.4.2:** quantum-safe reports: every report carries a hybrid signature, Ed25519 + ML-DSA-65 (FIPS 204). Both must verify. Reports signed with Ed25519 only before that release stay valid.
 > - **From v1.4.1:** the globe shows NASA's Black Marble city lights instead of a dimmed street map. NASA GIBS detail tiles fade in at close range.
 > - **From v1.4.0:** Ghidra bridge with SHA-256-checked setup and verdict export for Ghidra.
 > - **From v1.3.0:** sandbox proof at every start, plain-language decision card, evidence coverage, false-alarm bundle, 7z and ISO contents, test viruses and bombs.
@@ -235,7 +237,7 @@ The auto-setup was checked with the real archives (Ghidra 12.2, 543 MB; Temurin 
 
 ## ⬇️ Download
 
-The latest published build is **v1.4.2** (2026-12-12):
+The latest published build is **v1.4.3** (2026-12-12):
 
 **[github.com/dogenc/SENTINEL-F/releases/latest](https://github.com/dogenc/SENTINEL-F/releases/latest)**
 
@@ -276,7 +278,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
 ```
-git tag v1.4.2 && git push origin v1.4.2
+git tag v1.4.3 && git push origin v1.4.3
 ```
 
 The tag starts the GitHub Windows build. It runs the full suite and the sandbox probes, builds both editions and attaches them to a release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)). Without a tag: **Actions → Windows build → Run workflow → ☑ release**, or push a branch named `release/v<version>`; the workflow creates the tag and the release. A push to `main` runs the same tests and the signing self-test, but creates no release; doc-only pushes are skipped.
@@ -312,8 +314,10 @@ The false-alarm bundle is written locally and never sent automatically.
 
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
-**Neu in v1.4.2**
-- **Quantensichere Berichte:** Jeder Bericht wird hybrid signiert: Ed25519 + ML-DSA-65 (FIPS 204). Beide Signaturen müssen passen. Alte Berichte mit reiner Ed25519-Signatur bleiben gültig.
+**Neu in v1.4.3**
+- **Herabstufung wird abgelehnt:** Die gebaute Windows-EXE prüft, dass ein von SIG-2 auf die alte SIG-1-Signatur herabgestufter Bericht nicht akzeptiert wird.
+- **Version im Dialog:** Bewegungsprofil und Vergleich zeigen die App-Version; jede Aufnahme nennt damit ihren Stand.
+- **Aus v1.4.2:** Quantensichere Berichte: Jeder Bericht wird hybrid signiert: Ed25519 + ML-DSA-65 (FIPS 204). Beide Signaturen müssen passen. Alte Berichte mit reiner Ed25519-Signatur bleiben gültig.
 - **Aus v1.4.1:** Der Globus zeigt die echte NASA-Aufnahme „Earth at Night“ mit den Lichtern der Städte statt einer abgedunkelten Straßenkarte. Beim Hineinzoomen blenden NASA-GIBS-Detailkacheln ein; die Städte bleiben scharf.
 - **Aus v1.4.0:** Die optionale Ghidra-Bridge findet Ghidra und Java 25, prüft die Downloads per SHA-256 und exportiert Urteil, Befunde und IOCs für Ghidra.
 

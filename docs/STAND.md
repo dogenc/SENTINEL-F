@@ -99,6 +99,15 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   Begründung übersprungen, dieselben Proben laufen im AppContainer. Auf normalen PCs lief Low IL (Screenshots).
 - Doku-Pushes (`docs/**`, `*.md`, `LICENSE`, `NOTICE`) starten keinen Build (`paths-ignore`).
 
+## v1.4.3 (2026-12-12)
+- **Version:** `APP_VERSION = "1.4.3"`; Titelleisten, Bericht, YARA-Autor und beide Dialoge zeigen 1.4.3.
+- **Dialoge:** Bewegungsprofil und Vergleich zeigen unten links `SENTINEL-F v1.4.3`. Damit nennt jeder der
+  21 Screenshots die Version; die beiden Bilder waren vorher pixelgleich mit der 1.4.2-Fassung.
+- **Screenshots:** alle 21 Aufnahmen neu aus der laufenden App erzeugt (Bericht signiert, Demo-Daten unverändert).
+  Keine Datei ist mit der 1.4.2-Fassung identisch; die sieben README-Bilder zeigen in der Titelleiste 1.4.3.
+- **Release:** Tag `v1.4.3` startet die Windows-CI; sie baut Setup und Portable 1.4.3 und lehnt im EXE-Selbsttest
+  eine Herabstufung von SIG-2 auf SIG-1 ab. Ergebnis wird nach dem Lauf hier ergänzt.
+
 ## v1.4.2 (2026-12-12)
 - **Hybridsignatur:** `core/signing.py` signiert neue Berichte mit Ed25519 + ML-DSA-65 (FIPS 204, Format
   `SIG-2`) und prüft beide Signaturen. Alte `SIG-1`-Dateien (nur Ed25519) bleiben gültig; der vorhandene
