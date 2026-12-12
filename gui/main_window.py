@@ -33,6 +33,7 @@ from .batch_view import BatchView
 from .watch_view import WatchView
 from .graph_view import GraphView
 from .artex_view import ArtexView
+from .ghidra_view import GhidraView
 from .widgets    import DropZone
 
 
@@ -123,6 +124,7 @@ class MainWindow(QMainWindow):
         self.graph     = GraphView(self, history=self.history)
         self.graph.openRequested.connect(self._open_from_history)
         self.artex     = ArtexView(self)
+        self.ghidra    = GhidraView(self)
 
         self.stack.addWidget(self.dashboard)   # idx 0
         self.stack.addWidget(self.analysis)    # idx 1
@@ -135,6 +137,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.watch)       # idx 8
         self.stack.addWidget(self.graph)       # idx 9
         self.stack.addWidget(self.artex)       # idx 10
+        self.stack.addWidget(self.ghidra)      # idx 11
 
         body.addWidget(self.stack, stretch=1)
 
@@ -155,7 +158,14 @@ class MainWindow(QMainWindow):
         side.setObjectName("Sidebar")
         side.setFixedWidth(246)
 
-        lay = QVBoxLayout(side)
+        outer = QVBoxLayout(side)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # Die Navigation scrollt; Eingabe und Fußzeile bleiben unten fest.
+        from PyQt6.QtWidgets import QScrollArea, QFrame
+        nav = QWidget()
+        lay = QVBoxLayout(nav)
         lay.setContentsMargins(0, 8, 0, 8)
         lay.setSpacing(1)
 
@@ -170,8 +180,10 @@ class MainWindow(QMainWindow):
         self.btn_analysis  = self._nav_button("[2]   ANALYSIS",  1)
         self.btn_ai        = self._nav_button("[3]   AI ANALYST", 2)
         self.btn_artex     = self._nav_button("[A]   ARTEX",      10)
+        self.btn_ghidra    = self._nav_button("[G]   GHIDRA",     11)
 
-        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai, self.btn_artex):
+        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai, self.btn_artex,
+                  self.btn_ghidra):
             lay.addWidget(b)
 
         lbl_scan = QLabel("◉  COLLECTION")
@@ -229,6 +241,13 @@ class MainWindow(QMainWindow):
 
         lay.addStretch(1)
 
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(nav)
+        outer.addWidget(scroll, stretch=1)
+
         # Drop zone at bottom of sidebar
         self.drop_zone = DropZone()
         dzwrap = QVBoxLayout()
@@ -236,7 +255,7 @@ class MainWindow(QMainWindow):
         dzwrap.addWidget(self.drop_zone)
         dz_w = QWidget()
         dz_w.setLayout(dzwrap)
-        lay.addWidget(dz_w)
+        outer.addWidget(dz_w)
 
         # Brand footer
         # Brand footer – Namensnennung (NOTICE, GPL §7(b)); Klick öffnet „Über“
@@ -252,7 +271,7 @@ class MainWindow(QMainWindow):
         )
         from gui.about import show_about
         brand.clicked.connect(lambda: show_about(self))
-        lay.addWidget(brand)
+        outer.addWidget(brand)
 
         return side
 
@@ -277,6 +296,8 @@ class MainWindow(QMainWindow):
                 self.graph.rebuild()
         elif idx == 10:                    # ARTEX: verbundene Sitzung auffrischen
             self.artex.on_shown()
+        elif idx == 11:                    # GHIDRA: Installation und Java neu prüfen
+            self.ghidra.on_shown()
 
     def _wire_drop(self):
         self.drop_zone.fileDropped.connect(self._load_file)
@@ -362,7 +383,7 @@ class MainWindow(QMainWindow):
 
         for key, idx, btn in (("1", 0, self.btn_dashboard), ("2", 1, self.btn_analysis),
                               ("3", 2, self.btn_ai),        ("4", 5, self.btn_log),
-                              ("a", 10, self.btn_artex),
+                              ("a", 10, self.btn_artex), ("g", 11, self.btn_ghidra),
                               ("5", 3, self.btn_copytrace), ("6", 4, self.btn_thumbs),
                               ("7", 6, self.btn_history),   ("8", 7, self.btn_batch),
                               ("9", 8, self.btn_watch),     ("0", 9, self.btn_graph)):
@@ -509,6 +530,7 @@ class MainWindow(QMainWindow):
 
     def _reset_all(self):
         self._current_path = None
+        self.ghidra.reset()
         self._current_result = None
         self.btn_run.setEnabled(False)
         self.progress.setValue(0)
@@ -579,6 +601,7 @@ class MainWindow(QMainWindow):
         self.dashboard.load_result(result)
         self.analysis.load_result(result)
         self.ai_panel.load_result(result)
+        self.ghidra.set_result(result, self._current_path)
 
         score = result.get("score") or {}
         self.status_left.setText(

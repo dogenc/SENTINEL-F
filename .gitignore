@@ -2,6 +2,8 @@
 .cache/
 reports/
 data/
+# Ghidra/JDK aus dem Auto-Setup (groß, nur lokal)
+tools/
 # Lokale Schlüssel und Umgebungsdateien
 config/local_secrets.py
 .env

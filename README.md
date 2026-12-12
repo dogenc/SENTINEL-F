@@ -6,11 +6,12 @@
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-quick-start)
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
-[![Tests](https://img.shields.io/badge/tests-279-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-321-35FF8A?style=for-the-badge)](#-tests)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.3.0 (source tree, not released yet)**
+> **New in v1.4.0 (source tree, not released yet)**
+> - **Ghidra bridge (optional):** finds Ghidra 12.2 and a JDK 25+, shows the official download links, installs both into the data folder after a SHA-256 check and exports the verdict for Ghidra.
 > - **Sandbox proof at every start:** four probes must be blocked, otherwise analysis is refused.
 > - **Plain-language decision card:** “DO NOT OPEN”, a reason, a copy-ready text and a one-page print.
 > - **Evidence coverage:** shows how much of the verdict is direct proof and what was not checked.
@@ -18,7 +19,7 @@
 > - **7z and ISO contents** are unpacked and analysed in memory; RAR entries are listed (not unpacked).
 > - **Test viruses and bombs:** EICAR, GTUBE and XML bombs are detected, next to the existing zip, image and archive bombs.
 >
-> The last published build is **v1.2.2**. The features above exist in the source tree and are not in that build yet.
+> The last published build is **v1.3.0**. The Ghidra bridge exists in the source tree and is not in that build yet.
 
 <img src="docs/screenshots/02-decision-card.png" alt="SENTINEL-F analysis view: a zip bomb rated CRITICAL 100/100, with a plain-language decision card and evidence coverage" width="100%">
 
@@ -28,7 +29,7 @@
 
 ## 📑 Contents
 
-[Features](#-features) · [Sandbox](#-sandbox) · [Detection](#-detection) · [Decision card](#-decision-card) · [Evidence coverage](#-evidence-coverage) · [False alarm](#-false-alarm) · [Reports](#-reports) · [ARTEX](#-artex-link-optional) · [Download](#-download) · [Quick start](#-quick-start) · [Build](#-build-setup--portable-yourself) · [Tests](#-tests) · [Privacy](#-privacy) · [Kurzfassung (DE)](#-kurzfassung) · [License](#-license)
+[Features](#-features) · [Sandbox](#-sandbox) · [Detection](#-detection) · [Decision card](#-decision-card) · [Evidence coverage](#-evidence-coverage) · [False alarm](#-false-alarm) · [Reports](#-reports) · [ARTEX](#-artex-link-optional) · [Ghidra](#-ghidra-bridge-optional) · [Download](#-download) · [Quick start](#-quick-start) · [Build](#-build-setup--portable-yourself) · [Tests](#-tests) · [Privacy](#-privacy) · [Kurzfassung (DE)](#-kurzfassung) · [License](#-license)
 
 ---
 
@@ -57,6 +58,7 @@
 | 🚩 **False-alarm bundle** | A wrong verdict becomes a signed, privacy-safe JSON file that the maintainer can import. |
 | 🕵 **Detective mode** | A narrative where every sentence cites numbered evidence; optional local Ollama second opinion, checked sentence by sentence. |
 | 🕸 **ARTEX link (optional)** | Connect to a self-hosted ARTEX server for autonomous pentests. Separate AGPL-3.0 service, HTTP only. |
+| 🧩 **Ghidra bridge (optional)** | Finds Ghidra and JDK 25, shows the official download links and installs both into the data folder after a SHA-256 check. Exports the verdict for Ghidra. |
 
 <table>
 <tr>
@@ -213,9 +215,24 @@ Setup: [docs/ARTEX.md](docs/ARTEX.md) · full guide and German summary: [README-
 
 ---
 
+## 🧩 Ghidra bridge (optional)
+
+SENTINEL-F says what a file is and how dangerous it looks. [Ghidra](https://github.com/NationalSecurityAgency/ghidra) shows what the code does. The `[G] GHIDRA` panel links the two:
+
+- **Detect** — finds Ghidra 12.2 and a JDK 25+ through `GHIDRA_HOME`, `PATH`, the tools folder and the usual install paths.
+- **Links** — buttons open the official [Ghidra release page](https://github.com/NationalSecurityAgency/ghidra/releases/latest) and the [JDK 25 page](https://adoptium.net/temurin/releases/?version=25). The exact zip URL is shown and can be copied.
+- **Auto-setup** — downloads Ghidra 12.2 and Temurin JDK 25, checks both SHA-256 values, unpacks them under `<user data>\tools` and copies `sentinel_import.py` into your user script folder (`%USERPROFILE%\ghidra_scripts`), which Ghidra reads by default. No admin rights, no PATH change, no registry entry.
+- **Export** — writes a bundle with the file copy, `sentinel-ghidra.json` and the script. Run the script in Ghidra to write the verdict, the findings and the indicators into the program.
+
+Ghidra is Apache-2.0 and stays a separate program. It runs **outside** the sandbox: it reads the file in a normal Java process with network access. Nothing starts without a click, and the file leaves the sandbox only with that click.
+
+The auto-setup was checked with the real archives (Ghidra 12.2, 543 MB; Temurin JDK 25.0.5.1): download, SHA-256, unpack, marker and cleanup passed. That check ran on Linux; the Windows launcher `ghidraRun.bat` was not started in it.
+
+---
+
 ## ⬇️ Download
 
-The latest published build is **v1.2.2**:
+The latest published build is **v1.3.0**:
 
 **[github.com/dogenc/SENTINEL-F/releases/latest](https://github.com/dogenc/SENTINEL-F/releases/latest)**
 
@@ -227,7 +244,7 @@ The latest published build is **v1.2.2**:
 
 Windows 10/11, 64-bit. No Python needed. The builds are not code-signed yet, so SmartScreen may warn on first start: *More info → Run anyway*.
 
-The v1.3.0 features in this README are in the source tree. They are not in the v1.2.2 build.
+The v1.4.0 features in this README are in the source tree. The Ghidra bridge is not in the v1.3.0 build.
 
 ---
 
@@ -267,7 +284,7 @@ The tag starts the GitHub Windows build. It runs the full suite and the sandbox 
 
 ## 🧪 Tests
 
-There are **279 tests**. On Linux **256 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
+There are **321 tests**. On Linux **298 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
 
 ```bash
 python -m pytest tests -q
@@ -294,13 +311,14 @@ The false-alarm bundle is written locally and never sent automatically.
 
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
-**Neu in v1.3.0**
+**Neu in v1.4.0**
 - **Starttest:** Vier Sonden prüfen bei jedem Start, ob die Sandbox hält. Wenn eine durchkommt, wird keine Datei analysiert. Auf einer frischen Installation richtet der Starttest die Sandbox selbst ein.
 - **Entscheidungskarte:** Oben steht in klarer Sprache, was zu tun ist — zum Beispiel „DO NOT OPEN“. Dazu ein Text zum Weiterleiten und ein Ausdruck.
 - **Evidenz-Deckung:** Die App zeigt, wie viel des Urteils auf direkten Belegen beruht und welche Prüfungen fehlen.
 - **Falschmeldung:** Ein Klick speichert ein signiertes Paket mit Signalen und Hashes. Kein Dateiinhalt, kein Pfad, kein Dateiname.
 - **Archive:** 7z und ISO werden im Speicher entpackt. RAR-Einträge werden nur gelesen.
 - **Testviren und Bomben:** EICAR, GTUBE und XML-Bomben werden erkannt, zusätzlich zu Zip-, Bild- und Archivbomben.
+- **Ghidra (optional):** Das Panel **[G] GHIDRA** findet Ghidra und Java 25, öffnet die offiziellen Download-Seiten und richtet beides auf Wunsch im Datenordner ein (SHA-256 geprüft). Der Export schreibt Urteil, Befunde und IOCs als Paket für Ghidra. Ghidra läuft außerhalb der Sandbox.
 
 **Ehrliche Grenzen:** Kein Scanner findet jede Malware. „CLEAN“ heißt „kein bekanntes Signal“, nicht „sicher“. RAR-Inhalte werden nicht entpackt. Die Analyse ist statisch; nichts wird ausgeführt.
 
