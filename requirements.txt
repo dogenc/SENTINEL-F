@@ -44,6 +44,14 @@ yara-python>=4.5           # YARA-Regeln (resources/yara, DGKN_YARA_DIR)
 py7zr>=0.21                # 7z-Inhaltsverzeichnis (ohne Entpacken)
 #   Zstandard: ab Python 3.14 in der Standardbibliothek (compression.zstd)
 
+# ── Registry-, Ereignisprotokoll- und Browser-Spuren ────────────────────────
+regipy>=6.3                    # Registry-Hives: Autostarts, Dienste, Amcache, UserAssist
+python-evtx>=0.8.1             # Windows-Ereignisprotokolle (.evtx)
+PyYAML>=6.0                    # Sigma-Regeln (resources/sigma)
+
+# ── Android / macOS ─────────────────────────────────────────────────────────
+androguard>=4.1.4              # APK: Manifest, Rechte, Zertifikate
+
 # ── Postfach-Scan (optional) ─────────────────────────────────────────────────
 extract-msg>=0.48                             # Outlook .msg
 libpff-python>=20211114; sys_platform == "win32"   # Outlook .pst/.ost (unter Windows fertige Wheels)

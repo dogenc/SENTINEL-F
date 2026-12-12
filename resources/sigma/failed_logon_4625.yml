@@ -1,0 +1,20 @@
+title: Failed Windows logon
+id: sentinel-evtx-4625
+status: experimental
+description: A Windows logon attempt failed. One event is weak evidence; many events in a short time matter.
+author: SENTINEL-F
+date: 2026/12/12
+level: low
+tags:
+  - attack.credential_access
+  - attack.t1110
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+falsepositives:
+  - User typed a wrong password
+  - Expired password or disabled account

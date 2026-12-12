@@ -3,6 +3,10 @@ Create the README screenshots from the real app, with harmless demo files.
 
     python scripts/capture_screenshots.py [output-folder]
 
+Only the build screenshot (the dashboard):
+
+    SENTINEL_ONLY_SHOT=01-dashboard.png python scripts/capture_screenshots.py [output-folder]
+
 What it does
 ------------
 * Builds synthetic, harmless demo files (night photos with GPS, a 21 KB
@@ -41,6 +45,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "screenshots"
+# One screenshot for a release: analyse the demo zip bomb and capture the
+# dashboard only. All older screenshots are gone since v1.5.0.
+ONLY_SHOT = (os.environ.get("SENTINEL_ONLY_SHOT") or "").strip()
 
 # ─── Environment (must be set before config/settings is imported) ─────────────
 HEADLESS = sys.platform != "win32" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
@@ -572,6 +579,15 @@ def main():
     flow_out = {}          # results the later steps reuse
 
     def flow():
+        # ── 0 · One build screenshot: dashboard only ─────────────────
+        if ONLY_SHOT:
+            cap.load(demo["bomb"])
+            yield wait_for(lambda: cap.analysis_done(demo["bomb"]), 60000, "zip bomb analysis")
+            cap.goto(0)
+            yield delay(1200)
+            cap.shot(ONLY_SHOT)
+            return
+
         # ── 1 · Zip bomb: dashboard + threats ────────────────────────
         cap.load(demo["bomb"])
         yield wait_for(lambda: cap.analysis_done(demo["bomb"]), 60000, "zip bomb analysis")
@@ -844,7 +860,7 @@ def main():
     app.exec()
 
 
-ALL_SHOTS = [
+ALL_SHOTS = [ONLY_SHOT] if ONLY_SHOT else [
     "01-dashboard-zipbomb.png", "02-threats-zipbomb.png", "03-overview-disguised-exe.png",
     "04-dashboard-globe-gps.png", "05-sandbox-preview.png", "06-batch-scan.png",
     "07-history-cases.png", "08-watch-folder.png", "09-attack-matrix.png", "10-timeline.png",

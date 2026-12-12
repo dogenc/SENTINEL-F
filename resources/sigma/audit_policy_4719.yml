@@ -1,0 +1,19 @@
+title: System audit policy changed
+id: sentinel-evtx-4719
+status: experimental
+description: The audit policy changed. Turning auditing off is a common step before other actions.
+author: SENTINEL-F
+date: 2026/12/12
+level: medium
+tags:
+  - attack.defense_evasion
+  - attack.t1562.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4719
+  condition: selection
+falsepositives:
+  - Group Policy updates by an administrator

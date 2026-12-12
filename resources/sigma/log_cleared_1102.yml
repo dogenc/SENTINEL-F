@@ -1,0 +1,19 @@
+title: Windows security log cleared
+id: sentinel-evtx-1102
+status: experimental
+description: The Windows security log was cleared. Attackers do this to remove traces of their actions.
+author: SENTINEL-F
+date: 2026/12/12
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.t1070.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 1102
+  condition: selection
+falsepositives:
+  - Deliberate log rotation by an administrator

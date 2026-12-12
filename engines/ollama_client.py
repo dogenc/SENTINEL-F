@@ -8,6 +8,7 @@ Provides:
   - list_models()                : fetch installed models
   - analyze(report, file_kind)   : run forensic second-opinion (streamed)
   - chat(prompt, streamed=True)  : freeform forensic Q&A
+  - chat_with_tools(...)         : bounded read-only tool loop for local agents
 
 Uses only stdlib (urllib) — no external deps.
 """
@@ -20,6 +21,7 @@ from config.settings import (
     OLLAMA_KEEP_ALIVE, OLLAMA_NUM_PREDICT, OLLAMA_MAX_RESPONSE_CHARS,
     OLLAMA_MIN_FREE_RAM_MB, OLLAMA_RAM_HEADROOM_MB,
     OLLAMA_UNKNOWN_MODEL_RAM_MB, OLLAMA_MIN_FREE_VRAM_MB, OLLAMA_NUM_GPU,
+    OLLAMA_TOOL_ROUNDS, OLLAMA_MAX_TOOL_CALLS,
 )
 from core.resources import snapshot
 
@@ -51,6 +53,10 @@ Rules:
 
 class ResourceGuardError(RuntimeError):
     """The local model was not started because free RAM is too low."""
+
+
+class ToolsUnsupported(RuntimeError):
+    """The selected Ollama model does not support native tool calls."""
 
 
 @dataclass(frozen=True)
@@ -374,6 +380,199 @@ class OllamaClient:
             if on_token:
                 on_token(note)
         return "".join(full)
+
+    # ─── Tool calling ─────────────────────────────────────────────────────
+    @staticmethod
+    def _merge_tool_call(calls, call):
+        """Accumulate one streamed tool-call fragment."""
+        if not isinstance(call, dict):
+            return
+        fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+        index = fn.get("index", call.get("index"))
+        try:
+            index = int(index)
+        except (TypeError, ValueError):
+            index = len(calls)
+        entry = calls.setdefault(index, {
+            "id": str(call.get("id") or ""),
+            "name": "",
+            "args": {},
+            "raw": "",
+        })
+        name = fn.get("name") or call.get("name")
+        if name:
+            entry["name"] = str(name)[:80]
+        args = fn.get("arguments", call.get("arguments"))
+        if isinstance(args, dict):
+            entry["args"].update(args)
+        elif isinstance(args, str):
+            entry["raw"] += args
+
+    @classmethod
+    def _tool_calls(cls, calls):
+        out, seen = [], set()
+        for index in sorted(calls):
+            entry = calls[index]
+            if not entry.get("name"):
+                continue
+            args = dict(entry.get("args") or {})
+            raw = (entry.get("raw") or "").strip()
+            if raw:
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, dict):
+                        args.update(parsed)
+                except (TypeError, ValueError):
+                    args.setdefault("_raw", raw[:500])
+            key = (entry["name"], json.dumps(args, sort_keys=True, default=str))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"name": entry["name"], "arguments": args})
+        return out
+
+    def _chat_stream_once(self, messages, tools=None, on_token=None):
+        """One /api/chat turn. Returns (text, tool_calls)."""
+        status = self.guard_status(detailed=False)
+        if status.blocked:
+            raise ResourceGuardError(status.reason)
+
+        options = {
+            "temperature": OLLAMA_TEMPERATURE,
+            "num_ctx": 4096,
+            "num_predict": OLLAMA_NUM_PREDICT,
+        }
+        if status.num_gpu is not None:
+            options["num_gpu"] = status.num_gpu
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            "keep_alive": OLLAMA_KEEP_ALIVE,
+            "options": options,
+        }
+        if tools:
+            body["tools"] = tools
+        data = json.dumps(body).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.host}/api/chat",
+            data=data,
+            headers={"Content-Type": "application/json"},
+        )
+        chunks, calls = [], {}
+        written = 0
+        max_chars = max(1, int(OLLAMA_MAX_RESPONSE_CHARS))
+        try:
+            with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as response:
+                for raw_line in response:
+                    if not raw_line:
+                        continue
+                    try:
+                        chunk = json.loads(raw_line.decode("utf-8", errors="replace"))
+                    except Exception:
+                        continue
+                    if chunk.get("error"):
+                        raise RuntimeError(f"Ollama: {chunk['error']}")
+                    message = chunk.get("message") or {}
+                    token = message.get("content") or ""
+                    if token and written < max_chars:
+                        room = max_chars - written
+                        token = token[:room]
+                        chunks.append(token)
+                        written += len(token)
+                        if on_token:
+                            on_token(token)
+                    for call in message.get("tool_calls") or []:
+                        self._merge_tool_call(calls, call)
+                    if chunk.get("done"):
+                        break
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+            except Exception:
+                detail = ""
+            low = detail.lower()
+            if exc.code == 400 and "tool" in low and ("support" in low or "not supported" in low):
+                raise ToolsUnsupported(
+                    "This model does not support tool calls. Choose a model with "
+                    "tool support, for example llama3.1, qwen2.5 or mistral-nemo."
+                ) from None
+            raise RuntimeError(f"Ollama HTTP {exc.code}: {detail[:400] or exc.reason}") from None
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"Ollama connection failed: {exc.reason}") from None
+        except TimeoutError:
+            raise RuntimeError(f"Ollama did not answer within {OLLAMA_TIMEOUT} s.") from None
+        return "".join(chunks), self._tool_calls(calls)
+
+    def chat_with_tools(self, messages, tools, tool_runner,
+                        on_token=None, on_tool=None, max_rounds=None):
+        """Run a bounded local tool loop. The final turn always has no tools.
+
+        tool_runner(name, args) must return an object with a `.text` string or
+        a JSON-serializable dict. It only runs whitelisted, read-only tools.
+        """
+        rounds = OLLAMA_TOOL_ROUNDS if max_rounds is None else max(0, int(max_rounds))
+        max_calls = OLLAMA_MAX_TOOL_CALLS
+        conversation = [dict(m) for m in messages]
+        answer, used = [], 0
+
+        for round_no in range(rounds + 1):
+            use_tools = bool(tools) if (round_no < rounds and used < max_calls) else None
+            if use_tools is None and used:
+                conversation.append({
+                    "role": "user",
+                    "content": ("The tool phase is over. Answer now from the "
+                                "evidence already collected. Do not request more tools. "
+                                "Name what remains unverified."),
+                })
+            text, calls = self._chat_stream_once(conversation, use_tools, on_token)
+            if text:
+                answer.append(text)
+            if not calls or use_tools is None:
+                break
+
+            assistant = {"role": "assistant", "content": text or ""}
+            assistant["tool_calls"] = [{
+                "type": "function",
+                "function": {"index": i, "name": call["name"],
+                             "arguments": call["arguments"]},
+            } for i, call in enumerate(calls)]
+            conversation.append(assistant)
+
+            for call in calls:
+                name, args = call["name"], call["arguments"]
+                if used >= max_calls:
+                    result_text = json.dumps({
+                        "ok": False, "error": "tool-call limit reached",
+                    })
+                    outcome = None
+                else:
+                    try:
+                        outcome = tool_runner(name, args)
+                        result_text = getattr(outcome, "text", None)
+                        if not isinstance(result_text, str):
+                            result_text = json.dumps(outcome, ensure_ascii=False, default=str)
+                    except Exception as exc:
+                        outcome = None
+                        result_text = json.dumps({
+                            "ok": False,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
+                    used += 1
+                conversation.append({
+                    "role": "tool", "tool_name": name,
+                    "content": result_text[:8000],
+                })
+                if on_tool:
+                    try:
+                        on_tool(name, args, outcome)
+                    except Exception:
+                        pass
+
+        final = "".join(answer).strip()
+        if not final:
+            raise RuntimeError("The local model returned no answer.")
+        return final
 
     def unload(self):
         """Ask Ollama to remove the model from RAM and GPU now."""

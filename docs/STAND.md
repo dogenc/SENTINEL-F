@@ -99,6 +99,25 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   Begründung übersprungen, dieselben Proben laufen im AppContainer. Auf normalen PCs lief Low IL (Screenshots).
 - Doku-Pushes (`docs/**`, `*.md`, `LICENSE`, `NOTICE`) starten keinen Build (`paths-ignore`).
 
+## v1.5.0 (2026-12-12)
+- **Version:** `APP_VERSION = "1.5.0"`; die Titelleiste und die eine neue Aufnahme zeigen 1.5.0.
+- **Neue Analyzer:** Registry-Hives (regipy: Autostarts, Dienste, USB, Amcache, ShimCache, UserAssist,
+  ShellBags, RecentDocs), Windows-Ereignisprotokolle (python-evtx + 8 eigene Sigma-Regeln), Browser-Spuren
+  (Chromium/Firefox-Verlauf und Downloads, keine Cookies/Passwörter), APK (Manifest, Rechte, Zertifikat) und
+  Mach-O (Header, Dylibs, Signatur, Stack).
+- **capa (optional):** Knopf im Analyse-Reiter für PE/ELF; startet capa.exe nur auf Klick, außerhalb der
+  Sandbox, ohne Download. Nicht gefunden = klarer Hinweis.
+- **Lokale Agenten-Tools:** Der Ollama-Chat kann mit einem tool-fähigen Modell sieben lesende Werkzeuge
+  aufrufen (Dateiinfo, Hex, Strings, Byte-Suche, Entropie, Befunde, PE-Zusammenfassung). Kein Pfad vom
+  Modell, keine Schreib-, Netz- oder Shell-Funktion; 3 Runden, 8 Aufrufe, 6.000 Zeichen pro Ergebnis.
+  Das Standardmodell phi3 kann keine Tools; dann bleibt der normale Chat. Tests: `test_agent_tools.py`,
+  `test_agent.py`, `test_ollama_tools.py` (Tool-Schemas, Grenzen, Stream-Fragmente, Ablehnung ohne Tool-Support).
+- **Tests:** 386, davon 363 auf Linux grün und 23 Windows-only übersprungen.
+- **Screenshots:** alle 21 alten Bilder gelöscht; genau eine neue Aufnahme
+  `docs/screenshots/01-dashboard.png` aus der laufenden App.
+- **Release:** Branch `release/v1.5.0` gestartet; die Windows-CI baut Setup und Portable 1.5.0.
+  Ergebnis nach dem Lauf ergänzen.
+
 ## v1.4.3 (2026-12-12)
 - **Version:** `APP_VERSION = "1.4.3"`; Titelleisten, Bericht, YARA-Autor und beide Dialoge zeigen 1.4.3.
 - **Dialoge:** Bewegungsprofil und Vergleich zeigen unten links `SENTINEL-F v1.4.3`. Damit nennt jeder der
@@ -187,6 +206,7 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
+- **v1.5.0:** Branch `release/v1.5.0` gestartet (2026-12-12); CI-Ergebnis nach dem Lauf ergänzen.
 - **v1.4.3 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.3
   (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 49015514120); Build ohne Zertifikat unsigniert.
 - **v1.4.2 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.2

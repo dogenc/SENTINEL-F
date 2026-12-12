@@ -1,0 +1,19 @@
+title: Local Windows user created
+id: sentinel-evtx-4720
+status: experimental
+description: A local user account was created. Attackers add accounts to keep access.
+author: SENTINEL-F
+date: 2026/12/12
+level: medium
+tags:
+  - attack.persistence
+  - attack.t1136.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+falsepositives:
+  - Help desk and onboarding

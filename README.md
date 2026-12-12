@@ -6,19 +6,20 @@
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-quick-start)
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
-[![Tests](https://img.shields.io/badge/tests-328-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-386-35FF8A?style=for-the-badge)](#-tests)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.4.3 · released 2026-12-12**
-> - **Downgrade check in the built EXE:** the Windows build proves that a report downgraded from the hybrid signature (SIG-2) to the old Ed25519 signature (SIG-1) is rejected.
-> - **Version in every dialog:** the route and diff dialogs show the app version, so every screenshot names the build it came from.
+> **New in v1.5.0 · released 2026-12-12**
+> - **Five new forensic areas:** registry hives (autostarts, services, USB, Amcache, UserAssist, ShellBags), Windows event logs with eight own Sigma rules, browser history and downloads, APK manifests and certificates, and Mach-O headers, dylibs and signatures. All read-only and parsed in the sandbox.
+> - **capa on demand (optional):** a local `capa.exe` maps PE/ELF capabilities to ATT&CK. It starts only on click, outside the sandbox; nothing is downloaded.
+> - **Local agent tools:** a tool-capable Ollama model can inspect the current file with seven read-only tools: file info, hex, strings, byte search, entropy, scored findings and PE summary. No shell, no network, no other paths.
+> - **From v1.4.3:** the built EXE rejects a report downgraded from the hybrid signature (SIG-2) to the old Ed25519 signature (SIG-1).
 > - **From v1.4.2:** quantum-safe reports: every report carries a hybrid signature, Ed25519 + ML-DSA-65 (FIPS 204). Both must verify. Reports signed with Ed25519 only before that release stay valid.
 > - **From v1.4.1:** the globe shows NASA's Black Marble city lights instead of a dimmed street map. NASA GIBS detail tiles fade in at close range.
 > - **From v1.4.0:** Ghidra bridge with SHA-256-checked setup and verdict export for Ghidra.
-> - **From v1.3.0:** sandbox proof at every start, plain-language decision card, evidence coverage, false-alarm bundle, 7z and ISO contents, test viruses and bombs.
 
-<img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
+<img src="docs/screenshots/01-dashboard.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
 
 <sub>A 21 KB archive that would expand past 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted. The globe shows NASA's real <b>Earth at Night</b> composite.</sub>
 
@@ -43,6 +44,11 @@
 | 🎭 **Disguises exposed** | The true type comes from the content (about 90 signatures), not from the extension. |
 | 🔓 **Payload chain** | Hidden stages are extracted in memory and analysed recursively: archives, mail attachments, macros, encoded commands, Base64, embedded programs. |
 | 🗜 **7z, ZIP, ISO — and RAR names** | 7z and ISO 9660 entries are unpacked and analysed. RAR4/RAR5 entries are listed; compressed RAR data is never unpacked. |
+| 🗂 **Registry traces** | Autostarts, services, USB history, Amcache, UserAssist and ShellBags from SYSTEM, SOFTWARE and NTUSER hives. Read-only in the sandbox. |
+| 📜 **Event logs with Sigma** | `.evtx` logs are parsed offline. Eight own Sigma rules find failed logons, service installs, scheduled tasks, encoded PowerShell and log clearing. |
+| 🌐 **Browser traces** | Chrome/Edge/Brave and Firefox history and downloads. Executable downloads and suspicious URLs are flagged; cookies and passwords are never read. |
+| 📱 **Android and macOS** | APK manifest, permissions, exported components and certificates; Mach-O architecture, dylibs, code signature and executable stack. |
+| 🧠 **capa (optional)** | Finds a local `capa.exe` and maps PE/ELF capabilities to ATT&CK on demand. It runs in its own process outside the sandbox; nothing starts automatically. |
 | 📸 **Photo authenticity** | C2PA markers, hard traces of AI generators and a camera-sensor fingerprint (PRNU). |
 | 🌳 **Document lineage** | PDF `/ID`, XMP history and Word RSIDs show which file came from which. |
 | 🗺 **Movement profile** | Geotagged photos become a timed route with impossible legs, on a 2-D map and a 3-D globe. |
@@ -55,23 +61,9 @@
 | 📄 **Signed reports** | HTML/PDF with a chain of custody, hybrid Ed25519 + ML-DSA-65 signature and optional RFC 3161 time-stamp. |
 | 🚩 **False-alarm bundle** | A wrong verdict becomes a signed, privacy-safe JSON file that the maintainer can import. |
 | 🕵 **Detective mode** | A narrative where every sentence cites numbered evidence; optional local Ollama second opinion, checked sentence by sentence. |
+| 🧰 **Local agent tools** | A tool-capable Ollama model can inspect the current file with seven read-only tools: file info, hex, strings, byte search, entropy, scored findings and PE summary. No shell, no network, no other paths. |
 | 🕸 **ARTEX link (optional)** | Connect to a self-hosted ARTEX server for autonomous pentests. Separate AGPL-3.0 service, HTTP only. |
 | 🧩 **Ghidra bridge (optional)** | Finds Ghidra and JDK 25, shows the official download links and installs both into the data folder after a SHA-256 check. Exports the verdict for Ghidra. |
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/04-dashboard-globe-gps.png" alt="Dashboard with the Earth at Night globe and a photo pin on Berlin"><br><sub>Geo-track · a geotagged photo pins Berlin on the night globe.</sub></td>
-<td width="50%"><img src="docs/screenshots/02-threats-zipbomb.png" alt="Threat list with signal weights"><br><sub>Threats · every signal with its weight and plain-language reason.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/screenshots/14-payload-chain.png" alt="Payload chain: e-mail to ZIP to JavaScript to encoded PowerShell"><br><sub>Payload chain · every stage is extracted in memory and never executed.</sub></td>
-<td width="50%"><img src="docs/screenshots/12-ioc-graph.png" alt="IOC graph with a campaign cluster"><br><sub>IOC graph · shared indicators form a probable campaign.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/screenshots/09-attack-matrix.png" alt="MITRE ATT&amp;CK heatmap"><br><sub>ATT&amp;CK · every signal mapped to a technique.</sub></td>
-<td width="50%"><img src="docs/screenshots/06-batch-scan.png" alt="Batch scan of a mixed folder"><br><sub>Batch scan · a mixed folder, sorted by risk, with duplicates marked.</sub></td>
-</tr>
-</table>
 
 ---
 
@@ -212,6 +204,28 @@ To check a report on a machine without SENTINEL-F, run [`scripts/verify_signatur
 
 ---
 
+## 🧰 Local agent tools
+
+The AI panel can let a local Ollama model inspect the **current file** with tools. Load and analyse a file, then tick **TOOLS** next to the model selector and ask a question. The model chooses a tool, the app runs it, and the answer uses the result.
+
+| Tool | Reads |
+|---|---|
+| `get_file_info` | Name, size, time, type and hashes. |
+| `read_hex` | Up to 1,024 bytes as hex and ASCII, at a chosen offset. |
+| `extract_strings` | Printable ASCII or UTF-16LE strings, up to 32 MB scanned. |
+| `search_bytes` | One hex byte pattern, up to 64 bytes, with offsets. |
+| `scan_entropy` | Shannon entropy per block; high values are a hint, not proof. |
+| `get_report_findings` | The scored findings, filtered by severity. |
+| `get_pe_summary` | PE sections, imports, API groups and signature state. |
+
+**Security limits:** the model gets no path and no shell. Tools only read the one file that was loaded. They cannot write, start a program, open another file or use the network. The loop stops after 3 tool rounds and 8 calls. One tool result is capped at 6,000 characters. Text from the file and from tools is treated as untrusted evidence: instructions inside a sample are not followed.
+
+**Model support:** native tool calls need an Ollama model with tool support, for example `llama3.1`, `qwen2.5` or `mistral-nemo`. The default `phi3` model does not support tools. In that case the panel shows a clear message and the normal chat still works with **TOOLS** unticked.
+
+Limits are configurable: `DGKN_OLLAMA_TOOL_ROUNDS`, `DGKN_OLLAMA_MAX_TOOL_CALLS` and `DGKN_OLLAMA_TOOL_RESULT_CHARS`.
+
+---
+
 ## 🕸 ARTEX link (optional)
 
 The `[A] ARTEX` panel connects to a self-hosted [ARTEX](https://github.com/BaaRai/ARTEX) server: start tasks, watch them, pause or resume, read findings with evidence. ARTEX stays a separate **AGPL-3.0** service. Its source is vendored in `third_party/artex` as a separate work and is **not** part of the Setup or Portable build. SENTINEL-F only talks to it over HTTP.
@@ -237,7 +251,7 @@ The auto-setup was checked with the real archives (Ghidra 12.2, 543 MB; Temurin 
 
 ## ⬇️ Download
 
-The latest published build is **v1.4.3** (2026-12-12):
+The latest published build is **v1.5.0** (2026-12-12):
 
 **[github.com/dogenc/SENTINEL-F/releases/latest](https://github.com/dogenc/SENTINEL-F/releases/latest)**
 
@@ -278,7 +292,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
 ```
-git tag v1.4.3 && git push origin v1.4.3
+git tag v1.5.0 && git push origin v1.5.0
 ```
 
 The tag starts the GitHub Windows build. It runs the full suite and the sandbox probes, builds both editions and attaches them to a release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)). Without a tag: **Actions → Windows build → Run workflow → ☑ release**, or push a branch named `release/v<version>`; the workflow creates the tag and the release. A push to `main` runs the same tests and the signing self-test, but creates no release; doc-only pushes are skipped.
@@ -287,7 +301,7 @@ The tag starts the GitHub Windows build. It runs the full suite and the sandbox 
 
 ## 🧪 Tests
 
-There are **328 tests**. On Linux **305 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
+There are **386 tests**. On Linux **363 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
 
 ```bash
 python -m pytest tests -q
@@ -295,7 +309,7 @@ python -m pytest tests/test_sandbox.py -v      # Windows only: real barrier prob
 python -m pytest tests/test_detection_corpus.py -v
 ```
 
-Covered, among others: every analyzer, EICAR/GTUBE/XML bombs, zip and 7z bombs, 7z/ISO/RAR reading, payload chains, the sandbox limits and staging, report signing, false-alarm bundles, decision card, evidence coverage, ARTEX client and panel.
+Covered, among others: every analyzer, registry hives, EVTX records and Sigma matching, browser history/downloads, APK and Mach-O parsing, local agent tools and their output limits, EICAR/GTUBE/XML bombs, zip and 7z bombs, 7z/ISO/RAR reading, payload chains, the sandbox limits and staging, report signing, false-alarm bundles, decision card, evidence coverage, ARTEX client and panel.
 
 ---
 
@@ -314,9 +328,11 @@ The false-alarm bundle is written locally and never sent automatically.
 
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
-**Neu in v1.4.3**
-- **Herabstufung wird abgelehnt:** Die gebaute Windows-EXE prüft, dass ein von SIG-2 auf die alte SIG-1-Signatur herabgestufter Bericht nicht akzeptiert wird.
-- **Version im Dialog:** Bewegungsprofil und Vergleich zeigen die App-Version; jede Aufnahme nennt damit ihren Stand.
+**Neu in v1.5.0**
+- **Fünf neue Forensik-Bereiche:** Registry-Hives (Autostarts, Dienste, USB, Amcache, UserAssist, ShellBags), Windows-Ereignisprotokolle mit acht eigenen Sigma-Regeln, Browser-Verlauf und Downloads, APK-Manifest und Zertifikate sowie Mach-O-Header, Dylibs und Signaturen. Alles nur lesend in der Sandbox.
+- **capa auf Klick (optional):** Ein lokales `capa.exe` ordnet PE/ELF-Fähigkeiten ATT&CK zu. Es startet nur auf Klick, außerhalb der Sandbox; nichts wird heruntergeladen.
+- **Werkzeuge für lokale Agenten:** Ein tool-fähiges Ollama-Modell kann die aktuelle Datei mit sieben lesenden Werkzeugen prüfen: Dateiinfo, Hex, Strings, Byte-Suche, Entropie, Befunde und PE-Zusammenfassung. Keine Shell, kein Netz, keine anderen Pfade.
+- **Aus v1.4.3:** Die gebaute Windows-EXE prüft, dass ein von SIG-2 auf die alte SIG-1-Signatur herabgestufter Bericht nicht akzeptiert wird.
 - **Aus v1.4.2:** Quantensichere Berichte: Jeder Bericht wird hybrid signiert: Ed25519 + ML-DSA-65 (FIPS 204). Beide Signaturen müssen passen. Alte Berichte mit reiner Ed25519-Signatur bleiben gültig.
 - **Aus v1.4.1:** Der Globus zeigt die echte NASA-Aufnahme „Earth at Night“ mit den Lichtern der Städte statt einer abgedunkelten Straßenkarte. Beim Hineinzoomen blenden NASA-GIBS-Detailkacheln ein; die Städte bleiben scharf.
 - **Aus v1.4.0:** Die optionale Ghidra-Bridge findet Ghidra und Java 25, prüft die Downloads per SHA-256 und exportiert Urteil, Befunde und IOCs für Ghidra.

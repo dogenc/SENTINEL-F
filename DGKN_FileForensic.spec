@@ -15,6 +15,7 @@ datas = [
     (str(PROJECT / "resources" / "cesium_globe.html"), "resources"),
     (str(PROJECT / "resources" / "earth_night.jpg"),   "resources"),
     (str(PROJECT / "resources" / "yara"),              "resources/yara"),
+    (str(PROJECT / "resources" / "sigma"),             "resources/sigma"),
     (str(PROJECT / "resources" / "sentinel.ico"),      "resources"),
     (str(PROJECT / "resources" / "sentinel.png"),      "resources"),
 ]
@@ -81,6 +82,20 @@ hiddenimports = [
     "yara",
     "py7zr",
     "LnkParse3",
+    # Registry, EVTX/Sigma, Browser, Android
+    "regipy",
+    "regipy.registry",
+    "regipy.plugins",
+    "regipy.plugins.amcache",
+    "regipy.plugins.system",
+    "regipy.plugins.ntuser",
+    "Evtx",
+    "Evtx.Evtx",
+    "yaml",
+    "androguard",
+    "androguard.core.apk",
+    "androguard.core.axml",
+    "androguard.core.dex",
     "core.filetype",
     "engines.analyzers",
     # Project
@@ -111,6 +126,9 @@ hiddenimports = [
 from PyInstaller.utils.hooks import collect_submodules
 for _pkg in ("config", "core", "engines", "gui"):
     hiddenimports += [m for m in collect_submodules(_pkg) if not m.endswith("local_secrets")]
+# Third-party parsers load some modules by name at runtime.
+for _pkg in ("regipy.plugins", "androguard.core", "Evtx"):
+    hiddenimports += collect_submodules(_pkg)
 
 a = Analysis(
     ["main.py"],

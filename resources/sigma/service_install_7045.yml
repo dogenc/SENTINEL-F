@@ -1,0 +1,20 @@
+title: New Windows service installed
+id: sentinel-evtx-7045
+status: experimental
+description: A new service was installed. Malware uses services for persistence and to start with SYSTEM rights.
+author: SENTINEL-F
+date: 2026/12/12
+level: medium
+tags:
+  - attack.persistence
+  - attack.privilege_escalation
+  - attack.t1543.003
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+  condition: selection
+falsepositives:
+  - Software and driver installation

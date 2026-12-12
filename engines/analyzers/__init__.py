@@ -16,6 +16,11 @@ from .sqlite import SqliteAnalyzer
 from .yara_scan import YaraAnalyzer
 from .photo import PhotoAnalyzer
 from .lineage import LineageAnalyzer
+from .registry import RegistryAnalyzer
+from .evtx import EvtxAnalyzer
+from .apk import ApkAnalyzer
+from .macho import MachOAnalyzer
+from .browser import BrowserAnalyzer
 
 
 def default_analyzers():
@@ -26,12 +31,17 @@ def default_analyzers():
         ArchiveAnalyzer(),
         PEAnalyzer(),
         ElfAnalyzer(),
+        RegistryAnalyzer(),
+        EvtxAnalyzer(),
+        ApkAnalyzer(),
+        MachOAnalyzer(),
         ScriptAnalyzer(),
         WebAnalyzer(),
         LnkAnalyzer(),
         RtfAnalyzer(),
         EmailAnalyzer(),
         SqliteAnalyzer(),
+        BrowserAnalyzer(),
         YaraAnalyzer(),
     ]
 

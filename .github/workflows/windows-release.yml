@@ -222,9 +222,24 @@ jobs:
           body: |
             ## 🛰️ SENTINEL-F · File-forensic intelligence suite by DGKN@Labs
 
-            ### 🔏 Downgrade protection (new in v1.4.3)
+            ### 🔬 Five new forensic areas (new in v1.5.0)
+            - **Registry traces:** autostarts, services, USB history, Amcache, UserAssist, ShellBags and RecentDocs from SYSTEM, SOFTWARE and NTUSER hives, read-only in the sandbox.
+            - **Event logs with Sigma:** `.evtx` logs are parsed offline; eight own Sigma rules find failed logons, service installs, scheduled tasks, encoded PowerShell and log clearing.
+            - **Browser traces:** Chrome/Edge/Brave and Firefox history and downloads; executable downloads and suspicious URLs are flagged. Cookies and passwords are never read.
+            - **Android and macOS:** APK manifest, permissions, exported components and certificates; Mach-O architecture, dylibs, code signature and executable stack.
+            - **capa (optional):** finds a local `capa.exe` and maps PE/ELF capabilities to ATT&CK on click, outside the sandbox. Nothing is downloaded or started automatically.
+
+            ### 🧰 Local agent tools (new in v1.5.0)
+            - A tool-capable Ollama model can inspect the current file with seven read-only tools: file info, hex, strings, byte search, entropy, scored findings and PE summary.
+            - The model never gets a path, shell, network or write access. The loop stops after 3 rounds, 8 calls and 6,000 characters per result.
+            - The default `phi3` model cannot call tools; the normal chat stays available.
+
+            ### 📸 One build screenshot
+            - All older screenshots were removed. The README shows one screenshot from the v1.5.0 build.
+
+            ### 🔏 Downgrade protection (v1.4.3)
             - The built Windows EXE verifies a hybrid report and a legacy SIG-1 report, then rejects a report downgraded from SIG-2 to SIG-1. The build fails if this check fails.
-            - The route and diff dialogs show the app version, and all 21 screenshots were remade on v1.4.3.
+            - The route and diff dialogs show the app version.
 
             ### 🔐 Hybrid report signatures (new in v1.4.2)
             - Every report now carries two signatures: Ed25519 and ML-DSA-65 (FIPS 204). Verification needs both, so a future quantum computer cannot forge a report with the classical key alone.

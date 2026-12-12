@@ -1,7 +1,7 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.4.3  by DGKN@Labs  2026                ║
+║                    v1.5.0  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
@@ -10,8 +10,9 @@ from pathlib import Path
 APP_NAME       = "DGKN@Labs-FileForensic"
 # v1.4.2: reports are signed with Ed25519 + ML-DSA-65 (hybrid, old SIG-1 files still verify).
 # v1.4.3: the route and diff dialogs show the version; the built EXE rejects a downgrade to SIG-1.
-# Built and published from branch release/v1.4.3.
-APP_VERSION    = "1.4.3"
+# v1.5.0: five new forensic analyzers, the optional capa bridge and seven read-only tools for local agents.
+# Built and published from branch release/v1.5.0.
+APP_VERSION    = "1.5.0"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
 APP_AUTHOR     = "DGKN@Labs"
@@ -133,6 +134,11 @@ if OLLAMA_KEEP_ALIVE.isdigit():
     OLLAMA_KEEP_ALIVE = int(OLLAMA_KEEP_ALIVE)
 OLLAMA_NUM_PREDICT = _env_int("DGKN_OLLAMA_NUM_PREDICT", 512)
 OLLAMA_MAX_RESPONSE_CHARS = _env_int("DGKN_OLLAMA_MAX_RESPONSE_CHARS", 100_000)
+# Read-only tool calls for the local agent. Rounds = model turns that may call
+# tools; the final turn never gets tools, so the model must answer.
+OLLAMA_TOOL_ROUNDS = min(10, max(0, _env_int("DGKN_OLLAMA_TOOL_ROUNDS", 3)))
+OLLAMA_MAX_TOOL_CALLS = min(32, max(1, _env_int("DGKN_OLLAMA_MAX_TOOL_CALLS", 8)))
+OLLAMA_TOOL_RESULT_CHARS = min(20_000, max(1000, _env_int("DGKN_OLLAMA_TOOL_RESULT_CHARS", 6000)))
 # 0 = derive the RAM requirement from the model size and OLLAMA_RAM_HEADROOM_MB.
 # A positive value raises the minimum in MB; it never lowers the model need.
 OLLAMA_MIN_FREE_RAM_MB = _env_int("DGKN_OLLAMA_MIN_FREE_RAM_MB", 0)
@@ -343,6 +349,41 @@ SCORE_WEIGHTS = {
     "sqlite_journal":          2,
     "sqlite_known_db":         0,
     "sqlite_unreadable":       0,
+    # Registry-Spuren
+    "registry_run_key":       18,
+    "registry_service":       18,
+    "registry_usb":            0,
+    "registry_amcache":        0,
+    "registry_userassist":     0,
+    "registry_shellbag":       0,
+    "registry_unreadable":     0,
+    # Windows-Ereignisprotokoll (Sigma-Treffer)
+    "evtx_match":             15,
+    "evtx_events":             0,
+    "evtx_parse_error":        0,
+    # Browser-Spuren
+    "browser_download_executable": 18,
+    "browser_suspicious_url":  6,
+    "browser_history":         0,
+    "browser_credentials_store": 0,
+    "browser_unreadable":      0,
+    # Android-Apps
+    "apk_permission_dangerous": 12,
+    "apk_debuggable":          8,
+    "apk_cleartext":           4,
+    "apk_exported_component":  3,
+    "apk_native_lib":          0,
+    "apk_embedded_archive":   10,
+    "apk_unsigned":            6,
+    "apk_url":                 0,
+    "apk_parse_error":         0,
+    # macOS-Programme
+    "macho_unsigned":          6,
+    "macho_suspicious_dylib": 25,
+    "macho_exec_stack":        8,
+    "macho_fat":               0,
+    "macho_url":               0,
+    "macho_parse_error":       0,
     # YARA
     "yara_match":             30,
     "yara_timeout":            0,

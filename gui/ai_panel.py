@@ -4,18 +4,34 @@
 ╚══════════════════════════════════════════════════════════════╝
 """
 import datetime
+import json
 import threading
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QTextCursor
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPlainTextEdit, QLineEdit,
-    QPushButton, QFrame, QComboBox, QMessageBox
+    QPushButton, QFrame, QComboBox, QCheckBox, QMessageBox
 )
 
 from config.settings import T, FONT_MONO, OLLAMA_MODEL
-from engines.ollama_client import OllamaClient
+from engines.ollama_client import OllamaClient, ToolsUnsupported
 from engines import detective
+
+
+def format_tool_event(name, args, outcome=None):
+    """One compact transcript block for a tool call and its result."""
+    try:
+        args_txt = json.dumps(args or {}, ensure_ascii=False)
+    except Exception:
+        args_txt = str(args)
+    if outcome is None:
+        body = "[not executed: tool-call limit reached]"
+    else:
+        body = getattr(outcome, "text", None) or str(outcome)
+    if len(body) > 1400:
+        body = body[:1400] + "…"
+    return f"\n[TOOL] {name}({args_txt[:180]})\n{body}\n"
 
 
 def format_resource_status(status):
@@ -52,6 +68,7 @@ class _Bridge(QObject):
     models  = pyqtSignal(list)
     unloaded = pyqtSignal(str, bool)
     resources = pyqtSignal(object)
+    tool = pyqtSignal(str)
 
 
 class AIPanel(QWidget):
@@ -74,6 +91,7 @@ class AIPanel(QWidget):
         self.bridge.models.connect(self._on_models)
         self.bridge.unloaded.connect(self._on_unloaded)
         self.bridge.resources.connect(self._on_resources)
+        self.bridge.tool.connect(self._on_tool_event)
 
         self._build()
         self._resource_timer = QTimer(self)
@@ -157,6 +175,20 @@ class AIPanel(QWidget):
         )
         self.btn_unload.clicked.connect(self._unload_model)
         cfg_lay.addWidget(self.btn_unload)
+
+        self.chk_tools = QCheckBox("TOOLS")
+        self.chk_tools.setChecked(False)
+        self.chk_tools.setToolTip(
+            "Let a tool-capable local model inspect the current file with "
+            "read-only tools: file info, hex, strings, byte search, entropy, "
+            "scored findings, PE summary.\n"
+            "No network, no writes, no shell, no other paths. Tool text is "
+            "untrusted evidence.\n"
+            "Needs a model with tool support, for example llama3.1, qwen2.5 "
+            "or mistral-nemo. The default phi3 model does not support tools."
+        )
+        self.chk_tools.setEnabled(False)
+        cfg_lay.addWidget(self.chk_tools)
 
         root.addWidget(cfg_frame)
 
@@ -375,6 +407,7 @@ class AIPanel(QWidget):
         self._context = {}
         self.btn_analyze.setEnabled(bool(result and result.get("ok")))
         self.btn_detective.setEnabled(bool(result and result.get("ok")))
+        self.chk_tools.setEnabled(bool(result and result.get("ok")))
 
     def set_context(self, similar=None, previous=None, case_rows=None):
         """Vom Hauptfenster: ähnliche/frühere Dateien und Fall-Geschwister als zusätzliche Belege."""
@@ -389,6 +422,8 @@ class AIPanel(QWidget):
         self._context = {}
         self.btn_analyze.setEnabled(False)
         self.btn_detective.setEnabled(False)
+        self.chk_tools.setChecked(False)
+        self.chk_tools.setEnabled(False)
 
     # ─── Detektiv ────────────────────────────────────────────────────
     def run_detective(self):
@@ -424,7 +459,8 @@ class AIPanel(QWidget):
         self.txt.moveCursor(QTextCursor.MoveOperation.End)
         self._answer_start = len(self.txt.toPlainText())
         self._busy = True
-        for b in (self.btn_analyze, self.btn_send, self.btn_detective, self.btn_unload):
+        for b in (self.btn_analyze, self.btn_send, self.btn_detective,
+                  self.btn_unload, self.chk_tools):
             b.setEnabled(False)
 
         def worker():
@@ -456,6 +492,7 @@ class AIPanel(QWidget):
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
         self.btn_unload.setEnabled(False)
+        self.chk_tools.setEnabled(False)
 
         def worker():
             try:
@@ -482,9 +519,13 @@ class AIPanel(QWidget):
         self.client.model = model
 
         self._write_user(text)
-        self._write_system_inline("▸ SENTINEL-F: ")
 
-        # Mit geladenem Befund: Frage wird gegen die Beweisliste beantwortet und geprüft
+        # Mit geladenem Befund: read-only Tools oder die geprüfte Beweisliste
+        if (self._last_result and self._last_result.get("ok")
+                and self.chk_tools.isChecked()):
+            self._run_agent_chat(text)
+            return
+        self._write_system_inline("▸ SENTINEL-F: ")
         if self._last_result and self._last_result.get("ok"):
             ev = self.evidence()
             self._stream_llm(detective.llm_prompt(ev, question=text), ev)
@@ -508,6 +549,7 @@ class AIPanel(QWidget):
         self.btn_analyze.setEnabled(False)
         self.btn_send.setEnabled(False)
         self.btn_unload.setEnabled(False)
+        self.chk_tools.setEnabled(False)
 
         def worker():
             try:
@@ -517,11 +559,55 @@ class AIPanel(QWidget):
                 self.bridge.failed.emit(str(e))
         threading.Thread(target=worker, daemon=True).start()
 
+    def _run_agent_chat(self, question):
+        """Chat with the local model and its read-only forensic tools."""
+        if self._busy or not (self._last_result and self._last_result.get("ok")):
+            return
+        model = self.cb_model.currentText().strip() or OLLAMA_MODEL
+        self.client.model = model
+        from core.agent import run_agent
+
+        self._write_system(
+            f"─── LOCAL AGENT  ·  {model}  ·  read-only tools  ·  "
+            f"{datetime.datetime.now().strftime('%H:%M:%S')}  ────────"
+        )
+        self._refresh_resources()
+        self._busy = True
+        for b in (self.btn_analyze, self.btn_send, self.btn_detective,
+                  self.btn_unload, self.chk_tools):
+            b.setEnabled(False)
+
+        result = self._last_result
+
+        def worker():
+            try:
+                run_agent(
+                    self.client, question, result,
+                    on_token=lambda t: self.bridge.token.emit(t),
+                    on_tool=lambda n, a, o: self.bridge.tool.emit(
+                        format_tool_event(n, a, o)),
+                )
+                self.bridge.done.emit()
+            except ToolsUnsupported as exc:
+                self.bridge.tool.emit(f"\n[TOOLS] {exc}\n")
+                self.bridge.failed.emit(
+                    "Tool calls are unavailable for this model. Uncheck TOOLS "
+                    "to ask without tools, or select llama3.1 / qwen2.5."
+                )
+            except Exception as exc:
+                self.bridge.failed.emit(str(exc))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_tool_event(self, text):
+        self.txt.appendPlainText(text)
+
     def _unload_model(self):
         if self._busy:
             return
         self._busy = True
-        for b in (self.btn_analyze, self.btn_send, self.btn_detective, self.btn_unload):
+        for b in (self.btn_analyze, self.btn_send, self.btn_detective,
+                  self.btn_unload, self.chk_tools):
             b.setEnabled(False)
 
         def worker():
@@ -570,6 +656,7 @@ class AIPanel(QWidget):
         self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_send.setEnabled(True)
         self.btn_unload.setEnabled(True)
+        self.chk_tools.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self._refresh_resources()
 
     def _on_done(self):

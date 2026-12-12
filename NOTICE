@@ -35,6 +35,29 @@ These terms only protect the attribution. They do not restrict how the
 program may be used.
 
 
+THIRD-PARTY COMPONENTS
+======================
+
+SENTINEL-F uses these libraries under their own licenses. The full license
+texts are in the installed packages and in their source repositories.
+
+- regipy (MIT) — https://github.com/mkorman90/regipy
+  Registry hive parsing (autostarts, services, Amcache, UserAssist).
+- python-evtx (Apache-2.0) — https://github.com/williballenthin/python-evtx
+  Windows event log parsing.
+- PyYAML (MIT) — https://github.com/yaml/pyyaml
+  Reading the Sigma YAML rules in resources/sigma.
+- androguard (Apache-2.0) — https://github.com/androguard/androguard
+  APK manifest and certificate parsing.
+
+The Sigma rules in resources/sigma are part of SENTINEL-F and are licensed
+under GPL-3.0-or-later. They are not a copy of the SigmaHQ rule set.
+
+capa is an optional separate program by Mandiant (Apache-2.0). It is not
+bundled and is not downloaded automatically. If the user installs it, it
+runs in its own process outside the SENTINEL-F sandbox.
+
+
 HOW THIS SOFTWARE WAS MADE
 ==========================
 

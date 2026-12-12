@@ -1,0 +1,28 @@
+title: PowerShell script block with encoded command
+id: sentinel-evtx-4104
+status: experimental
+description: A PowerShell script block contains an encoded command or a hidden download. This hides the real code from plain reading.
+author: SENTINEL-F
+date: 2026/12/12
+level: high
+tags:
+  - attack.execution
+  - attack.defense_evasion
+  - attack.t1059.001
+  - attack.t1027
+logsource:
+  product: windows
+  service: powershell
+detection:
+  encoded:
+    EventID: 4104
+    ScriptBlockText|contains: -EncodedCommand
+  short_encoded:
+    EventID: 4104
+    ScriptBlockText|contains: ' -enc '
+  download:
+    EventID: 4104
+    ScriptBlockText|contains: DownloadString
+  condition: encoded or short_encoded or download
+falsepositives:
+  - Administration scripts that use encoded commands on purpose

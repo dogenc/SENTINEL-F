@@ -35,6 +35,8 @@ FAMILY_LABELS = {
     "archive": "Archiv/Zipbomb", "pe": "Windows-Programm", "elf": "Linux-Programm", "script": "Skript",
     "web": "Web/Phishing", "lnk": "Verknüpfung", "rtf": "RTF-Exploit", "email": "E-Mail",
     "yara": "YARA", "baseline": "Datei-Tarnung/IOCs", "sqlite": "Datenbank", "sandbox": "Sandbox",
+    "registry": "Registry-Spuren", "evtx": "Windows-Ereignisprotokoll",
+    "browser": "Browser-Spuren", "apk": "Android-App", "macho": "macOS-Programm",
 }
 
 

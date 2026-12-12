@@ -64,7 +64,11 @@ class AnalysisView(QWidget):
         self.btn_report.setToolTip("Forensic report (HTML/PDF) with chain of custody")
         self.btn_report.clicked.connect(lambda: self.export_report())
 
-        for b in (self.btn_report, self.btn_export_json, self.btn_export_txt):
+        self.btn_capa = QPushButton("CAPA")
+        self.btn_capa.setToolTip("Optional capa capability scan for PE/ELF. Runs in its own process, outside the sandbox.")
+        self.btn_capa.clicked.connect(self._open_capa)
+
+        for b in (self.btn_report, self.btn_capa, self.btn_export_json, self.btn_export_txt):
             b.setEnabled(False)
             top.addWidget(b)
 
@@ -251,11 +255,25 @@ class AnalysisView(QWidget):
         lay.addWidget(self.txt_raw)
         return w
 
+    def _open_capa(self):
+        """Open the optional capa dialog. Nothing runs until the user presses RUN."""
+        path = getattr(self, "_path", None)
+        if not path:
+            return
+        try:
+            from .capa_dialog import CapaDialog
+            CapaDialog(self, path).exec()
+        except Exception as exc:
+            QMessageBox.warning(self, "capa", f"capa dialog failed: {exc}")
+
     # ─────────────────────────────────────────────────────────────────
     # Public API
     # ─────────────────────────────────────────────────────────────────
     def load_result(self, result):
         self._result = result
+        self._path = (result.get("file") or {}).get("path")
+        subtype = (result.get("filetype") or {}).get("subtype")
+        self.btn_capa.setEnabled(bool(self._path) and subtype in ("pe", "elf"))
         self.btn_export_json.setEnabled(True)
         self.btn_export_txt.setEnabled(True)
         self.btn_report.setEnabled(True)
