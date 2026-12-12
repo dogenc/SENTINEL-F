@@ -151,7 +151,17 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
    „Ghidra – Windows-Prüfung (offen)“ oben. Der echte Download lief bisher nur auf Linux.
 
 ## Nächste Feature-Ideen (Reihenfolge)
-1. Zeitleisten-Widersprüche optional als (niedrig gewichtetes) Signal in den Score übernehmen
+1. **Ghidra unter Windows prüfen** (klein): Auto-Setup, Marker, Start und Export auf einem echten PC testen.
+   Der echte Download lief nur auf Linux. Erst danach ist die neue Funktion belegt.
+2. **Setup und EXE signieren** (mittel, kostet ein Zertifikat): Windows zeigt sonst SmartScreen-Warnungen.
+   Eine Signatur macht Herkunft und Unverändertheit prüfbar – wichtig für Behörden und Firmen.
+3. **Signiertes Auto-Update** (mittel, setzt Punkt 2 voraus): Nutzer erhalten Sicherheitsfixes ohne neuen
+   Download. Das Manifest wird signiert, damit niemand fremden Code unterschiebt.
+4. **Falschalarm-Korpus und Kalibrierung** (mittel): gesammelte Falschalarme als Regressionstests nutzen
+   und die Trefferquote messbar machen. Weniger Fehlalarme erhöhen das Vertrauen in jedes Urteil.
+5. **Ghidra Headless** (groß): `analyzeHeadless` mit dem Import-Skript starten und Funktionen, Strings und
+   Aufrufe zurück in die App holen. Aus dem Export wird eine echte Analyse.
+- Kleinere Idee: Zeitleisten-Widersprüche optional als (niedrig gewichtetes) Signal in den Score übernehmen.
 
 ## Einrichtung auf einem neuen PC
 ```bash
