@@ -103,6 +103,7 @@ hiddenimports = [
     "PyQt6.QtPrintSupport",
     "cryptography",
     "cryptography.hazmat.primitives.asymmetric.ed25519",
+    "cryptography.hazmat.primitives.asymmetric.mldsa",
     "extract_msg",      # optional: Outlook .msg
     "pypff",            # optional: Outlook .pst/.ost (libpff-python)
 ]

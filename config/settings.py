@@ -92,7 +92,7 @@ SANDBOX_ENABLED = True
 SANDBOX_BLOCK_NETWORK = True
 
 # ─── Berichte ─────────────────────────────────────────────────────────────────
-REPORT_SIGN = True          # jeden Bericht mit dem Arbeitsplatz-Schlüssel (Ed25519) signieren → <bericht>.sig
+REPORT_SIGN = True          # jeden Bericht hybrid signieren (Ed25519 + ML-DSA-65) → <bericht>.sig
 # Optional: RFC-3161-Zeitstempeldienst (nur der SHA-256 des Berichts wird gesendet), z. B.
 # "https://freetsa.org/tsr" – leer = aus
 REPORT_TSA_URL = _os.environ.get("DGKN_TSA_URL", "")

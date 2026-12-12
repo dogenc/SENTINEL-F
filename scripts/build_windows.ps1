@@ -56,6 +56,16 @@ if (-not (Test-Path "$job\result.json")) { throw "Rauchtest fehlgeschlagen: Work
 Remove-Item $job -Recurse -Force
 Write-Host "Rauchtest OK" -ForegroundColor Green
 
+# Hybrid-Signatur in der gebauten EXE: ML-DSA-65 muss im Bundle sein und prüfen
+$signResult = Join-Path $env:TEMP ("sentinel_sign_" + [guid]::NewGuid() + ".json")
+$signProc = Start-Process -FilePath "$App\DGKN-FileForensic.exe" `
+    -ArgumentList "--sentinel-sign-selftest `"$signResult`"" -Wait -PassThru
+if ($signProc.ExitCode -ne 0 -or -not (Test-Path $signResult)) {
+    throw "Signatur-Rauchtest fehlgeschlagen (Exit $($signProc.ExitCode))"
+}
+Write-Host ("Signatur-Rauchtest OK: " + (Get-Content $signResult -Raw)) -ForegroundColor Green
+Remove-Item $signResult -Force
+
 # ── 2. Portable ───────────────────────────────────────────────────────────────
 $PortDir = "dist\portable\SENTINEL-F-Portable"
 if (Test-Path "dist\portable") { Remove-Item "dist\portable" -Recurse -Force }

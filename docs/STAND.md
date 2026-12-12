@@ -51,15 +51,19 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
 - AppContainer-Worker ohne Netzwerk (`core/appcontainer.py`, `SANDBOX_BLOCK_NETWORK`): Profil ohne Capabilities,
   Freigaben nur für Code (nicht data/, reports/, local_secrets.py), Beweisdatei wird in den Job-Ordner kopiert,
   Pfade im Ergebnis zurückgemappt, automatischer Rückfall auf Low IL; neue Sonden `network`, `read_user`
-- Signierte Berichte (`core/signing.py`): Ed25519 je Arbeitsplatz (DPAPI unter Windows), `.sig` beim Speichern,
-  ✔ VERIFY REPORT im Verlauf; optional RFC 3161 (`REPORT_TSA_URL`/`DGKN_TSA_URL`) → `.tsr`; neue Abhängigkeit
-  `cryptography` (hat Windows-Wheels). Schlüssel liegt in `data/signing/` – beim PC-Wechsel mitnehmen
+- Signierte Berichte (`core/signing.py`): hybrid Ed25519 + ML-DSA-65 je Arbeitsplatz (FIPS 204, DPAPI unter
+  Windows), `.sig` beim Speichern, ✔ VERIFY REPORT im Verlauf; alte `SIG-1`-Dateien (nur Ed25519) bleiben gültig,
+  neue Dateien sind `SIG-2`; ohne ML-DSA Rückfall auf `SIG-1`; optional RFC 3161 (`REPORT_TSA_URL`/
+  `DGKN_TSA_URL`) → `.tsr`; `cryptography>=48` (hat Windows-Wheels). Schlüssel in `data/signing/` – beim
+  PC-Wechsel mitnehmen; ältere App-Versionen prüfen nur `SIG-1`, neue Berichte brauchen also den neuen Build.
+  Signatur-Rauchtest `--sentinel-sign-selftest` läuft in `build_windows.ps1` und als eigener CI-Schritt: die
+  gebaute EXE signiert und prüft einen Testbericht hybrid.
 - Hash-Abfrage (`core/threatintel.py`, Tab INTEL): opt-in (`DGKN_HASH_LOOKUP=1`), nur SHA-256; CIRCL ohne Schlüssel,
   VT/MB mit `VT_API_KEY`/`MB_AUTH_KEY`; Cache 7 Tage (Tabelle `intel_cache`), Ergebnis im Befund/Bericht/Detektiv
 - Postfach-Scan (`engines/mailbox_split.py`, Worker-Modus `--sentinel-mailbox`, 📧 im Batch-Scan): PST/OST
   (libpff-python, nur Windows-Wheel), MSG (extract-msg), mbox/Thunderbird, EML-Ordner; Zerlegen im Low-IL-Worker,
   jede Mail danach im AppContainer; Mails bleiben in `data/mailboxes/`. PST mit echter Datei unter Windows testen
-- 321 Tests: `python -m pytest tests -q`; unter Linux 298 grün, 23 Windows-only übersprungen
+- 326 Tests: `python -m pytest tests -q`; unter Linux 303 grün, 23 Windows-only übersprungen
   (Sandbox-Proben, Authenticode, AppContainer). Die Windows-CI führt alle aus.
 - Design/Begründungen: `docs/design-universal-threat-analysis.md`
 

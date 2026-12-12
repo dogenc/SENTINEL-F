@@ -48,8 +48,8 @@ py7zr>=0.21                # 7z-Inhaltsverzeichnis (ohne Entpacken)
 extract-msg>=0.48                             # Outlook .msg
 libpff-python>=20211114; sys_platform == "win32"   # Outlook .pst/.ost (unter Windows fertige Wheels)
 
-# ── Signierte Berichte (Ed25519) ─────────────────────────────────────────────
-cryptography>=41
+# ── Signierte Berichte (Hybrid Ed25519 + ML-DSA-65) ──────────────────────────
+cryptography>=48          # ML-DSA-65 (FIPS 204) mit from_seed_bytes; davor nur Ed25519
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 pytest>=8.0

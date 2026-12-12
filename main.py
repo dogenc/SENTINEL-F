@@ -20,6 +20,11 @@ if len(sys.argv) > 1 and sys.argv[1] in ("--sentinel-worker", "--sentinel-selfte
     from engines.sandbox_worker import main as _worker_main
     sys.exit(_worker_main(sys.argv[1:]))
 
+# Hybrid-Signatur-Selbsttest im gebauten Build (CI): schreibt JSON, öffnet keine Oberfläche.
+if len(sys.argv) > 1 and sys.argv[1] == "--sentinel-sign-selftest":
+    from core.signing_selftest import main as _signing_selftest
+    sys.exit(_signing_selftest(sys.argv[2:]))
+
 # Qt platform tweaks (Windows friendliness)
 os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
 

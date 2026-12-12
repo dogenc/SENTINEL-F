@@ -757,7 +757,7 @@ def main():
         cap.shot("08-watch-folder.png")
         w.watch.stop()
 
-        # ── 16 · Forensic report (real HTML + Ed25519 .sig) ──────────
+        # ── 16 · Forensic report (real HTML + hybrid .sig) ───────────
         try:
             from core.report import file_report_html, write_report
             from gui.report_dialog import sign_and_stamp

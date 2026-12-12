@@ -149,6 +149,20 @@ jobs:
         shell: pwsh
         run: ./scripts/build_windows.ps1 -SkipInstall
 
+      - name: Verify hybrid report signing in the built EXE
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "sentinel-sign-selftest.json"
+          $p = Start-Process -FilePath "dist\DGKN-FileForensic\DGKN-FileForensic.exe" `
+               -ArgumentList "--sentinel-sign-selftest `"$out`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "hybrid signing self-test failed (exit $($p.ExitCode))" }
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          $r | ConvertTo-Json
+          if (-not $r.ok -or $r.format -ne "SENTINEL-F-SIG-2" -or -not $r.post_quantum -or -not $r.legacy_valid) {
+            throw "the built EXE did not produce and verify a hybrid signature"
+          }
+          "### Hybrid report signing in the built EXE`n- format: $($r.format) ($($r.alg))`n- ML-DSA-65 signature: $($r.ml_dsa_signature_bytes) bytes`n- hybrid verify: $($r.hybrid_valid)`n- legacy SIG-1 verify: $($r.legacy_valid)" >> $env:GITHUB_STEP_SUMMARY
+
       - name: Remove signing key
         if: always()
         shell: pwsh

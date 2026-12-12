@@ -54,14 +54,17 @@ def save_report(parent, build_html, base_name):
 
 
 def sign_and_stamp(path, examiner):
-    """Signatur (Ed25519) und optional RFC-3161-Zeitstempel. → Hinweistext"""
+    """Hybrid-Signatur (Ed25519 + ML-DSA-65) und optional RFC-3161-Zeitstempel. → Hinweistext"""
     from config.settings import REPORT_SIGN, REPORT_TSA_URL
     notes = []
     if REPORT_SIGN:
         try:
-            from core.signing import sign_file
+            from core.signing import sign_file, FORMAT_HYBRID
             sig = sign_file(path, signer=examiner)
-            notes.append(f"Signed (Ed25519) · key {sig['key_fingerprint']} → .sig")
+            if sig.get("format") == FORMAT_HYBRID:
+                notes.append(f"Signed (Ed25519 + ML-DSA-65) · key {sig['key_fingerprint']} → .sig")
+            else:
+                notes.append(f"Signed (Ed25519 only, ML-DSA-65 unavailable) · key {sig['key_fingerprint']} → .sig")
         except Exception as e:
             notes.append(f"⚠ Signing failed: {e}")
     if REPORT_TSA_URL:
@@ -78,7 +81,7 @@ def sign_and_stamp(path, examiner):
 
 def verify_dialog(parent, path=None):
     """Bericht auswählen und Signatur/Zeitstempel prüfen. → Ergebnis-dict"""
-    from core.signing import verify_file, own_fingerprint, KEY_DIR
+    from core.signing import verify_file, own_fingerprint, own_pq_fingerprint, KEY_DIR
     if path is None:
         path, _ = QFileDialog.getOpenFileName(parent, "Verify signed report", str(REPORT_DIR),
                                                 "Reports (*.html *.pdf);;All files (*.*)")
@@ -90,12 +93,20 @@ def verify_dialog(parent, path=None):
         lines.append(f"Signed by: {res['signer'] or '—'} · at {res['signed_at']}")
         lines.append(f"Key: {res['key_fingerprint']}" + (" (this workstation's key)" if res["own_key"] else
                                                             " (FOREIGN key – compare with the sender's fingerprint)"))
+        if res.get("pq_key_fingerprint"):
+            lines.append(f"ML-DSA-65 key: {res['pq_key_fingerprint']}" +
+                         (" (this workstation's key)" if res["pq_own_key"] else
+                          " (FOREIGN key – compare with the sender's fingerprint)"))
+        elif res.get("format") == "SENTINEL-F-SIG-1":
+            lines.append("Legacy Ed25519-only signature – still valid. New reports also carry ML-DSA-65.")
     ts = res.get("timestamp")
     if ts:
         lines.append(f"RFC 3161 time-stamp: {ts['gen_time']} · hash {'matches' if ts['hash_match'] else 'DOES NOT match'}"
                     " (full chain check: openssl ts -verify)")
     try:
-        lines.append(f"\nYour public key: {own_fingerprint()}  ({KEY_DIR / 'ed25519_public.pem'})")
+        lines.append(f"\nYour Ed25519 key: {own_fingerprint()}  ({KEY_DIR / 'ed25519_public.pem'})")
+        if res.get("pq_key_fingerprint"):
+            lines.append(f"Your ML-DSA-65 key: {own_pq_fingerprint()}  ({KEY_DIR / 'mldsa65_public.pem'})")
     except Exception:
         pass
     box = QMessageBox.information if res["valid"] else QMessageBox.warning

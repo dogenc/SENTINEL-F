@@ -1,4 +1,5 @@
-"""Signierte Berichte: Ed25519 (.sig) und RFC-3161-Zeitstempel (.tsr)."""
+"""Signierte Berichte: Hybrid Ed25519 + ML-DSA-65 (.sig), altes Ed25519-Format, RFC 3161 (.tsr)."""
+import base64
 import hashlib
 import json
 import os
@@ -19,10 +20,52 @@ def report(tmp_path):
 
 def test_sign_and_verify(report):
     doc = signing.sign_file(report, signer="A. Analyst")
-    assert doc["alg"] == "Ed25519" and doc["sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+    assert doc["format"] == signing.FORMAT_HYBRID and doc["alg"] == "Ed25519+ML-DSA-65"
+    assert doc["sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+    assert len(base64.b64decode(doc["signature"])) == 64
+    assert len(base64.b64decode(doc["pq_signature"])) == 3309          # ML-DSA-65 signature size
+    assert len(base64.b64decode(doc["pq_public_key"])) == 1952
     res = signing.verify_file(report)
-    assert res["valid"] and res["own_key"] and res["signer"] == "A. Analyst"
+    assert res["valid"] and res["own_key"] and res["post_quantum"] and res["signer"] == "A. Analyst"
     assert res["key_fingerprint"] == signing.own_fingerprint()
+    assert res["pq_key_fingerprint"] == signing.own_pq_fingerprint()
+
+
+def test_legacy_ed25519_signature_still_verifies(report, tmp_path):
+    """A .sig written before the hybrid format must keep its validity."""
+    key = signing.load_or_create_key(tmp_path / "legacy")
+    digest = signing.sha256_file(report)
+    signed_at = "2025-12-01T09:00:00+00:00"
+    msg = signing._message(digest, signed_at, "Old analyst", report.name)
+    pub = signing._pub_raw(key.public_key())
+    doc = {"format": signing.FORMAT, "alg": "Ed25519", "file": report.name, "sha256": digest,
+           "signed_at": signed_at, "signer": "Old analyst", "public_key": base64.b64encode(pub).decode(),
+           "key_fingerprint": signing.fingerprint(pub), "signature": base64.b64encode(key.sign(msg)).decode()}
+    report.with_name(report.name + ".sig").write_text(json.dumps(doc))
+    res = signing.verify_file(report, key_dir=tmp_path / "legacy")
+    assert res["valid"] and res["own_key"] and not res["post_quantum"]
+    assert res["format"] == "SENTINEL-F-SIG-1" and "legacy" in res["reason"]
+
+
+def test_tampered_pq_signature_is_detected(report):
+    signing.sign_file(report, signer="A")
+    sig = report.with_name(report.name + ".sig")
+    doc = json.loads(sig.read_text())
+    doc["pq_signature"] = base64.b64encode(b"\x00" * 3309).decode()
+    sig.write_text(json.dumps(doc))
+    res = signing.verify_file(report)
+    assert not res["valid"] and "post-quantum" in res["reason"]
+
+
+def test_swapped_pq_key_is_detected(report, tmp_path):
+    signing.sign_file(report, signer="A", key_dir=tmp_path / "k")
+    other = signing.load_or_create_pq_key(tmp_path / "other")
+    sig = report.with_name(report.name + ".sig")
+    doc = json.loads(sig.read_text())
+    doc["pq_public_key"] = base64.b64encode(signing._pq_pub_raw(other.public_key())).decode()
+    sig.write_text(json.dumps(doc))
+    res = signing.verify_file(report, key_dir=tmp_path / "k")
+    assert not res["valid"] and "post-quantum" in res["reason"]
 
 
 def test_tampered_report_is_detected(report):
@@ -55,6 +98,12 @@ def test_key_is_persistent_and_private(tmp_path):
     if os.name != "nt":
         assert oct(priv.stat().st_mode & 0o777) == "0o600"
     assert (tmp_path / "k" / "ed25519_public.pem").read_text().startswith("-----BEGIN PUBLIC KEY-----")
+    p1 = signing.own_pq_fingerprint(tmp_path / "k")
+    assert signing.own_pq_fingerprint(tmp_path / "k") == p1
+    pq_priv = tmp_path / "k" / "mldsa65_private.key"
+    if os.name != "nt":
+        assert oct(pq_priv.stat().st_mode & 0o777) == "0o600"
+    assert (tmp_path / "k" / "mldsa65_public.pem").read_text().startswith("-----BEGIN PUBLIC KEY-----")
 
 
 def test_missing_signature(report):
@@ -101,6 +150,14 @@ def test_timestamp_roundtrip_with_local_tsa(report):
     assert not signing.parse_timestamp_response(_fake_tsr(digest, status=2), digest)["granted"]
 
 
+def test_signing_selftest(tmp_path):
+    from core.signing_selftest import run
+    out = tmp_path / "result.json"
+    result = run(str(out), tmp_path / "work")
+    assert result["ok"] and result["hybrid_valid"] and result["post_quantum"] and result["legacy_valid"]
+    assert json.loads(out.read_text(encoding="utf-8"))["ml_dsa_signature_bytes"] == 3309
+
+
 def test_report_dialog_signs(tmp_path, monkeypatch):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     QtWidgets = pytest.importorskip("PyQt6.QtWidgets")
@@ -113,6 +170,6 @@ def test_report_dialog_signs(tmp_path, monkeypatch):
     monkeypatch.setattr(rd.QMessageBox, "information", lambda *a, **k: shown.append(a[2]))
     monkeypatch.setattr(rd.QMessageBox, "warning", lambda *a, **k: shown.append(a[2]))
     rd.save_report(None, lambda ex: f"<html>{ex}</html>", "x")
-    assert "Signed (Ed25519)" in shown[-1] and out.with_name("r.html.sig").exists()
+    assert "Signed (Ed25519 + ML-DSA-65)" in shown[-1] and out.with_name("r.html.sig").exists()
     res = rd.verify_dialog(None, str(out))
     assert res["valid"] and "this workstation's key" in shown[-1]

@@ -90,7 +90,7 @@ class HistoryView(QWidget):
         bar.addWidget(self.btn_case_report)
         self.btn_verify = QPushButton("✔  VERIFY REPORT")
         self.btn_verify.setObjectName("NavBtn")
-        self.btn_verify.setToolTip("Check the Ed25519 signature (and RFC 3161 time-stamp) of a saved report")
+        self.btn_verify.setToolTip("Check the report signature (Ed25519 + ML-DSA-65) and RFC 3161 time-stamp")
         self.btn_verify.clicked.connect(lambda: self._verify_report())
         bar.addWidget(self.btn_verify)
         self.btn_del_case = QPushButton("DELETE CASE")

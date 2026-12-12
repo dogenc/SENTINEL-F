@@ -20,7 +20,7 @@ SENTINEL-F beantwortet das, ohne die Datei je auszuführen:
 📸 Foto-Echtheit: C2PA, KI-Generator-Spuren, Kamera-Fingerabdruck (PRNU), eingefügte und geklonte Bildbereiche
 🗺 GPS-Bewegungsprofil deckt unmögliche Routen auf, der Vorher-Nachher-Vergleich zeigt retuschierte Stellen
 🕵 Detektiv-Modus: Tathergang, in dem jeder Satz auf ein nummeriertes Beweisstück verweist
-📄 Forensische Berichte mit Beweiskette, Ed25519-signiert, optional mit RFC-3161-Zeitstempel
+📄 Forensische Berichte mit Beweiskette, hybrid signiert (Ed25519 + ML-DSA-65), optional mit RFC-3161-Zeitstempel
 
 Gebaut für Sicherheitstester, Forensiker und Incident Response.
 Läuft komplett lokal. Nichts verlässt den Rechner, außer du schaltest die Hash-Abfrage bewusst ein.
@@ -56,7 +56,7 @@ Entwickelt von DGKN@Labs mit KI-Unterstützung.
 
 🛰️ I built a file-forensics suite – and it's now open source: SENTINEL-F
 
-Every file is taken apart inside its own Windows sandbox (AppContainer, no network, Job Object) and never executed. It catches zip bombs, disguised executables, macro and script droppers, HTML smuggling and phishing kits. It unpacks payload chains layer by layer, maps every signal to MITRE ATT&CK and links cases in an IOC graph that turns campaigns into tested YARA rules. It checks photo authenticity (C2PA, AI traces, camera fingerprint, spliced and cloned regions) and writes chain-of-custody reports signed with Ed25519.
+Every file is taken apart inside its own Windows sandbox (AppContainer, no network, Job Object) and never executed. It catches zip bombs, disguised executables, macro and script droppers, HTML smuggling and phishing kits. It unpacks payload chains layer by layer, maps every signal to MITRE ATT&CK and links cases in an IOC graph that turns campaigns into tested YARA rules. It checks photo authenticity (C2PA, AI traces, camera fingerprint, spliced and cloned regions) and writes chain-of-custody reports signed with Ed25519 + ML-DSA-65.
 
 Built for security testers, DFIR and blue teams. Runs fully local.
 Developed by DGKN@Labs with AI assistance. Windows Setup & Portable, GPL-3.0.

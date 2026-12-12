@@ -6,7 +6,7 @@
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-quick-start)
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Sandbox](https://img.shields.io/badge/Sandbox-AppContainer%20%2B%20Job%20Object-FF2A3F?style=for-the-badge)](#-sandbox)
-[![Tests](https://img.shields.io/badge/tests-322-35FF8A?style=for-the-badge)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-326-35FF8A?style=for-the-badge)](#-tests)
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
@@ -50,7 +50,7 @@
 | 🕸 **IOC graph and own YARA** | Shared indicators form campaigns; one click turns a cluster into a back-tested YARA rule. |
 | 📧 **Mailbox scan** | PST/OST/MSG, mbox and EML folders, each mail analysed and filed. |
 | 📂 **Batch and watch** | Whole folders in parallel, or a guarded Downloads folder with tray alerts. |
-| 📄 **Signed reports** | HTML/PDF with a chain of custody, Ed25519 signature and optional RFC 3161 time-stamp. |
+| 📄 **Signed reports** | HTML/PDF with a chain of custody, hybrid Ed25519 + ML-DSA-65 signature and optional RFC 3161 time-stamp. |
 | 🚩 **False-alarm bundle** | A wrong verdict becomes a signed, privacy-safe JSON file that the maintainer can import. |
 | 🕵 **Detective mode** | A narrative where every sentence cites numbered evidence; optional local Ollama second opinion, checked sentence by sentence. |
 | 🕸 **ARTEX link (optional)** | Connect to a self-hosted ARTEX server for autonomous pentests. Separate AGPL-3.0 service, HTTP only. |
@@ -189,7 +189,7 @@ fp_20261211T224500_1a2b3c4d.json
 fp_20261211T224500_1a2b3c4d.json.sig
 ```
 
-The JSON contains the app version, OS, file extension, size, true type, hashes, score, findings and the sandbox state. It contains **no file content, no path and no file name**. The user can add a note. The file is signed with the workstation Ed25519 key, so the maintainer can check that it was not edited.
+The JSON contains the app version, OS, file extension, size, true type, hashes, score, findings and the sandbox state. It contains **no file content, no path and no file name**. The user can add a note. The file is signed with the workstation keys (Ed25519 + ML-DSA-65), so the maintainer can check that it was not edited.
 
 There is no server and no telemetry. The user decides whether to send the file.
 
@@ -203,7 +203,7 @@ There is no server and no telemetry. The user decides whether to send the file.
 - evidence coverage with missing checks,
 - chain of custody with a fresh SHA-256 check,
 - findings, payload chain, ATT&CK, timeline, IOCs, similar files and preview,
-- Ed25519 signature (`.sig`) and optional RFC 3161 time-stamp (`.tsr`),
+- hybrid signature Ed25519 + ML-DSA-65 (`.sig`, format `SIG-2`; older Ed25519-only `SIG-1` files still verify, but older app versions cannot check `SIG-2`) and optional RFC 3161 time-stamp (`.tsr`),
 - IOCs defanged, every value escaped, the sandbox-rendered preview only.
 
 ---
@@ -283,7 +283,7 @@ The tag starts the GitHub Windows build. It runs the full suite and the sandbox 
 
 ## 🧪 Tests
 
-There are **322 tests**. On Linux **299 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
+There are **326 tests**. On Linux **303 pass** and **23 Windows-only tests** are skipped (sandbox barrier probes, Authenticode, AppContainer). The Windows build runs all of them on GitHub Actions before it publishes anything.
 
 ```bash
 python -m pytest tests -q
