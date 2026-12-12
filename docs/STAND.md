@@ -129,10 +129,9 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   Ohne Zertifikat baut es unverändert unsigniert und nennt den Grund.
 - Windows-CI: Secrets `WINDOWS_SIGN_PFX_BASE64` und `WINDOWS_SIGN_PFX_PASSWORD`; die PFX liegt nur in
   `%RUNNER_TEMP%` und wird nach dem Build gelöscht. Die Release-Notizen nennen den Signaturstand.
-- **Selbsttest:** der CI-Job `signing-selftest` signiert eine Kopie von `notepad.exe` mit einem temporären
-  Zertifikat und prüft Signatur und Zeitstempel. Er braucht keine Secrets. Die Vertrauensprüfung
-  (`signtool verify /pa`) läuft nur mit echtem Zertifikat. Lauf #15 blieb beim Import des Testzertifikats
-  in den Root-Store hängen; der Import ist entfernt, der nächste Lauf muss den Job bestätigen.
+- **Selbsttest:** der CI-Job `signing-selftest` baut mit `csc.exe` eine kleine Test-EXE, signiert sie mit
+  einem temporären Zertifikat und prüft Signatur und Zeitstempel. Er braucht keine Secrets. Die
+  Vertrauensprüfung (`signtool verify /pa`) läuft nur mit echtem Zertifikat. Lauf #18 war grün.
 - **Offen:** Zertifikat kaufen (OV/EV) oder Azure Trusted Signing einrichten, dann die Secrets eintragen,
   einen Lauf starten und die Signatur auf einem Windows-PC prüfen. Anleitung: `docs/SIGNING.md`.
 
