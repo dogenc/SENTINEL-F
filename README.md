@@ -10,20 +10,14 @@
 [![License](https://img.shields.io/badge/License-GPL--3.0%20%2B%20attribution-FFB000?style=for-the-badge)](NOTICE)
 [![Download](https://img.shields.io/badge/Download-Setup%20%7C%20Portable-35FF8A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dogenc/SENTINEL-F/releases/latest)
 
-> **New in v1.4.0 (source tree, not released yet)**
+> **New in v1.4.0 · released 2026-12-12**
 > - **Ghidra bridge (optional):** finds Ghidra 12.2 and a JDK 25+, shows the official download links, installs both into the data folder after a SHA-256 check and exports the verdict for Ghidra.
-> - **Sandbox proof at every start:** four probes must be blocked, otherwise analysis is refused.
-> - **Plain-language decision card:** “DO NOT OPEN”, a reason, a copy-ready text and a one-page print.
-> - **Evidence coverage:** shows how much of the verdict is direct proof and what was not checked.
-> - **False-alarm bundle:** one click saves a signed JSON with signals only — no file content, no path, no name.
-> - **7z and ISO contents** are unpacked and analysed in memory; RAR entries are listed (not unpacked).
-> - **Test viruses and bombs:** EICAR, GTUBE and XML bombs are detected, next to the existing zip, image and archive bombs.
->
-> The last published build is **v1.3.0**. The Ghidra bridge exists in the source tree and is not in that build yet.
+> - **Real Earth at Night:** the globe shows NASA's Black Marble city lights instead of a dimmed street map. The texture is bundled, and the 2-D fallback uses the same image.
+> - **From v1.3.0:** sandbox proof at every start, plain-language decision card, evidence coverage, false-alarm bundle, 7z and ISO contents, test viruses and bombs.
 
-<img src="docs/screenshots/02-decision-card.png" alt="SENTINEL-F analysis view: a zip bomb rated CRITICAL 100/100, with a plain-language decision card and evidence coverage" width="100%">
+<img src="docs/screenshots/01-dashboard-zipbomb.png" alt="SENTINEL-F dashboard: a zip bomb at CRITICAL 100/100 next to the NASA Earth at Night globe" width="100%">
 
-<sub>A 21 KB archive that would expand to over 1 GB is rated <b>CRITICAL 100/100</b>. The card says <b>DO NOT OPEN</b>. It was measured inside the sandbox, never extracted.</sub>
+<sub>A 21 KB archive that would expand past 1 GB is rated <b>CRITICAL 100/100</b>. It was measured inside the sandbox, never extracted. The globe shows NASA's real <b>Earth at Night</b> composite.</sub>
 
 ---
 
@@ -49,6 +43,7 @@
 | 📸 **Photo authenticity** | C2PA markers, hard traces of AI generators and a camera-sensor fingerprint (PRNU). |
 | 🌳 **Document lineage** | PDF `/ID`, XMP history and Word RSIDs show which file came from which. |
 | 🗺 **Movement profile** | Geotagged photos become a timed route with impossible legs, on a 2-D map and a 3-D globe. |
+| 🌍 **Earth at Night** | The globe uses NASA's Black Marble city-light composite. The texture is bundled, so the map also works without WebGL or a tile service. At close range, NASA GIBS detail tiles fade in. |
 | ☁ **Hash lookup (opt-in)** | CIRCL, VirusTotal and MalwareBazaar by SHA-256 only. Off by default. |
 | 🎯 **MITRE ATT&CK®** | Every signal is mapped to a technique and shown as a heatmap. |
 | 🕸 **IOC graph and own YARA** | Shared indicators form campaigns; one click turns a cluster into a back-tested YARA rule. |
@@ -62,11 +57,16 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/01-dashboard.png" alt="Dashboard with a zip bomb at CRITICAL 100/100"><br><sub>Dashboard · zip bomb at CRITICAL 100/100. The globe falls back to a wireframe when WebGL is missing.</sub></td>
-<td width="50%"><img src="docs/screenshots/03-payload-chain.png" alt="Payload chain: e-mail to ZIP to JavaScript to encoded PowerShell"><br><sub>Payload chain · every stage is extracted in memory and never executed.</sub></td>
+<td width="50%"><img src="docs/screenshots/04-dashboard-globe-gps.png" alt="Dashboard with the Earth at Night globe and a photo pin on Berlin"><br><sub>Geo-track · a geotagged photo pins Berlin on the night globe.</sub></td>
+<td width="50%"><img src="docs/screenshots/02-threats-zipbomb.png" alt="Threat list with signal weights"><br><sub>Threats · every signal with its weight and plain-language reason.</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/04-batch-scan.png" alt="Batch scan of a mixed folder"><br><sub>Batch scan · a mixed folder, sorted by risk, with duplicates and known files marked.</sub></td>
+<td width="50%"><img src="docs/screenshots/14-payload-chain.png" alt="Payload chain: e-mail to ZIP to JavaScript to encoded PowerShell"><br><sub>Payload chain · every stage is extracted in memory and never executed.</sub></td>
+<td width="50%"><img src="docs/screenshots/12-ioc-graph.png" alt="IOC graph with a campaign cluster"><br><sub>IOC graph · shared indicators form a probable campaign.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/09-attack-matrix.png" alt="MITRE ATT&amp;CK heatmap"><br><sub>ATT&amp;CK · every signal mapped to a technique.</sub></td>
+<td width="50%"><img src="docs/screenshots/06-batch-scan.png" alt="Batch scan of a mixed folder"><br><sub>Batch scan · a mixed folder, sorted by risk, with duplicates marked.</sub></td>
 </tr>
 </table>
 
@@ -232,7 +232,7 @@ The auto-setup was checked with the real archives (Ghidra 12.2, 543 MB; Temurin 
 
 ## ⬇️ Download
 
-The latest published build is **v1.3.0**:
+The latest published build is **v1.4.0** (2026-12-12):
 
 **[github.com/dogenc/SENTINEL-F/releases/latest](https://github.com/dogenc/SENTINEL-F/releases/latest)**
 
@@ -243,8 +243,6 @@ The latest published build is **v1.3.0**:
 | `SHA256SUMS.txt` | Check your download. |
 
 Windows 10/11, 64-bit. No Python needed. Without a signing certificate the builds are not code-signed, so SmartScreen may warn on first start: *More info → Run anyway*. See [docs/SIGNING.md](docs/SIGNING.md).
-
-The v1.4.0 features in this README are in the source tree. The Ghidra bridge is not in the v1.3.0 build.
 
 ---
 
@@ -275,10 +273,10 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
 ```
-git tag v1.3.0 && git push origin v1.3.0
+git tag v1.4.0 && git push origin v1.4.0
 ```
 
-The tag starts the GitHub Windows build. It runs the full suite and the sandbox probes, builds both editions and attaches them to a release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)). Without a tag: **Actions → Windows build → Run workflow → ☑ release**, or push a branch named `release/v<version>`; the workflow creates the tag and the release.
+The tag starts the GitHub Windows build. It runs the full suite and the sandbox probes, builds both editions and attaches them to a release ([`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)). Without a tag: **Actions → Windows build → Run workflow → ☑ release**, or push a branch named `release/v<version>`; the workflow creates the tag and the release. A push to `main` runs the same tests and the signing self-test, but creates no release; doc-only pushes are skipped.
 
 ---
 
@@ -312,13 +310,8 @@ The false-alarm bundle is written locally and never sent automatically.
 SENTINEL-F ist ein forensisches Analysewerkzeug für Windows. Jede Datei wird in einer eigenen, abgeschotteten Sandbox geprüft: ohne Netzwerk, ohne Schreibrechte, mit festen Grenzen für Größe, Speicher und Zeit.
 
 **Neu in v1.4.0**
-- **Starttest:** Vier Sonden prüfen bei jedem Start, ob die Sandbox hält. Wenn eine durchkommt, wird keine Datei analysiert. Auf einer frischen Installation richtet der Starttest die Sandbox selbst ein.
-- **Entscheidungskarte:** Oben steht in klarer Sprache, was zu tun ist — zum Beispiel „DO NOT OPEN“. Dazu ein Text zum Weiterleiten und ein Ausdruck.
-- **Evidenz-Deckung:** Die App zeigt, wie viel des Urteils auf direkten Belegen beruht und welche Prüfungen fehlen.
-- **Falschmeldung:** Ein Klick speichert ein signiertes Paket mit Signalen und Hashes. Kein Dateiinhalt, kein Pfad, kein Dateiname.
-- **Archive:** 7z und ISO werden im Speicher entpackt. RAR-Einträge werden nur gelesen.
-- **Testviren und Bomben:** EICAR, GTUBE und XML-Bomben werden erkannt, zusätzlich zu Zip-, Bild- und Archivbomben.
 - **Ghidra (optional):** Das Panel **[G] GHIDRA** findet Ghidra und Java 25, öffnet die offiziellen Download-Seiten und richtet beides auf Wunsch im Datenordner ein (SHA-256 geprüft). Der Export schreibt Urteil, Befunde und IOCs als Paket für Ghidra. Ghidra läuft außerhalb der Sandbox.
+- **Erde bei Nacht:** Der Globus zeigt die echte NASA-Aufnahme „Earth at Night“ mit den Lichtern der Städte statt einer abgedunkelten Straßenkarte. Das Bild ist enthalten; ohne WebGL zeichnet die App eine 2-D-Kugel mit demselben Bild.
 
 **Ehrliche Grenzen:** Kein Scanner findet jede Malware. „CLEAN“ heißt „kein bekanntes Signal“, nicht „sicher“. RAR-Inhalte werden nicht entpackt. Die Analyse ist statisch; nichts wird ausgeführt.
 

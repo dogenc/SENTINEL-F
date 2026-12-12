@@ -4,6 +4,7 @@
 ║  Mission header · 3D globe · manipulation gauge · stat tiles ║
 ╚══════════════════════════════════════════════════════════════╝
 """
+import base64
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QUrl, QRectF
@@ -306,6 +307,11 @@ class DashboardView(QWidget):
             html = src.read_text(encoding="utf-8")
             html = html.replace("__CESIUM_TOKEN__", CESIUM_ION_TOKEN)
             html = html.replace("__MAPTILER_KEY__", MAPTILER_KEY)
+            # Real Earth at Night texture, embedded so file:// can load it.
+            tex = Path(RESOURCE_DIR) / "earth_night.jpg"
+            if tex.is_file():
+                data = base64.b64encode(tex.read_bytes()).decode("ascii")
+                html = html.replace("__EARTH_NIGHT__", "data:image/jpeg;base64," + data)
             out.write_text(html, encoding="utf-8")
             self.web.load(QUrl.fromLocalFile(str(out.resolve())))
         except Exception as e:

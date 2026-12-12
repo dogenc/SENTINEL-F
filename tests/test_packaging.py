@@ -66,6 +66,15 @@ def test_spec_never_bundles_secrets():
     assert "local_secrets.py" not in spec.split("datas = [")[1].split("]")[0]
 
 
+def test_globe_ships_the_night_texture():
+    html = (ROOT / "resources" / "cesium_globe.html").read_text(encoding="utf-8")
+    assert "__EARTH_NIGHT__" in html
+    assert (ROOT / "resources" / "earth_night.jpg").is_file()
+    spec = (ROOT / "DGKN_FileForensic.spec").read_text(encoding="utf-8")
+    assert "earth_night.jpg" in spec
+    assert "gibs.earthdata.nasa.gov" in html        # detail tiles for close views
+
+
 def test_installer_inputs_exist():
     iss = (ROOT / "installer" / "sentinel-f.iss").read_text(encoding="utf-8")
     for rel in re.findall(r'(?:Source|LicenseFile|SetupIconFile)\s*[:=]\s*"?\.\.\\([^"*\r\n]+?)"?[;\r\n]', iss):

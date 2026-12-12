@@ -13,6 +13,7 @@ PROJECT = Path(".").resolve()
 # Data files bundled into the EXE
 datas = [
     (str(PROJECT / "resources" / "cesium_globe.html"), "resources"),
+    (str(PROJECT / "resources" / "earth_night.jpg"),   "resources"),
     (str(PROJECT / "resources" / "yara"),              "resources/yara"),
     (str(PROJECT / "resources" / "sentinel.ico"),      "resources"),
     (str(PROJECT / "resources" / "sentinel.png"),      "resources"),

@@ -14,11 +14,9 @@ What it does
   (history, cases, similar files, lineage, graph, batch, watch, mailbox) and
   grabs the window / dialog widgets with Qt (`grab()`), never the screen.
 * The geo panel is drawn by QWebEngine: the Cesium 3-D globe when WebGL is
-  available, and the app's own wireframe globe (resources/cesium_globe.html)
-  when it is not. Both are the real widget, nothing is faked or painted in.
-  Cesium needs WebGL, so an existing 3-D capture of shot 04 is kept when the
-  host has none, instead of being replaced by the wireframe. Force the
-  wireframe with SENTINEL_FORCE_WIREFRAME=1.
+  available, and the app's own Earth at Night globe (resources/cesium_globe.html,
+  NASA Black Marble texture) when it is not. Both are the real widget, nothing
+  is faked or painted in.
 
 The user data (history database, settings, signing key) goes to a temporary
 folder via DGKN_USER_DIR, so your own data/ is never touched. Everything is
@@ -420,18 +418,9 @@ class Capture:
     def globe_shot(self, name):
         """Capture the dashboard with the geo panel.
 
-        Cesium needs WebGL. On a host without it QtWebEngine paints the
-        wireframe globe, so an existing 3-D capture stays untouched rather
-        than being downgraded. SENTINEL_FORCE_WIREFRAME=1 overrides that.
+        With WebGL the panel shows the Cesium 3-D globe; without it the same
+        page draws the Earth at Night texture on a 2-D sphere. Both are real.
         """
-        path = self.out / name
-        force = os.environ.get("SENTINEL_FORCE_WIREFRAME", "") not in ("", "0")
-        if not self.globe_ok and not force and path.is_file():
-            self.done.append(name)
-            self.kept.append(name)
-            print(f"  KEPT   {name}  — no WebGL on this host, the Cesium capture stays",
-                  flush=True)
-            return
         self.shot(name)
 
     def skip(self, name, reason):

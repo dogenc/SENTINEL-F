@@ -35,6 +35,10 @@ the full license texts ship inside the respective package folders in `_internal\
 Map imagery and terrain on the 3-D globe come from Cesium ion and MapTiler under their own terms of
 service and require your own free keys. Nothing from those services is bundled.
 
+The night view uses the NASA Earth Observatory **Earth at Night** composite (Suomi NPP, 2012).
+It is in the public domain and is bundled as `resources/earth_night.jpg`. At close range, detail
+tiles come from NASA GIBS (VIIRS City Lights 2012), also public domain, loaded at runtime.
+
 ## Vendored source (not part of the builds)
 
 `third_party/artex/` contains an unmodified copy of **ARTEX v0.7.1**
