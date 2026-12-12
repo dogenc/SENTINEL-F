@@ -105,8 +105,9 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   21 Screenshots die Version; die beiden Bilder waren vorher pixelgleich mit der 1.4.2-Fassung.
 - **Screenshots:** alle 21 Aufnahmen neu aus der laufenden App erzeugt (Bericht signiert, Demo-Daten unverändert).
   Keine Datei ist mit der 1.4.2-Fassung identisch; die sieben README-Bilder zeigen in der Titelleiste 1.4.3.
-- **Release:** Tag `v1.4.3` startet die Windows-CI; sie baut Setup und Portable 1.4.3 und lehnt im EXE-Selbsttest
-  eine Herabstufung von SIG-2 auf SIG-1 ab. Ergebnis wird nach dem Lauf hier ergänzt.
+- **Release:** Windows-CI grün (Lauf 49015514120; Tests, Sandbox-Proben, Signatur-Rauchtest in der EXE),
+  Setup 1.4.3 (182 MB) und Portable 1.4.3 (286 MB) mit SHA256SUMS.txt veröffentlicht. Die gebaute EXE lehnt
+  eine Herabstufung von SIG-2 auf SIG-1 ab. Ohne Zertifikat sind die Builds unsigniert.
 
 ## v1.4.2 (2026-12-12)
 - **Hybridsignatur:** `core/signing.py` signiert neue Berichte mit Ed25519 + ML-DSA-65 (FIPS 204, Format
@@ -186,6 +187,8 @@ Auf einem Windows-10/11-PC mit der Setup- oder Portable-Version durchführen:
   die Windows-CI baut und veröffentlicht von diesem Branch.
 
 ## Release
+- **v1.4.3 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.3
+  (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 49015514120); Build ohne Zertifikat unsigniert.
 - **v1.4.2 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.2
   (Setup 182 MB, Portable 286 MB, SHA256SUMS.txt; CI-Lauf 49002281122); Build ohne Zertifikat unsigniert.
 - **v1.4.1 veröffentlicht (2026-12-12):** https://github.com/dogenc/SENTINEL-F/releases/tag/v1.4.1
