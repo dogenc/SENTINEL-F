@@ -237,6 +237,7 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           $pfx = Join-Path $dir "test.pfx"
           $exe = Join-Path $dir "selftest.exe"
+          $src = Join-Path $dir "selftest.cs"
           $password = "sentinel-selftest"
 
           $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=SENTINEL-F Self-Test" `
@@ -245,19 +246,23 @@ jobs:
             $secure = ConvertTo-SecureString -String $password -Force -AsPlainText
             Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $secure | Out-Null
 
-            Copy-Item "$env:SystemRoot\System32\notepad.exe" $exe
+            # Build a small unsigned EXE, so no old Microsoft signature can hide the result.
+            $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+            Set-Content $src "class P { static void Main() { } }" -Encoding ascii
+            & $csc /nologo "/out:$exe" $src | Out-Null
+            if (-not (Test-Path $exe)) { throw "csc.exe did not create the test EXE." }
+
             $env:SENTINEL_SIGN_PFX = $pfx
             $env:SENTINEL_SIGN_PFX_PASSWORD = $password
             # An untrusted root cannot pass the policy check, so check signature and signer here.
-            # The copy carries a Microsoft signature; remove it before signing.
-            ./scripts/sign_windows.ps1 -Path $exe -SkipVerify -RemoveExisting
+            ./scripts/sign_windows.ps1 -Path $exe -SkipVerify
 
             $sig = Get-AuthenticodeSignature $exe
             if (-not $sig.SignerCertificate) {
               throw "No signer found. Status: $($sig.Status), type: $($sig.SignatureType)."
             }
             if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
-              throw "Wrong signer $($sig.SignerCertificate.Thumbprint), expected $($cert.Thumbprint), status $($sig.Status)."
+              throw "Wrong signer $($sig.SignerCertificate.Thumbprint) ($($sig.SignerCertificate.Subject)), expected $($cert.Thumbprint) ($($cert.Subject)), status $($sig.Status)."
             }
             if ($sig.Status -notin @("Valid", "UnknownError")) { throw "Signature status is $($sig.Status)." }
             if (-not $sig.TimeStamperCertificate) { throw "The signature has no timestamp." }
@@ -267,6 +272,6 @@ jobs:
             Write-Host "::error::Signing self-test failed: $($_.Exception.Message)"
             throw
           } finally {
-            Remove-Item $pfx, $exe -Force -ErrorAction SilentlyContinue
+            Remove-Item $pfx, $exe, $src -Force -ErrorAction SilentlyContinue
             Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
           }

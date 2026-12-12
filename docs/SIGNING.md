@@ -65,8 +65,8 @@ Der Workflow `Windows build` hat den Job `signing-selftest`. Er braucht keine Se
 
 1. Erzeugt ein selbstsigniertes Zertifikat für den aktuellen Benutzer.
 2. Exportiert nur die PFX-Datei.
-3. Kopiert `notepad.exe`, entfernt die alte Microsoft-Signatur und signiert die Kopie mit
-   `scripts/sign_windows.ps1 -SkipVerify -RemoveExisting`.
+3. Baut mit `csc.exe` eine kleine, unsignierte Test-EXE und signiert sie mit
+   `scripts/sign_windows.ps1 -SkipVerify`.
 4. Prüft mit `Get-AuthenticodeSignature`: Der Signierer ist das Testzertifikat, die Signatur ist unversehrt
    (Status `Valid` oder `UnknownError`) und ein Zeitstempel ist da.
 5. Entfernt Zertifikat und Dateien wieder.
