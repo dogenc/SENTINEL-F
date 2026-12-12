@@ -95,6 +95,15 @@ Stand: 2026-12-12 · für die nächste Arbeitssitzung (Mensch oder Claude)
   Begründung übersprungen, dieselben Proben laufen im AppContainer. Auf normalen PCs lief Low IL (Screenshots).
 - Doku-Pushes (`docs/**`, `*.md`, `LICENSE`, `NOTICE`) starten keinen Build (`paths-ignore`).
 
+## v1.4.1 (2026-12-12)
+- **Erde bei Nacht:** `resources/earth_night.jpg` (NASA Earth at Night, 2048×1024, 185 KB, gemeinfrei)
+  ersetzt die abgedunkelten OSM-Kacheln. Cesium nutzt sie per `SingleTileImageryProvider`.
+- **Detail-Ebene:** NASA-GIBS-VIIRS-Kacheln (bis Level 8, ca. 600 m/px) blenden unter 7000 km
+  Kamerahöhe ein; darüber zeigt der Globus die gebündelte Textur.
+- **2-D-Fallback:** zeichnet dieselbe Textur als Kugel; Radar und Äquator nur noch im Drahtgitter.
+  Code aufgeräumt (tote Guards, verspätete Deklarationen).
+- **README und Screenshots:** Stand v1.4.1, 21 neue Aufnahmen aus der laufenden App.
+
 ## v1.4.0 (veröffentlicht 2026-12-12)
 - **Ghidra-Bridge (optional):** `core/ghidra.py`, `gui/ghidra_view.py`, Taste `g`. Das Panel findet Ghidra 12.2
   und JDK 25+, zeigt die offiziellen Download-Seiten und richtet beides nach Klick im Datenordner `tools\` ein:

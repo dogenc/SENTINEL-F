@@ -81,8 +81,8 @@ bei SmartScreen.
 ## Signatur prüfen
 
 ```powershell
-Get-AuthenticodeSignature dist\SENTINEL-F-1.4.0-Setup-win64.exe | Format-List
-signtool verify /pa /all dist\SENTINEL-F-1.4.0-Setup-win64.exe
+Get-AuthenticodeSignature dist\SENTINEL-F-1.4.1-Setup-win64.exe | Format-List
+signtool verify /pa /all dist\SENTINEL-F-1.4.1-Setup-win64.exe
 ```
 
 `Status` muss `Valid` sein. Bei einer selbstsignierten Datei steht dort `UnknownError`, weil die

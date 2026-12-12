@@ -1,14 +1,14 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║         DGKN@Labs FileForensic - Central Configuration       ║
-║                    v1.4.0  by DGKN@Labs  2026                ║
+║                    v1.4.1  by DGKN@Labs  2026                ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 from pathlib import Path
 
 # ─── Application ──────────────────────────────────────────────────────────────
 APP_NAME       = "DGKN@Labs-FileForensic"
-APP_VERSION    = "1.4.0"
+APP_VERSION    = "1.4.1"
 APP_CODENAME   = "SENTINEL-F"
 APP_BUILD      = "2026.12.12"
 APP_AUTHOR     = "DGKN@Labs"
