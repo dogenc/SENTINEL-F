@@ -407,7 +407,13 @@ class AIPanel(QWidget):
         self._context = {}
         self.btn_analyze.setEnabled(bool(result and result.get("ok")))
         self.btn_detective.setEnabled(bool(result and result.get("ok")))
-        self.chk_tools.setEnabled(bool(result and result.get("ok")))
+        self._sync_tools()
+
+    def _sync_tools(self):
+        result = self._last_result or {}
+        if result.get("history"):
+            self.chk_tools.setChecked(False)
+        self.chk_tools.setEnabled(bool(result.get("ok") and not result.get("history") and not self._busy))
 
     def set_context(self, similar=None, previous=None, case_rows=None):
         """Vom Hauptfenster: ähnliche/frühere Dateien und Fall-Geschwister als zusätzliche Belege."""
@@ -561,6 +567,8 @@ class AIPanel(QWidget):
 
     def _run_agent_chat(self, question):
         """Chat with the local model and its read-only forensic tools."""
+        if (self._last_result or {}).get("history"):
+            return
         if self._busy or not (self._last_result and self._last_result.get("ok")):
             return
         model = self.cb_model.currentText().strip() or OLLAMA_MODEL
@@ -656,7 +664,7 @@ class AIPanel(QWidget):
         self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_send.setEnabled(True)
         self.btn_unload.setEnabled(True)
-        self.chk_tools.setEnabled(bool(self._last_result and self._last_result.get("ok")))
+        self._sync_tools()
         self._refresh_resources()
 
     def _on_done(self):

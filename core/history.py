@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS iocs (
     value       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_iocs_value ON iocs(value COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS ix_iocs_analysis_type ON iocs(analysis_id, type);
 CREATE TABLE IF NOT EXISTS fingerprints (
     analysis_id INTEGER NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
     kind        TEXT NOT NULL,          -- tlsh | imphash | rich

@@ -375,6 +375,14 @@ class AnalysisView(QWidget):
         self.preview_image.setText("")
         self.preview_text.clear()
 
+        if r.get("history"):
+            # A recorded path may now contain different bytes or point to a network share.
+            self.preview_header.setText(" HISTORY  ·  stored preview only")
+            text = (r.get("sandbox") or {}).get("preview_text")
+            self.preview_text.setPlainText(text if isinstance(text, str) and text else
+                "No text preview was stored. Open the original separately to analyse it again.")
+            return
+
         if not path or not Path(path).exists():
             self.preview_header.setText(" —  file unavailable")
             self.preview_text.setPlainText(" File no longer accessible at recorded path.")

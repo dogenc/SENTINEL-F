@@ -153,11 +153,12 @@ def qss_main():
         border: none;
         border-left: 3px solid transparent;
         border-radius: 8px;
-        padding: 8px 16px;
-        margin: 1px 6px;
+        padding: 8px 12px;
+        margin: 1px 8px;
+        font-family: "Segoe UI";
         text-align: left;
         font-size: 9pt;
-        letter-spacing: 1.6px;
+        letter-spacing: 1px;
         font-weight: bold;
     }}
     QPushButton#NavBtn:hover {{
@@ -165,14 +166,17 @@ def qss_main():
                     stop:0 {T['card_hover']}, stop:1 {T['card']});
         color: {T['text_hot']};
     }}
+    QPushButton#NavBtn:focus {{
+        border: 1px solid #79edbd;
+    }}
     QPushButton#NavBtn:checked {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #1b2a2c, stop:1 #0f1a19);
+                    stop:0 #183a39, stop:1 #102324);
         color: {T['accent']};
         border-left: 3px solid {T['accent']};
     }}
     QLabel#SidebarSection {{
-        color: {T['text_mute']};
+        color: #9eb4c9;
         font-size: 8pt;
         letter-spacing: 2px;
         padding: 14px 16px 4px 16px;

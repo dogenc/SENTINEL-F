@@ -22,6 +22,7 @@ from engines import run_forensic
 from core.sandbox import analyze_isolated
 from config.settings import SANDBOX_ENABLED
 
+from .workbench import Workbench, find_view
 from .titlebar   import TitleBar
 from .dashboard  import DashboardView
 from .analysis_view import AnalysisView
@@ -139,6 +140,8 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.artex)       # idx 10
         self.stack.addWidget(self.ghidra)      # idx 11
 
+        self.cases = Workbench(self)
+        self.stack.addWidget(self.cases)       # idx 12
         body.addWidget(self.stack, stretch=1)
 
         body_w = QWidget()
@@ -169,6 +172,11 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(0, 8, 0, 8)
         lay.setSpacing(1)
 
+        jump = QPushButton("Find view    Ctrl+K")
+        jump.setObjectName("NavBtn")
+        jump.clicked.connect(lambda: find_view(self))
+        lay.addWidget(jump)
+
         lbl1 = QLabel("◉  OPERATIONS")
         lbl1.setObjectName("SidebarSection")
         lay.addWidget(lbl1)
@@ -177,12 +185,13 @@ class MainWindow(QMainWindow):
         self.btn_group.setExclusive(True)
 
         self.btn_dashboard = self._nav_button("[1]   DASHBOARD", 0, checked=True)
+        self.btn_cases = self._nav_button("CASE WORKBENCH", 12)
         self.btn_analysis  = self._nav_button("[2]   ANALYSIS",  1)
         self.btn_ai        = self._nav_button("[3]   AI ANALYST", 2)
         self.btn_artex     = self._nav_button("[A]   ARTEX",      10)
         self.btn_ghidra    = self._nav_button("[G]   GHIDRA",     11)
 
-        for b in (self.btn_dashboard, self.btn_analysis, self.btn_ai, self.btn_artex,
+        for b in (self.btn_dashboard, self.btn_cases, self.btn_analysis, self.btn_ai, self.btn_artex,
                   self.btn_ghidra):
             lay.addWidget(b)
 
@@ -374,6 +383,7 @@ class MainWindow(QMainWindow):
         button.setChecked(True)
 
     def _wire_shortcuts(self):
+        QShortcut(QKeySequence("Ctrl+K"), self, activated=lambda: find_view(self))
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self._browse_file)
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self._run_current)
         QShortcut(QKeySequence("Ctrl+E"), self, activated=lambda: self.analysis._export_json())
@@ -772,11 +782,12 @@ class MainWindow(QMainWindow):
             LOG.log(f"▸ Similar to {len(rows)} earlier file(s) — closest: {top['name']} ({how}, "
                     f"{top['level']} {top['score']}/100)", "WARN" if bad else "INFO")
 
-    def _open_from_history(self, analysis_id):
+    def _open_from_history(self, analysis_id, result=None):
         if self._analyzing:
             return
         try:
-            result = self.history.db.get_result(analysis_id)
+            if result is None:
+                result = self.history.db.get_result(analysis_id)
         except Exception as e:
             QMessageBox.critical(self, "History", f"Could not load analysis #{analysis_id}:\n{e}")
             return
@@ -790,6 +801,8 @@ class MainWindow(QMainWindow):
         self._show_similar(analysis_id, log=False)
         self.status_op.setText(f"history #{analysis_id} — {(result.get('file') or {}).get('name', '?')}"
                                f" ·  analysed {result['history']['analyzed_at']}")
+
+        return True
 
     def _on_analysis_failed(self, err):
         self._analyzing = False
