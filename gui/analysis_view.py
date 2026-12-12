@@ -637,6 +637,10 @@ class AnalysisView(QWidget):
             top = QTreeWidgetItem([f"{name.upper()}", f"{len(fs)} signal(s) · worst: {worst}"])
             top.setForeground(0, self._qc({"CRIT": T['err'], "WARN": T['warn'],
                                             "INFO": T['info']}.get(worst, T['ok'])))
+            if name == "artifact_inventory" and isinstance(data, dict):
+                scope = data.get("coverage", "unavailable")
+                top.setText(1, f"{data.get('format', 'Artifact')}  ·  {scope}")
+                top.setForeground(0, self._qc(T["info"] if scope != "incomplete" else T["warn"]))
             self.tree_threats.addTopLevelItem(top)
             if fs:
                 fnode = QTreeWidgetItem(["signals", str(len(fs))])
@@ -647,7 +651,7 @@ class AnalysisView(QWidget):
                     fnode.addChild(it)
                 fnode.setExpanded(True)
             self._tree_fill(top, data)
-            top.setExpanded(worst in ("CRIT", "WARN"))
+            top.setExpanded(name == "artifact_inventory" or worst in ("CRIT", "WARN"))
 
     def _tree_fill(self, parent, obj, depth=0, budget=None):
         """Füllt den Baum rekursiv – mit Limits, damit riesige Archive die GUI nicht lähmen."""
