@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem, QAbstractItemView, QScrollArea
 )
 
-from config.settings import T, FONT_MONO
+from config.settings import T, FONT_MONO, APP_VERSION
 from engines.diff import report_diff
 
 STATUS_COLOR = {"added": T["ok"], "removed": T["err"], "changed": T["warn"]}
@@ -55,6 +55,9 @@ class DiffDialog(QDialog):
         self.tabs.addTab(self.tbl_find, "SIGNALS")
         lay.addWidget(self.tabs, stretch=1)
         row = QHBoxLayout()
+        ver = QLabel(f"SENTINEL-F v{APP_VERSION}")
+        ver.setStyleSheet(f"color:{T['text_mute']}; padding:4px;")
+        row.addWidget(ver)
         row.addStretch(1)
         close = QPushButton("CLOSE")
         close.clicked.connect(self.accept)

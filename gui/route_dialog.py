@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsSimpleTextItem, QAbstractItemView, QSplitter
 )
 
-from config.settings import T, FONT_MONO
+from config.settings import T, FONT_MONO, APP_VERSION
 
 FLAG_COLOR = {"impossible": T["crit"], "flight": T["warn"], None: T["cyan"]}
 
@@ -46,6 +46,9 @@ class RouteDialog(QDialog):
         split.setSizes([640, 620])
         lay.addWidget(split, stretch=1)
         row = QHBoxLayout()
+        ver = QLabel(f"SENTINEL-F v{APP_VERSION}")
+        ver.setStyleSheet(f"color:{T['text_mute']}; padding:4px;")
+        row.addWidget(ver)
         row.addStretch(1)
         self.btn_globe = QPushButton("SHOW ON 3-D GLOBE")
         self.btn_globe.setObjectName("PrimaryBtn")
