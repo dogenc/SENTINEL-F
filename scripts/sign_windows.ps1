@@ -13,7 +13,8 @@ param(
     [Parameter(Mandatory = $true)][string[]]$Path,
     [string]$PfxPath = $env:SENTINEL_SIGN_PFX,
     [string]$PfxPassword = $env:SENTINEL_SIGN_PFX_PASSWORD,
-    [string]$TimestampUrl = $(if ($env:SENTINEL_SIGN_TIMESTAMP_URL) { $env:SENTINEL_SIGN_TIMESTAMP_URL } else { "http://timestamp.digicert.com" })
+    [string]$TimestampUrl = $(if ($env:SENTINEL_SIGN_TIMESTAMP_URL) { $env:SENTINEL_SIGN_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }),
+    [switch]$SkipVerify   # nur für den Selbsttest mit einem nicht vertrauenswürdigen Zertifikat
 )
 $ErrorActionPreference = "Stop"
 
@@ -56,9 +57,14 @@ foreach ($f in $files) {
     if ($LASTEXITCODE -ne 0) { throw "Signieren fehlgeschlagen: $($f.Name)" }
 }
 
-foreach ($f in $files) {
-    & $signtool verify /pa /all $f.FullName | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Signaturprüfung fehlgeschlagen: $($f.Name)" }
-    Write-Host "Signatur OK: $($f.Name)" -ForegroundColor Green
+if ($SkipVerify) {
+    Write-Host "Vertrauensprüfung übersprungen (Selbsttest mit temporärem Zertifikat)." -ForegroundColor Yellow
+    Write-Host "$($files.Count) Datei(en) signiert." -ForegroundColor Green
+} else {
+    foreach ($f in $files) {
+        & $signtool verify /pa /all $f.FullName | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Signaturprüfung fehlgeschlagen: $($f.Name)" }
+        Write-Host "Signatur OK: $($f.Name)" -ForegroundColor Green
+    }
+    Write-Host "$($files.Count) Datei(en) signiert und geprüft." -ForegroundColor Green
 }
-Write-Host "$($files.Count) Datei(en) signiert und geprüft." -ForegroundColor Green

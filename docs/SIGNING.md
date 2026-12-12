@@ -64,12 +64,18 @@ $env:SENTINEL_SIGN_PFX_PASSWORD = "test"
 Der Workflow `Windows build` hat den Job `signing-selftest`. Er braucht keine Secrets und läuft bei jedem Lauf:
 
 1. Erzeugt ein selbstsigniertes Zertifikat für den aktuellen Benutzer.
-2. Exportiert PFX und Zertifikat und legt das Zertifikat für diesen Lauf in den Trusted Root.
-3. Kopiert `notepad.exe` und signiert die Kopie mit `scripts/sign_windows.ps1`.
-4. Prüft mit `Get-AuthenticodeSignature`, dass die Signatur gültig ist und vom Testzertifikat kommt.
+2. Exportiert nur die PFX-Datei.
+3. Kopiert `notepad.exe` und signiert die Kopie mit `scripts/sign_windows.ps1 -SkipVerify`.
+4. Prüft mit `Get-AuthenticodeSignature`: Der Signierer ist das Testzertifikat, die Signatur ist unversehrt
+   (Status `Valid` oder `UnknownError`) und ein Zeitstempel ist da.
 5. Entfernt Zertifikat und Dateien wieder.
 
-Der Job belegt, dass die Signierkette läuft. Er belegt nicht die Reputation bei SmartScreen.
+Das temporäre Zertifikat kommt bewusst in keinen Trust-Store. Der Import in den Root-Store bleibt auf dem
+Runner hängen und hat Lauf #15 blockiert. Darum überspringt der Selbsttest die Vertrauensprüfung von
+`signtool`. Mit einem echten Zertifikat läuft sie im Build.
+
+Der Job belegt, dass Signieren, Zeitstempel und Signaturprüfung laufen. Er belegt nicht die Reputation
+bei SmartScreen.
 
 ## Signatur prüfen
 

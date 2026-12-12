@@ -221,10 +221,11 @@ jobs:
             dist/SHA256SUMS.txt
 
   # Proves the signing chain without a bought certificate: temporary cert -> PFX ->
-  # signtool sign -> policy check. Runs on every build, needs no secrets.
+  # signtool sign -> signature and timestamp check. Runs on every build, needs no secrets.
+  # The temporary root is not put into a trust store: that import blocks on the runner.
   signing-selftest:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -235,7 +236,6 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP "sign-selftest"
           New-Item -ItemType Directory -Force $dir | Out-Null
           $pfx = Join-Path $dir "test.pfx"
-          $cer = Join-Path $dir "test.cer"
           $exe = Join-Path $dir "selftest.exe"
           $password = "sentinel-selftest"
 
@@ -244,23 +244,21 @@ jobs:
           try {
             $secure = ConvertTo-SecureString -String $password -Force -AsPlainText
             Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $secure | Out-Null
-            Export-Certificate -Cert $cert -FilePath $cer | Out-Null
-            # Trust the temporary root only for this job, so the normal policy check can pass.
-            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
 
             Copy-Item "$env:SystemRoot\System32\notepad.exe" $exe
             $env:SENTINEL_SIGN_PFX = $pfx
             $env:SENTINEL_SIGN_PFX_PASSWORD = $password
-            ./scripts/sign_windows.ps1 -Path $exe
+            # An untrusted root cannot pass the policy check, so check signature and signer here.
+            ./scripts/sign_windows.ps1 -Path $exe -SkipVerify
 
             $sig = Get-AuthenticodeSignature $exe
-            if ($sig.Status -ne "Valid") { throw "Signature status is $($sig.Status), expected Valid." }
             if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
               throw "The signature does not come from the test certificate."
             }
-            Write-Host "Self-test OK: $($sig.Status), $($sig.SignerCertificate.Subject)" -ForegroundColor Green
+            if ($sig.Status -notin @("Valid", "UnknownError")) { throw "Signature status is $($sig.Status)." }
+            if (-not $sig.TimeStamperCertificate) { throw "The signature has no timestamp." }
+            Write-Host "Self-test OK: status $($sig.Status), timestamp $($sig.TimeStamperCertificate.Subject)" -ForegroundColor Green
           } finally {
-            Remove-Item $pfx, $cer, $exe -Force -ErrorAction SilentlyContinue
-            Remove-Item "Cert:\CurrentUser\Root\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
+            Remove-Item $pfx, $exe -Force -ErrorAction SilentlyContinue
             Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
           }
