@@ -1,4 +1,5 @@
 """Werbegrafiken aus echten Screenshots: LinkedIn (1200×1200) und GitHub-Social-Preview (1280×640)."""
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -7,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs" / "screenshots"
 OUT = ROOT / "docs" / "promo"
 BG, ACCENT, TEXT, MUTE, RED = (5, 7, 10), (53, 255, 138), (220, 232, 226), (120, 140, 132), (255, 42, 63)
-FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
+FONT_DIR = Path(os.environ.get("SENTINEL_FONT_DIR", "/usr/share/fonts/truetype/dejavu"))
 
 
 def font(size, bold=False, mono=True):
