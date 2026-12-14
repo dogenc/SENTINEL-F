@@ -36,6 +36,7 @@ def flow():
     yield wait_for(lambda: cap.analysis_done(file), 45000)
     assert cap.analysis_done(file)
     cap.goto(0)
+    w.setFixedSize(1680, 1000)
     w.dashboard.views.setCurrentIndex(1)
     yield delay(9500)
     assert w.dashboard.web.isVisible()
