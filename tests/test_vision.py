@@ -49,6 +49,10 @@ def test_source_reset_and_late_tokens(app, monkeypatch):
     panel.set_context(case_rows=[{"name":"b.jpg"}])
     assert panel.sources.items == panel.evidence()
     assert panel.sources.items[-1]["kind"] == "case"
+    panel.txt.appendPlainText("old citations")
+    panel.set_context(case_rows=[])
+    assert not panel.txt.toPlainText()
+    assert all(item["kind"] != "case" for item in panel.sources.items)
     panel._busy = True
     panel.reset()
     panel._append_token("previous report")

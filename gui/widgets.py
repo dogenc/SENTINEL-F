@@ -245,7 +245,7 @@ class ScoreGauge(QWidget):
         else:
             self._display += diff * 0.10
             self.update()
-        if self._display < 1.0:
+        if self._display < 1.0 and self._level == "—":
             self._sweep = (self._sweep + 1.4) % 360.0
             self.update()
 

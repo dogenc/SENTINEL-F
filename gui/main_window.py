@@ -748,6 +748,7 @@ class MainWindow(QMainWindow):
         return f"seen {len(prev)}× before"
 
     def _on_intel(self, intel):
+        self.ai_panel.refresh_sources()
         from core.threatintel import summary
         v = summary({k: x for k, x in intel.items() if not k.startswith("_")})
         LOG.log(f"▸ Hash lookup: {v.upper()}", "WARN" if v in ("malicious", "suspicious") else "INFO")

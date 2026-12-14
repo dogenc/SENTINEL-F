@@ -419,13 +419,15 @@ class AIPanel(QWidget):
         self.lbl_resources.setToolTip(f"{info}\nStart Ollama with: ollama serve")
 
     # ─── Result ingestion ────────────────────────────────────────────
-    def _publish_sources(self):
+    def refresh_sources(self):
         try:
             rows = self.evidence() if (self._last_result or {}).get("ok") else []
         except (KeyError, TypeError, ValueError, AttributeError, IndexError):
             # Incomplete legacy reports can still be opened in Analysis.
             rows = []
             self.txt.appendPlainText("Source index unavailable for this report.")
+        if self.sources.items and self.sources.items != rows:
+            self._change_report()
         self.sourcesChanged.emit(rows)
 
     def _change_report(self):
@@ -437,7 +439,7 @@ class AIPanel(QWidget):
         self._change_report()
         self._last_result = result
         self._context = {}
-        self._publish_sources()
+        self.refresh_sources()
         self.btn_analyze.setEnabled(bool(result and result.get("ok")))
         self.btn_detective.setEnabled(bool(result and result.get("ok")))
         self._sync_tools()
@@ -453,7 +455,7 @@ class AIPanel(QWidget):
         self._context.update({k: v for k, v in (("similar", similar), ("previous", previous),
                                                 ("case_rows", case_rows)) if v is not None})
 
-        self._publish_sources()
+        self.refresh_sources()
 
     def evidence(self):
         return detective.build_evidence(self._last_result or {}, **self._context)
@@ -462,7 +464,7 @@ class AIPanel(QWidget):
         self._change_report()
         self._last_result = None
         self._context = {}
-        self._publish_sources()
+        self.refresh_sources()
         self.btn_analyze.setEnabled(False)
         self.btn_detective.setEnabled(False)
         self.chk_tools.setChecked(False)
