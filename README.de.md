@@ -44,14 +44,9 @@ Get-FileHash .\SENTINEL-F-3.0.0-Portable-win64.zip -Algorithm SHA256
 
 Die Fallübersicht zeigt 100 Analysen pro Seite und bis zu 50 gemeinsame Indikatoren. Die Kennzahlen gelten für alle gefilterten Treffer. **Export full case** umfasst den gesamten ausgewählten Fall, auch wenn ein Filter einzelne Analysen ausblendet.
 
-<details>
-<summary><b>Dashboard ansehen · Archivbeispiel aus v1.5.0</b></summary>
+![SENTINEL-F VISION · Evidence Graph](docs/screenshots/vision-dashboard.png)
 
-![Dashboard mit Archivbefund und nächtlichem Globus](docs/screenshots/01-dashboard-v1.5.0.png)
-
-Das Beispiel zeigt ein 21 KB großes Archiv mit einer erwarteten Entpackgröße von mehr als 1 GB.
-
-</details>
+*Dashboard mit synthetischen Beispieldaten. E6 zeigt die Absender- und Empfängerangaben der E-Mail. E7 gehört zum selben Fall.*
 
 | Taste | Aktion | Taste | Aktion |
 |---|---|---|---|

@@ -44,14 +44,9 @@ Get-FileHash .\SENTINEL-F-3.0.0-Portable-win64.zip -Algorithm SHA256
 
 The workbench displays 100 analyses per page and up to 50 shared indicators. Totals reflect all matching records. **Export full case** covers the entire case, including records hidden by the current filters.
 
-<details>
-<summary><b>View dashboard · archive example from v1.5.0</b></summary>
+![SENTINEL-F VISION · Evidence Graph](docs/screenshots/vision-dashboard.png)
 
-![Dashboard with an archive finding and night globe](docs/screenshots/01-dashboard-v1.5.0.png)
-
-The dashboard flags a 21 KB archive with a projected expansion beyond 1 GB.
-
-</details>
+*Dashboard with synthetic demo data. E6 shows the email sender and recipient. E7 is a file in the same case.*
 
 | Shortcut | Action | Shortcut | Action |
 |---|---|---|---|
