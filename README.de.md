@@ -1,29 +1,29 @@
 <p align="center"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.0 · Digital Forensics by DGKN@Labs"></p>
 
 <p align="center">
-  <a href="https://github.com/dogenc/SENTINEL-F/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dogenc/SENTINEL-F?style=for-the-badge&amp;color=49edac&amp;labelColor=10212f"></a>
-  <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img alt="Windows build" src="https://img.shields.io/github/actions/workflow/status/dogenc/SENTINEL-F/windows-release.yml?branch=main&amp;style=for-the-badge&amp;label=Windows%20CI&amp;labelColor=10212f"></a>
-  <img alt="Windows 10 and 11 x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-54dcef?style=for-the-badge&amp;labelColor=10212f">
-  <a href="NOTICE"><img alt="GPL with attribution" src="https://img.shields.io/badge/GPL--3.0%2B-Attribution-ffcc75?style=for-the-badge&amp;labelColor=10212f"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0"><img src="docs/brand/version-badge.svg" alt="Version 3.0.0"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img src="docs/brand/build-badge.svg" alt="Windows build · GitHub Actions"></a><br>
+  <a href="#download"><img src="docs/brand/windows-badge.svg" alt="Windows 10 / 11 x64"></a>
+  <a href="NOTICE"><img src="docs/brand/license-badge.svg" alt="GPL-3.0+ · Attribution"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a>　·　<b>Deutsch</b>　·　<a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0">Versionshinweise</a>　·　<a href="docs/case-workbench.md">Fallhandbuch (EN)</a></p>
+<p align="center"><a href="README.md">English</a> · <b>Deutsch</b> · <a href="#download">Download</a> · <a href="docs/case-workbench.md">Handbuch (EN)</a></p>
 
 # SENTINEL-F · VISION
 
-**Neu in 3.0.0** · Das Dashboard zeigt unter **Evidence Graph** die nummerierten Quellen einer Analyse. Durchgezogene Linien stehen für erfasste Daten, gestrichelte für Bewertungen oder Kontext. Eine gemeinsame Fallzuordnung allein beweist keinen Zusammenhang. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Modellanfrage auszulösen. Die Suche findet Belegnummern, Typen und Text. Bei GPS-Funden öffnet sich die Globusansicht.
-
 SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Bearbeitung forensischer Fälle. Du kannst einen verdächtigen Anhang untersuchen, eingebettete Dateien verfolgen, gemeinsame Indikatoren erkennen und einen signierten Fallstand übergeben. Die Grundfunktionen laufen auch ohne KI-Modell und ARTEX-Server.
+
+**[Neu in 3.0.0](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0)** · Das Dashboard zeigt unter **Evidence Graph** die nummerierten Quellen einer Analyse. Durchgezogene Linien stehen für erfasste Daten, gestrichelte für Bewertungen oder Kontext. Eine gemeinsame Fallzuordnung allein beweist keinen Zusammenhang. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Modellanfrage auszulösen. Die Suche findet Belegnummern, Typen und Text. Bei GPS-Funden öffnet sich die Globusansicht.
 
 **[Download](#download)** · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
 
 ## Download
 
-| Windows 10 / 11 · x64 | Größe | Verwendung |
-|---|---:|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Setup-win64.exe) | — | Installation mit Startmenü und optionalem Kontextmenü |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Portable-win64.zip) | — | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SHA256SUMS.txt) | — | Prüfsummen für beide Pakete |
+| Windows 10 / 11 · x64 | Verwendung |
+|---|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
 
 **Die Windows-Programme tragen keine Herausgebersignatur.** Prüfe vor dem Start die Quelle und vergleiche den SHA-256-Wert mit der veröffentlichten Prüfsumme. Ein übereinstimmender Hash bestätigt die Übereinstimmung der Dateien. Er belegt nicht die Identität des Herausgebers.
 
