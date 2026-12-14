@@ -21,11 +21,11 @@ SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Be
 
 **Update auf 3.0.2** · Schließe SENTINEL-F und installiere das Setup im bisherigen Programmordner. Warte nach dem Start auf **SANDBOX · VERIFIED**. Deine Fälle und Berichte bleiben im bisherigen Benutzerdatenordner. Die portable Version hat einen eigenen Datenordner.
 
-| Windows 10 / 11 · x64 | Verwendung |
-|---|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
+| Windows 10 / 11 · x64 | Größe | Verwendung |
+|---|---:|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | 179,6 MiB | Installation mit Startmenü und optionalem Kontextmenü |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | 279,1 MiB | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | 203 B | Prüfsummen für beide Pakete |
 
 **Die Windows-Programme tragen keine Herausgebersignatur.** Prüfe vor dem Start die Quelle und vergleiche den SHA-256-Wert mit der veröffentlichten Prüfsumme. Ein übereinstimmender Hash bestätigt die Übereinstimmung der Dateien. Er belegt nicht die Identität des Herausgebers.
 
@@ -174,7 +174,7 @@ python -m pytest tests -q
 .\scripts\build_windows.ps1
 ```
 
-Der [Windows-Build](https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml) prüft den lokalen Globus, GPS-Markierungen und den Ausfall der Webansicht. Er testet auch die Fenstergröße, die Sandbox und die hybride Berichtssignatur.
+Beim [Windows-Build für v3.0.2](https://github.com/dogenc/SENTINEL-F/actions/runs/49403358485) bestanden **395 Tests**, 11 wurden übersprungen. Getestet wurden unter anderem die Erddarstellung ohne WebGL, GPS-Punkte und der Ausfall des Webprozesses. Die fertige EXE bestand auch die Selbsttests für den Analyseprozess und die hybride Berichtssignatur.
 
 ## Lizenz und Entwicklung
 

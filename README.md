@@ -21,11 +21,11 @@ A Windows desktop application for static file analysis and case review. Examine 
 
 **Updating to 3.0.2** · Close SENTINEL-F and run Setup in the existing installation folder. Wait for **SANDBOX · VERIFIED** at startup. Cases and reports remain in the existing user data folder. The portable version stores its data separately.
 
-| Windows 10 / 11 · x64 | Use |
-|---|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | Install with a Start menu entry and optional Explorer integration |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | Extract the entire archive and run `DGKN-FileForensic.exe` |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | Checksums for both packages |
+| Windows 10 / 11 · x64 | Size | Use |
+|---|---:|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | 179.6 MiB | Install with a Start menu entry and optional Explorer integration |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | 279.1 MiB | Extract the entire archive and run `DGKN-FileForensic.exe` |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | 203 B | Checksums for both packages |
 
 **The Windows binaries are unsigned.** Check the release source and compare the SHA-256 digest before running either package. A matching hash confirms that the bytes match the listed release. It does not authenticate the publisher.
 
@@ -174,7 +174,7 @@ python -m pytest tests -q
 .\scripts\build_windows.ps1
 ```
 
-The [Windows build](https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml) tests the offline globe, GPS pins and web renderer failures alongside window sizing, the sandbox and hybrid report signing.
+The [v3.0.2 Windows build](https://github.com/dogenc/SENTINEL-F/actions/runs/49403358485) recorded **395 passed and 11 skipped**. Tests cover the offline Earth view, GPS pins and web renderer failures. The packaged EXE also passed the worker and hybrid report signing checks.
 
 ## License and credits
 
