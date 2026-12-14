@@ -1,7 +1,7 @@
-name: Capture v2 documentation
+name: Capture 3.0.1 globe on Windows
 on:
   push:
-    branches: ['docs/capture-ui-200']
+    branches: ['docs/capture-ui-301']
     paths: ['scripts/capture_v2_docs.py', '.github/workflows/capture-docs.yml']
 permissions:
   contents: write
@@ -25,5 +25,5 @@ jobs:
         run: |
           set -eu
           git add -f docs/screenshots/v2-dashboard.png docs/screenshots/v2-workbench.png
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Capture actual v2 windows for documentation"
-          git push origin HEAD:refs/heads/docs/capture-ui-200
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Capture 3.0.1 windows for documentation"
+          git push origin HEAD:refs/heads/docs/capture-ui-301
