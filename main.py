@@ -67,10 +67,7 @@ def main():
     # Center on screen
     try:
         screen = app.primaryScreen().availableGeometry()
-        splash.move(
-            (screen.width()  - splash.width())  // 2,
-            (screen.height() - splash.height()) // 2,
-        )
+        splash.move(screen.center() - splash.rect().center())
     except Exception:
         pass
     splash.show()
@@ -79,15 +76,6 @@ def main():
 
     def _launch():
         w = MainWindow()
-        # center main window
-        try:
-            screen = app.primaryScreen().availableGeometry()
-            w.move(
-                (screen.width()  - w.width())  // 2,
-                (screen.height() - w.height()) // 2,
-            )
-        except Exception:
-            pass
         w.show()
         w.watch.autostart()          # Watch-Folder fortsetzen, falls beim Beenden aktiv
         main_window["win"] = w

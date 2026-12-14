@@ -113,8 +113,14 @@ def read_paths():
     return sorted(p for p in paths if p.exists())
 
 
+# Setup can replace the executable at the exact same path. A marker from
+# yesterday cannot prove that the new files inherited the worker's grants.
+_frozen_grants = None
+
+
 def ensure_access(jobs_root, marker):
     """Einmalige Freigaben für die Container-SID. → (sid_string, [Hinweise])"""
+    global _frozen_grants
     psid = profile_sid()
     try:
         sid = sid_string(psid)
@@ -122,13 +128,20 @@ def ensure_access(jobs_root, marker):
         adv.FreeSid(psid)
     marker = Path(marker)
     want = {"sid": sid, "read": [str(p) for p in read_paths()], "write": str(jobs_root)}
-    try:
-        if json.loads(marker.read_text(encoding="utf-8")) == want:
+    frozen = getattr(sys, "frozen", False)
+    if frozen:
+        # Refresh once per launch, then reuse the grants for batch scans.
+        if _frozen_grants == want:
             return sid, []
-    except (OSError, ValueError):
-        pass
+        _frozen_grants = None
+    else:
+        try:
+            if json.loads(marker.read_text(encoding="utf-8")) == want:
+                return sid, []
+        except (OSError, ValueError):
+            pass
     notes = []
-    if getattr(sys, "frozen", False):
+    if frozen:
         plain = {Path(sys.executable).resolve().parent}
     else:
         root = Path(__file__).resolve().parent.parent
@@ -144,8 +157,12 @@ def ensure_access(jobs_root, marker):
     ok, msg = _icacls(jobs_root, sid, "(M)")
     if not ok:
         raise OSError(5, f"write grant on job folder failed: {msg}")
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text(json.dumps(want), encoding="utf-8")
+    if not notes:
+        if frozen:
+            _frozen_grants = want
+        else:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(json.dumps(want), encoding="utf-8")
     return sid, notes
 
 

@@ -1,7 +1,7 @@
-<p align="center"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.0 · Digital Forensics by DGKN@Labs"></p>
+<p align="center"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.1 · Digital Forensics by DGKN@Labs"></p>
 
 <p align="center">
-  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0"><img src="docs/brand/version-badge.svg" alt="Version 3.0.0"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/version-badge.svg" alt="Version 3.0.1"></a>
   <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img src="docs/brand/build-badge.svg" alt="Windows build · GitHub Actions"></a><br>
   <a href="#download"><img src="docs/brand/windows-badge.svg" alt="Windows 10 / 11 x64"></a>
   <a href="NOTICE"><img src="docs/brand/license-badge.svg" alt="GPL-3.0+ · Attribution"></a>
@@ -13,6 +13,8 @@
 
 SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Bearbeitung forensischer Fälle. Du kannst einen verdächtigen Anhang untersuchen, eingebettete Dateien verfolgen, gemeinsame Indikatoren erkennen und einen signierten Fallstand übergeben. Die Grundfunktionen laufen auch ohne KI-Modell und ARTEX-Server.
 
+**[Behoben in 3.0.1](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1)** · Das Fenster passt sich beim Start an die verfügbare Arbeitsfläche an, auch bei hoher Anzeigeskalierung. Du kannst es am Rand verkleinern und über die Windows-Titelleiste maximieren und wiederherstellen. Nach einem Update oder einer Neuinstallation erneuert SENTINEL-F beim Start die Dateizugriffsrechte des isolierten Analyseprozesses.
+
 **[Neu in 3.0.0](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0)** · Das Dashboard zeigt unter **Evidence Graph** die nummerierten Quellen einer Analyse. Durchgezogene Linien stehen für erfasste Daten, gestrichelte für Bewertungen oder Kontext. Eine gemeinsame Fallzuordnung allein beweist keinen Zusammenhang. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Modellanfrage auszulösen. Die Suche findet Belegnummern, Typen und Text. Bei GPS-Funden öffnet sich die Globusansicht.
 
 **[Download](#download)** · [Screenshots](#screenshots) · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
@@ -21,15 +23,15 @@ SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Be
 
 | Windows 10 / 11 · x64 | Verwendung |
 |---|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SENTINEL-F-3.0.0-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.0/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
 
 **Die Windows-Programme tragen keine Herausgebersignatur.** Prüfe vor dem Start die Quelle und vergleiche den SHA-256-Wert mit der veröffentlichten Prüfsumme. Ein übereinstimmender Hash bestätigt die Übereinstimmung der Dateien. Er belegt nicht die Identität des Herausgebers.
 
 ```powershell
-Get-FileHash .\SENTINEL-F-3.0.0-Setup-win64.exe -Algorithm SHA256
-Get-FileHash .\SENTINEL-F-3.0.0-Portable-win64.zip -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.1-Setup-win64.exe -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.1-Portable-win64.zip -Algorithm SHA256
 ```
 
 ## Screenshots

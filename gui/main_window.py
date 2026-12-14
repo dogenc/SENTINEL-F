@@ -1,7 +1,7 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
 ║          MAIN WINDOW — DGKN@Labs-FileForensic                ║
-║     Frameless · Sidebar · Dashboard · Analysis · AI Panel    ║
+║     Sidebar · Dashboard · Analysis · AI Panel               ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 import threading
@@ -11,7 +11,8 @@ from PyQt6.QtGui import QIcon, QColor, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QStackedWidget, QFileDialog, QMessageBox, QProgressBar, QApplication, QButtonGroup,
-    QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QAbstractSpinBox
+    QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QAbstractSpinBox,
+    QScrollArea, QFrame, QSizePolicy
 )
 
 from config.settings import (
@@ -48,13 +49,22 @@ class _AnalysisBridge(QObject):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+class _ViewStack(QStackedWidget):
+    """Only the visible view should determine the scrollable area."""
+
+    def minimumSizeHint(self):
+        page = self.currentWidget()
+        if page is None:
+            return super().minimumSizeHint()
+        return page.minimumSizeHint().expandedTo(page.minimumSize())
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(APP_NAME)
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
-        self.setMinimumSize(1400, 860)
-        self.resize(1520, 920)
+        self.setWindowTitle(f"{APP_CODENAME} · {APP_NAME}")
+        # Keep the native frame for resizing, Windows Snap and restore.
+        self.setMinimumSize(640, 420)
 
         self._current_path   = None
         self._current_result = None
@@ -71,11 +81,23 @@ class MainWindow(QMainWindow):
         LOG.subscribe(lambda line: self.bridge.logLine.emit(line))
 
         self._build()
+        self.fit_to_screen(self.screen().availableGeometry())
         self._wire_shortcuts()
         self._tray = None
         self._last_alert_id = None
         self._last_history_id = None
         self._start_sandbox_check()
+
+    def fit_to_screen(self, available):
+        # Qt reports logical pixels, excluding the taskbar. Leave space for
+        # the native frame even before show() makes its dimensions available.
+        self.resize(min(1520, available.width() * 92 // 100),
+                    min(920, available.height() * 7 // 8))
+        self.move(available.center() - self.rect().center())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.dashboard.set_compact(self.content_scroll.width() < 1160)
 
     # ══════════════════════════════════════════════════════════════════
     # UI construction
@@ -88,7 +110,7 @@ class MainWindow(QMainWindow):
         rlay.setSpacing(0)
 
         # ── Title bar ─────────────────────────────────────────────
-        self.titlebar = TitleBar(self, self)
+        self.titlebar = TitleBar(self)
         rlay.addWidget(self.titlebar)
 
         # ── Body: sidebar + stacked views ─────────────────────────
@@ -99,7 +121,7 @@ class MainWindow(QMainWindow):
         body.addWidget(self._build_sidebar())
 
         # Main content stack
-        self.stack = QStackedWidget()
+        self.stack = _ViewStack()
         self.stack.setObjectName("ContentStack")
 
         self.dashboard = DashboardView(self)
@@ -144,7 +166,12 @@ class MainWindow(QMainWindow):
 
         self.cases = Workbench(self)
         self.stack.addWidget(self.cases)       # idx 12
-        body.addWidget(self.stack, stretch=1)
+        self.content_scroll = QScrollArea()
+        self.content_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.content_scroll.setWidgetResizable(True)
+        self.content_scroll.setWidget(self.stack)
+        self.stack.currentChanged.connect(self._view_changed)
+        body.addWidget(self.content_scroll, stretch=1)
 
         body_w = QWidget()
         body_w.setLayout(body)
@@ -158,6 +185,11 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(root)
 
+    def _view_changed(self):
+        self.stack.updateGeometry()
+        self.content_scroll.horizontalScrollBar().setValue(0)
+        self.content_scroll.verticalScrollBar().setValue(0)
+
     def _build_sidebar(self):
         side = QWidget()
         side.setObjectName("Sidebar")
@@ -168,7 +200,6 @@ class MainWindow(QMainWindow):
         outer.setSpacing(0)
 
         # Die Navigation scrollt; Eingabe und Fußzeile bleiben unten fest.
-        from PyQt6.QtWidgets import QScrollArea, QFrame
         nav = QWidget()
         lay = QVBoxLayout(nav)
         lay.setContentsMargins(0, 8, 0, 8)
@@ -356,9 +387,8 @@ class MainWindow(QMainWindow):
 
         self.status_op = QLabel("idle")
         self.status_op.setObjectName("StatusText")
-        lay.addWidget(self.status_op)
-
-        lay.addStretch(1)
+        self.status_op.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        lay.addWidget(self.status_op, stretch=1)
 
         self.progress = QProgressBar()
         self.progress.setFixedWidth(190)

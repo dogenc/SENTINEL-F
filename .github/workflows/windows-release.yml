@@ -226,25 +226,17 @@ jobs:
           name: SENTINEL-F ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
           generate_release_notes: true
           body: |
-            ## SENTINEL-F 3.0.0 · VISION
+            ## Windows 3.0.1 · Fenstergröße und Sandbox-Start
 
-            - Explore the numbered evidence for a report in Dashboard → Evidence Graph. Solid links represent recorded data. Dashed links represent an assessment or context.
-            - Inspect a selected source in AI Analyst without sending a prompt. Search by reference, type or text.
-            - GPS pins and routes open the globe. Without coordinates the dashboard opens on evidence.
+            - Das Fenster passt sich beim Start an die Arbeitsfläche an. Auch bei 300 % Skalierung kannst du es am Rand verkleinern oder über die Windows-Titelleiste maximieren und wiederherstellen.
+            - Nach einem Update oder einer Neuinstallation erneuert SENTINEL-F die Zugriffsrechte des isolierten Analyseprozesses. Das behebt den PyInstaller-Fehler beim Öffnen des eingebetteten Archivs, wenn dem Prozess die Leserechte fehlen.
+            - Zum Aktualisieren SENTINEL-F schließen und das Setup im bisherigen Installationsordner ausführen. Vor der ersten Analyse oben auf **SANDBOX · VERIFIED** achten.
 
-            ![SENTINEL-F](https://raw.githubusercontent.com/dogenc/SENTINEL-F/v3.0.0/docs/brand/wordmark.svg)
+            ## Windows 3.0.1 · Window sizing and sandbox startup
 
-            - Review a case by score, search history and pivot on indicators shared by distinct SHA-256 values. Press Ctrl+K to navigate.
-            - Record examiner notes and export a signed manifest with journal links and result digests.
-            - Inspect classic PCAP metadata, minidump directories, MBR/GPT layouts and deleted FAT12/16 root entry candidates within documented limits.
-            - Review chronology, alternative explanations and missing evidence with three separate prompts to one Ollama model.
-            - Match a digest against loaded ARTEX findings. Send a historical report to the Ghidra bridge without reopening the sample.
-
-            [Scope, checks and limitations](https://github.com/dogenc/SENTINEL-F/blob/v3.0.0/docs/case-workbench.md)
-
-            A detector gives evidence, not a guarantee. A clean result cannot prove that a file is harmless.
-
-            **ARTEX is a separate AGPL-3.0 service.** Its source is not included in the Setup or Portable build. Start it separately with Docker; SENTINEL-F only talks to it over HTTP.
+            - The main window fits the available desktop at startup. Drag its edges to resize it or use the native Windows controls to maximize and restore it. Oversized views now scroll.
+            - The app refreshes the isolated worker’s permissions at startup. This fixes the PyInstaller archive error caused by missing read access after an update or reinstall.
+            - Close SENTINEL-F and run Setup in the existing installation folder. Check for **SANDBOX · VERIFIED** before analyzing files.
 
             | Download | For |
             |---|---|

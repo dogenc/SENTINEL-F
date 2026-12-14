@@ -377,6 +377,8 @@ class StatCard(QFrame):
 
         self.lbl_sub = QLabel(sub)
         self.lbl_sub.setObjectName("CardSub")
+        self.lbl_value.setToolTip(str(value))
+        self.lbl_sub.setToolTip(sub)
         self.lbl_sub.setWordWrap(False)
 
         lay.addLayout(head)
@@ -391,8 +393,10 @@ class StatCard(QFrame):
 
     def set_value(self, value, sub=None, color=None):
         self.lbl_value.setText(str(value))
+        self.lbl_value.setToolTip(str(value))
         if sub is not None:
             self.lbl_sub.setText(sub)
+            self.lbl_sub.setToolTip(sub)
         if color:
             self._accent = color
             self._style_value(color)

@@ -66,30 +66,6 @@ def qss_main():
         font-size: 8pt;
         padding-left: 10px;
     }}
-    QPushButton#WinBtn {{
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {GLASS_MID}, stop:1 transparent);
-        color: {T['text_dim']};
-        border: 1px solid transparent;
-        border-radius: 7px;
-        min-width: 38px;
-        min-height: 26px;
-        font-size: 13pt;
-    }}
-    QPushButton#WinBtn:hover {{
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #26333f, stop:1 {T['card_hover']});
-        border: 1px solid {HAIRLINE};
-        color: {T['text_hot']};
-    }}
-    QPushButton#WinBtn:pressed {{ background: {T['bg']}; border-color: {T['border_hot']}; }}
-    QPushButton#WinBtnClose:hover {{
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #ff6a80, stop:1 {T['err']});
-        border: 1px solid #ff8b9c;
-        color: #ffffff;
-    }}
-
     /* ── Panels & Cards (Glas) ─────────────────────────────────────── */
     QFrame#Panel {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,

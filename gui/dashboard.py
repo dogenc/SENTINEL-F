@@ -82,7 +82,20 @@ class DashboardView(QWidget):
         grid_wrap.addWidget(self.views, stretch=1)
         root.addLayout(grid_wrap, stretch=1)
 
-        root.addLayout(self._build_stats())
+        self.stats = self._build_stats()
+        root.addLayout(self.stats)
+        self._compact = False
+
+    def set_compact(self, compact):
+        """Fit the dashboard to the available viewport on scaled displays."""
+        if compact == self._compact:
+            return
+        self._compact = compact
+        self.clock.setVisible(not compact)
+        columns = 3 if compact else 6
+        for i, card in enumerate(self.stat_cards):
+            self.stats.setColumnStretch(i, int(i < columns))
+            self.stats.addWidget(card, i // columns, i % columns)
 
     def _build_header(self):
         header = QFrame()
@@ -263,9 +276,13 @@ class DashboardView(QWidget):
         self.card_signals = StatCard("SIGNALS", "0", "heuristic findings", color=T['accent'])
         self.card_ai      = StatCard("OLLAMA", "…", "probing local AI", color=T['text_dim'])
 
-        for i, card in enumerate((self.card_file, self.card_size, self.card_type,
-                                  self.card_hash, self.card_signals, self.card_ai)):
+        self.stat_cards = (self.card_file, self.card_size, self.card_type,
+                           self.card_hash, self.card_signals, self.card_ai)
+        for i, card in enumerate(self.stat_cards):
+            for label in (card.lbl_value, card.lbl_sub):
+                label.setMinimumWidth(1)
             stat_grid.addWidget(card, 0, i)
+            stat_grid.setColumnStretch(i, 1)
         return stat_grid
 
     # ─── Helpers ──────────────────────────────────────────────────────

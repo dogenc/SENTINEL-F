@@ -1,12 +1,12 @@
 """
 ╔══════════════════════════════════════════════════════════════╗
-║          CUSTOM FRAMELESS TITLE BAR                          ║
+║          APPLICATION STATUS HEADER                           ║
 ╚══════════════════════════════════════════════════════════════╝
 """
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QPainter, QColor, QPen
 from PyQt6.QtWidgets import (
-    QWidget, QLabel, QHBoxLayout, QPushButton
+    QWidget, QLabel, QHBoxLayout
 )
 
 from config.settings import (
@@ -68,12 +68,10 @@ class BrandGlyph(QWidget):
 
 
 class TitleBar(QWidget):
-    def __init__(self, window, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("TitleBar")
         self.setFixedHeight(40)
-        self._win = window
-        self._drag_pos = None
 
         lay = QHBoxLayout(self)
         lay.setContentsMargins(6, 0, 0, 0)
@@ -112,41 +110,11 @@ class TitleBar(QWidget):
         lay.addWidget(self.lbl_class)
         lay.addSpacing(12)
 
-        # Min/Max/Close
-        self.btn_min = QPushButton("—", self)
-        self.btn_max = QPushButton("□", self)
-        self.btn_cls = QPushButton("✕", self)
-        for b in (self.btn_min, self.btn_max, self.btn_cls):
-            b.setObjectName("WinBtn")
-            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.btn_cls.setObjectName("WinBtnClose")
-        self.btn_cls.setStyleSheet("")  # inherits via objectName
-        self.btn_min.clicked.connect(self._win.showMinimized)
-        self.btn_max.clicked.connect(self._toggle_max)
-        self.btn_cls.clicked.connect(self._win.close)
-        lay.addWidget(self.btn_min)
-        lay.addWidget(self.btn_max)
-        lay.addWidget(self.btn_cls)
+        # Decorative labels must not force a wide minimum window size.
+        for label in (self.lbl_class, self.lbl_ver):
+            label.setMinimumWidth(1)
 
-    def _toggle_max(self):
-        if self._win.isMaximized():
-            self._win.showNormal()
-        else:
-            self._win.showMaximized()
-
-    # Drag-move the window
-    def mousePressEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton:
-            self._drag_pos = e.globalPosition().toPoint() - self._win.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag_pos and (e.buttons() & Qt.MouseButton.LeftButton):
-            if self._win.isMaximized():
-                self._win.showNormal()
-            self._win.move(e.globalPosition().toPoint() - self._drag_pos)
-
-    def mouseReleaseEvent(self, e):
-        self._drag_pos = None
-
-    def mouseDoubleClickEvent(self, e):
-        self._toggle_max()
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.lbl_class.setVisible(self.width() >= 1120)
+        self.lbl_ver.setVisible(self.width() >= 820)
