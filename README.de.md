@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.1 · Digital Forensics by DGKN@Labs"></p>
+<p align="center"><a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/wordmark.de.svg" width="100%" alt="SENTINEL-F 3.0.1 · Digitale Forensik von DGKN@Labs"></a></p>
 
 <p align="center">
   <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/version-badge.svg" alt="Version 3.0.1"></a>
@@ -15,17 +15,17 @@ SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Be
 
 **[Behoben in 3.0.1](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1)** · Das Fenster passt sich beim Start an die verfügbare Arbeitsfläche an, auch bei hoher Anzeigeskalierung. Du kannst es am Rand verkleinern und über die Windows-Titelleiste maximieren und wiederherstellen. Nach einem Update oder einer Neuinstallation erneuert SENTINEL-F beim Start die Dateizugriffsrechte des isolierten Analyseprozesses.
 
-**[Neu in 3.0.0](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0)** · Das Dashboard zeigt unter **Evidence Graph** die nummerierten Quellen einer Analyse. Durchgezogene Linien stehen für erfasste Daten, gestrichelte für Bewertungen oder Kontext. Eine gemeinsame Fallzuordnung allein beweist keinen Zusammenhang. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Modellanfrage auszulösen. Die Suche findet Belegnummern, Typen und Text. Bei GPS-Funden öffnet sich die Globusansicht.
-
 **[Download](#download)** · [Screenshots](#screenshots) · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
 
 ## Download
 
-| Windows 10 / 11 · x64 | Verwendung |
-|---|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
+**Update auf 3.0.1** · Schließe SENTINEL-F und installiere das Setup im bisherigen Programmordner. Warte nach dem Start auf **SANDBOX · VERIFIED**. Deine Fälle und Berichte bleiben im bisherigen Benutzerdatenordner. Die portable Version hat einen eigenen Datenordner.
+
+| Windows 10 / 11 · x64 | Größe | Verwendung |
+|---|---:|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Setup-win64.exe) | 179,6 MiB | Installation mit Startmenü und optionalem Kontextmenü |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Portable-win64.zip) | 279,1 MiB | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SHA256SUMS.txt) | 203 B | Prüfsummen für beide Pakete |
 
 **Die Windows-Programme tragen keine Herausgebersignatur.** Prüfe vor dem Start die Quelle und vergleiche den SHA-256-Wert mit der veröffentlichten Prüfsumme. Ein übereinstimmender Hash bestätigt die Übereinstimmung der Dateien. Er belegt nicht die Identität des Herausgebers.
 
@@ -36,23 +36,29 @@ Get-FileHash .\SENTINEL-F-3.0.1-Portable-win64.zip -Algorithm SHA256
 
 ## Screenshots
 
-SENTINEL-F 3.0.0 unter Windows mit Beispieldaten. Beide Aufnahmen stammen aus der laufenden Anwendung.
+Die Aufnahmen zeigen SENTINEL-F 3.0.1 unter Windows mit synthetischen Beispieldaten.
+
+### Evidence Graph
+
+![SENTINEL-F VISION · Evidence Graph](docs/screenshots/3.0.1/vision-dashboard.png)
+
+**E5** zeigt Absender, Empfänger und Betreff der Beispielmail. Die durchgezogene Linie verbindet die Datei mit erfassten Daten. Die gestrichelte Linie zu **E2** kennzeichnet die Bewertung. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Anfrage an ein Modell zu senden.
 
 ### Geo · Globe
 
-![Dashboard mit Nachtansicht von Europa und Afrika](docs/screenshots/vision-globe.png)
+![Dashboard mit Nachtansicht von Europa und Afrika](docs/screenshots/3.0.1/vision-globe.png)
 
 Die Aufnahme zeigt die 2D-Ansicht mit der mitgelieferten NASA-Nachtaufnahme. Für die interaktive 3D-Ansicht benötigt die App WebGL und Zugriff auf die Online-Kartendienste.
 
 ### Case workbench
 
-![Fallübersicht mit fünf Analysen und gemeinsamen Indikatoren](docs/screenshots/vision-workbench.png)
+![Fallübersicht mit fünf Analysen und gemeinsamen Indikatoren](docs/screenshots/3.0.1/vision-workbench.png)
 
 Vier der fünf Dateien enthalten dieselbe Domain und URL. Die Tabelle unten links zeigt, wie oft jeder Indikator im Fall vorkommt.
 
 ## Erster Fall
 
-1. Starte SENTINEL-F und prüfe den Sandbox-Status in der Titelleiste. Brich bei einer fehlgeschlagenen Isolationsprüfung ab.
+1. Starte SENTINEL-F und prüfe den Sandbox-Status oben im Fenster. Brich bei einer fehlgeschlagenen Isolationsprüfung ab.
 2. Öffne mit **Strg+O** eine Arbeitskopie. Vergleiche die Empfehlung unter **Analysis → Overview** mit den Befunden unter **Threats**, **Chain** und **Timeline**. Bewahre das Original und das Protokoll der Erfassung separat auf.
 3. Lege unter **History** einen Fall an und ordne ihm die Analysen zu. Suche mit **Strg+K** nach **Case Workbench** und wähle den Fall aus.
 4. Ein Doppelklick auf einen gemeinsamen Indikator filtert die Treffer. Öffne eine Analyse oder nutze **AI brief**, um die nummerierten Belege zu prüfen.
@@ -61,10 +67,6 @@ Vier der fünf Dateien enthalten dieselbe Domain und URL. Die Tabelle unten link
 **Beispiel** · Drei Scans desselben Anhangs ergeben drei Analysen und einen eindeutigen SHA-256-Wert. Erst wenn eine zweite Datei mit anderem Hash dieselbe URL unter demselben Indikatortyp enthält, erscheint die URL in der gemeinsamen Liste. Ein verbreiteter Webdienst kann den Treffer erklären.
 
 Die Fallübersicht zeigt 100 Analysen pro Seite und bis zu 50 gemeinsame Indikatoren. Die Kennzahlen gelten für alle gefilterten Treffer. **Export full case** umfasst den gesamten ausgewählten Fall, auch wenn ein Filter einzelne Analysen ausblendet.
-
-![SENTINEL-F VISION · Evidence Graph](docs/screenshots/vision-dashboard.png)
-
-*Dashboard mit synthetischen Beispieldaten. E6 zeigt die Absender- und Empfängerangaben der E-Mail. E7 gehört zum selben Fall.*
 
 | Taste | Aktion | Taste | Aktion |
 |---|---|---|---|
@@ -84,7 +86,7 @@ Die Fallübersicht zeigt 100 Analysen pro Seite und bis zu 50 gemeinsame Indikat
 | Fotos und Standorte | EXIF, C2PA-Merkmale, Ähnlichkeiten von Kamerasensoren und Routen aus GPS-Daten mit Zeitangaben. Diese Merkmale allein belegen keine Urheberschaft. |
 | Dateisammlungen | Stapelanalysen, überwachte Ordner, IOC-Graphen, ähnliche Dateien, [CopyTrace](docs/copytrace.md) und [Vorschaubilder](docs/thumbnails.md) |
 
-### Neue Formate in 2.0.0
+### Erfasste Artefakte
 
 Öffne bei erkannten Formaten **Analysis → Threats → ARTIFACT_INVENTORY**. Das Feld **coverage** zeigt, wie weit die Prüfung gelangt ist.
 
@@ -135,7 +137,7 @@ Prüfung aus dem Projektordner mit Python und `cryptography>=48` nach dem Entpac
 python .\scripts\verify_signature.py .\case\manifest.json
 ```
 
-Vergleiche beide Schlüsselfingerabdrücke mit einem unabhängigen, vertrauenswürdigen Nachweis. Das Prüfprogramm akzeptiert auch ältere Berichte mit reiner Ed25519-Signatur. Bei einem Fallexport aus Version 2.0 muss **SIG-2** mit Ed25519 und ML-DSA-65 vorliegen. [Signaturformat](docs/REPORT-SIGNATURES.md) · [Windows-Signierung](docs/SIGNING.md)
+Vergleiche beide Schlüsselfingerabdrücke mit einem unabhängigen, vertrauenswürdigen Nachweis. Das Prüfprogramm akzeptiert auch ältere Berichte mit reiner Ed25519-Signatur. Bei einem Fallexport aus Version 3.0.1 muss **SIG-2** mit Ed25519 und ML-DSA-65 vorliegen. [Signaturformat](docs/REPORT-SIGNATURES.md) · [Windows-Signierung](docs/SIGNING.md)
 
 Der Name des Prüfers beruht auf einer Selbstauskunft. Wer die Datenbank kontrolliert, kann die lokale Kette umschreiben oder kürzen. Sichere signierte Zwischenstände unabhängig vom Rechner. Beim Löschen eines Falls wird sein Journal entfernt. Die zugehörigen Analysen bleiben ohne Fallzuordnung erhalten.
 
@@ -172,7 +174,7 @@ python -m pytest tests -q
 .\scripts\build_windows.ps1
 ```
 
-Beim [Windows-Build von v2.0.0](https://github.com/dogenc/SENTINEL-F/actions/runs/49036089530) bestanden **388 Tests**, 11 wurden übersprungen. Alle 13 neuen Tests zu Fallverwaltung und Workbench bestanden. Die fertige EXE bestand auch die Prüfung der hybriden Berichtssignatur.
+Beim [Windows-Build für v3.0.1](https://github.com/dogenc/SENTINEL-F/actions/runs/49394921070) bestanden **393 Tests**, 11 wurden übersprungen. Die Tests prüfen unter anderem die Fenstergröße und die Sandbox-Berechtigungen nach einer Neuinstallation. Die fertige EXE bestand auch den Selbsttest für hybride Berichtssignaturen.
 
 ## Lizenz und Entwicklung
 

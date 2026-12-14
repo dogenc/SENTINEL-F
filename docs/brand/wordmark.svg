@@ -13,7 +13,7 @@
 <g font-family="DejaVu Sans,sans-serif">
 <text x="298" y="81" font-size="17" letter-spacing="5" fill="#58e8c1">DGKN@LABS   /   VISION</text>
 <text x="292" y="173" font-size="90" letter-spacing="3" font-weight="700" fill="#f3f8ff">SENTINEL<tspan fill="#51ebed">-F</tspan></text>
-<text x="298" y="221" font-size="21" fill="#bdd2df">Case analysis   /   Local AI   /   Signed evidence manifests</text>
+<text x="298" y="221" font-size="21" fill="#bdd2df">File analysis   /   Local AI   /   Signed case reports</text>
 <rect x="992" y="111" width="145" height="54" rx="8" fill="#112d33" stroke="#42efd0"/>
 <text x="1065" y="146" font-size="24" fill="#7af6cc" text-anchor="middle" font-family="monospace">v3.0.1</text>
 </g></svg>
