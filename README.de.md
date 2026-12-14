@@ -15,7 +15,7 @@ SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Be
 
 **[Neu in 3.0.0](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0)** · Das Dashboard zeigt unter **Evidence Graph** die nummerierten Quellen einer Analyse. Durchgezogene Linien stehen für erfasste Daten, gestrichelte für Bewertungen oder Kontext. Eine gemeinsame Fallzuordnung allein beweist keinen Zusammenhang. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Modellanfrage auszulösen. Die Suche findet Belegnummern, Typen und Text. Bei GPS-Funden öffnet sich die Globusansicht.
 
-**[Download](#download)** · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
+**[Download](#download)** · [Screenshots](#screenshots) · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
 
 ## Download
 
@@ -31,6 +31,22 @@ SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Be
 Get-FileHash .\SENTINEL-F-3.0.0-Setup-win64.exe -Algorithm SHA256
 Get-FileHash .\SENTINEL-F-3.0.0-Portable-win64.zip -Algorithm SHA256
 ```
+
+## Screenshots
+
+SENTINEL-F 3.0.0 unter Windows mit Beispieldaten. Beide Aufnahmen stammen aus der laufenden Anwendung.
+
+### Geo · Globe
+
+![Dashboard mit Nachtansicht von Europa und Afrika](docs/screenshots/vision-globe.png)
+
+Die Aufnahme zeigt die 2D-Ansicht mit der mitgelieferten NASA-Nachtaufnahme. Für die interaktive 3D-Ansicht benötigt die App WebGL und Zugriff auf die Online-Kartendienste.
+
+### Case workbench
+
+![Fallübersicht mit fünf Analysen und gemeinsamen Indikatoren](docs/screenshots/vision-workbench.png)
+
+Vier der fünf Dateien enthalten dieselbe Domain und URL. Die Tabelle unten links zeigt, wie oft jeder Indikator im Fall vorkommt.
 
 ## Erster Fall
 

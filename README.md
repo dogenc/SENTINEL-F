@@ -15,7 +15,7 @@ A Windows desktop application for static file analysis and case review. Examine 
 
 **[New in 3.0.0](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.0)** · Open **Dashboard → Evidence Graph** to inspect the numbered sources of the current analysis. Solid lines show recorded data. Dashed lines show assessments or context. Case membership alone does not prove a connection. **View in AI analyst** selects the source locally without submitting a prompt. Search sources by ID, type or text. GPS pins automatically switch to the globe.
 
-**[Download](#download)** · [First case](#first-case) · [Analysis coverage](#analysis-coverage) · [AI and integrations](#ai-and-integrations) · [Reports](#reports-and-case-journals) · [Privacy](#isolation-and-privacy) · [Build](#build-and-test)
+**[Download](#download)** · [Screenshots](#screenshots) · [First case](#first-case) · [Analysis coverage](#analysis-coverage) · [AI and integrations](#ai-and-integrations) · [Reports](#reports-and-case-journals) · [Privacy](#isolation-and-privacy) · [Build](#build-and-test)
 
 ## Download
 
@@ -31,6 +31,22 @@ A Windows desktop application for static file analysis and case review. Examine 
 Get-FileHash .\SENTINEL-F-3.0.0-Setup-win64.exe -Algorithm SHA256
 Get-FileHash .\SENTINEL-F-3.0.0-Portable-win64.zip -Algorithm SHA256
 ```
+
+## Screenshots
+
+SENTINEL-F 3.0.0 running on Windows with sample data. Both screenshots were captured directly from the application.
+
+### Geo · Globe
+
+![Dashboard showing Europe and Africa at night](docs/screenshots/vision-globe.png)
+
+This capture shows the 2D view with the bundled NASA Earth at Night image. The interactive 3D view requires WebGL and access to online map services.
+
+### Case workbench
+
+![Case workbench with five analyses and shared indicators](docs/screenshots/vision-workbench.png)
+
+Four of the five files share the same domain and URL. The lower-left table shows how many files contain each indicator.
 
 ## First case
 
