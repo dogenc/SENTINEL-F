@@ -226,22 +226,25 @@ jobs:
           name: SENTINEL-F ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
           generate_release_notes: true
           body: |
-            ## Windows 3.0.1 · Fenstergröße und Sandbox-Start
+            ![SENTINEL-F 3.0.2](https://raw.githubusercontent.com/dogenc/SENTINEL-F/v3.0.2/docs/brand/wordmark.svg)
 
-            - Das Fenster passt sich beim Start an die Arbeitsfläche an. Auch bei 300 % Skalierung kannst du es am Rand verkleinern oder über die Windows-Titelleiste maximieren und wiederherstellen.
-            - Nach einem Update oder einer Neuinstallation erneuert SENTINEL-F die Zugriffsrechte des isolierten Analyseprozesses. Das behebt den PyInstaller-Fehler beim Öffnen des eingebetteten Archivs, wenn dem Prozess die Leserechte fehlen.
-            - Zum Aktualisieren SENTINEL-F schließen und das Setup im bisherigen Installationsordner ausführen. Vor der ersten Analyse oben auf **SANDBOX · VERIFIED** achten.
+            ## Windows 3.0.2 · Erde auch ohne Webansicht
 
-            ## Windows 3.0.1 · Window sizing and sandbox startup
+            **Dashboard → Geo · Globe** zeichnet die Erde direkt aus der mitgelieferten NASA-Nachtaufnahme. So bleibt der Globus sichtbar, wenn der Webprozess nicht startet. Ziehen dreht die Erde, das Mausrad zoomt, ein Doppelklick setzt die Ansicht zurück. GPS-Punkte und Routen funktionieren lokal. **Online 3D** lädt bei Bedarf Cesium und externe Karten.
 
-            - The main window fits the available desktop at startup. Drag its edges to resize it or use the native Windows controls to maximize and restore it. Oversized views now scroll.
-            - The app refreshes the isolated worker’s permissions at startup. This fixes the PyInstaller archive error caused by missing read access after an update or reinstall.
-            - Close SENTINEL-F and run Setup in the existing installation folder. Check for **SANDBOX · VERIFIED** before analyzing files.
+            Zum Aktualisieren SENTINEL-F schließen und das Setup im bisherigen Installationsordner ausführen. Vor der ersten Analyse auf **SANDBOX · VERIFIED** achten.
 
-            | Download | For |
+            ## Windows 3.0.2 · Offline globe
+
+            **Dashboard → Geo · Globe** draws the bundled Earth at Night texture locally. Drag to rotate, scroll to zoom and double-click to reset. GPS pins and routes remain visible if the optional **Online 3D** viewer fails to load. Close SENTINEL-F before running Setup in the existing installation folder.
+
+            ![Offline Earth in SENTINEL-F at 300% display scaling](https://raw.githubusercontent.com/dogenc/SENTINEL-F/v3.0.2/docs/screenshots/3.0.2/vision-globe.png)
+
+            | Download | Use |
             |---|---|
-            | **SENTINEL-F-…-Setup-win64.exe** | Normal install: Start menu, optional desktop icon, right-click *Analyze with SENTINEL-F*, uninstaller. No admin rights needed. |
-            | **SENTINEL-F-…-Portable-win64.zip** | Unzip and run `DGKN-FileForensic.exe`. All data stays in `UserData\` next to the EXE (USB stick). |
+            | [Setup EXE](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | Install or update the Windows application. |
+            | [Portable ZIP](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | Extract the entire folder and start `DGKN-FileForensic.exe`. |
+            | [SHA256SUMS.txt](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | SHA-256 checksums for both downloads. |
 
             Windows 10/11, 64-bit. No Python needed. Check your download against `SHA256SUMS.txt`.
             ${{ steps.sign.outputs.signed == 'true' && 'The Setup and the EXE carry an Authenticode signature with a timestamp. Check it: right-click the file → Properties → Digital Signatures.' || 'The builds are not code-signed yet, so verify the source and checksums before installation.' }}

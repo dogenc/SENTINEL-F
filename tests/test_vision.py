@@ -72,3 +72,67 @@ def test_geo_switch(app, monkeypatch):
     view.reset()
     assert view.views.currentWidget() is view.graph
     view.close()
+
+
+def test_offline_globe_paints_real_texture_and_tracks_route(app):
+    from gui.dashboard import DashboardView
+    view = DashboardView()
+    view.views.setCurrentIndex(1)
+    view.show()
+    app.processEvents()
+    earth = view.geo
+    assert view.web is None and earth.isVisible()
+    assert earth._timer.isActive()
+    image = earth.grab().toImage()
+    # Actual map pixels, not a solid rectangle or just an outline.
+    x, y = image.width() // 2, image.height() // 2
+    r = min(x, y) // 2
+    assert len({image.pixel(x+i, y+j) for i in range(-r, r, 3)
+                for j in range(-r, r, 3)}) > 100
+    view.show_route({"points": [
+        {"id": 1, "lon": 13.4, "lat": 52.52, "name": "Berlin"},
+        {"id": 2, "lon": 11.6, "lat": 48.14, "name": "Munich"}],
+        "legs": [{"to_id": 2, "flag": "flight"}]})
+    assert not earth._timer.isActive()
+    assert earth._project(earth.points[0]).manhattanLength() < 1e-6
+    assert earth.points[1]["flag"] == "flight"
+    assert earth._project({"lon": -166.6, "lat": -52.52}) is None
+    view.reset()
+    assert not earth.points and not earth._timer.isActive()
+    view.close()
+
+
+def test_web_failure_keeps_pin_on_local_map(app, monkeypatch):
+    from types import SimpleNamespace
+    from PyQt6.QtCore import pyqtSignal
+    from gui import dashboard
+
+    class BrokenView(widgets.QWidget):
+        loadFinished = pyqtSignal(bool)
+        renderProcessTerminated = pyqtSignal(int, int)
+
+        def settings(self):
+            return self
+
+        def setAttribute(self, *args):
+            pass
+
+    monkeypatch.setattr(dashboard, "WEB_OK", True)
+    monkeypatch.setattr(dashboard, "QWebEngineView", BrokenView, raising=False)
+    monkeypatch.setattr(dashboard.DashboardView, "_load_globe", lambda self: None)
+    settings = SimpleNamespace(WebAttribute=SimpleNamespace(LocalContentCanAccessRemoteUrls=1))
+    monkeypatch.setattr(dashboard, "QWebEngineSettings", settings, raising=False)
+    view = dashboard.DashboardView()
+    view.pin_file_location(7.46, 51.51, "Dortmund")
+    for failure in ("load", "crash", "timeout"):
+        view.web_button.click()
+        assert view.maps.currentWidget() is view.geo
+        if failure == "load":
+            view.web.loadFinished.emit(False)
+        elif failure == "crash":
+            view.web.renderProcessTerminated.emit(2, -1073741515)
+        else:
+            view._timeout.timeout.emit()
+        assert view.web is None and view.maps.currentWidget() is view.geo
+        assert view.geo.points[0]["label"] == "Dortmund"
+    view.close()

@@ -5,13 +5,14 @@
 ╚══════════════════════════════════════════════════════════════╝
 """
 import base64
+import json
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QUrl, QRectF
+from PyQt6.QtCore import Qt, QUrl, QRectF, QTimer
 from PyQt6.QtGui import QPainter, QColor, QPen, QBrush
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QFrame,
-    QScrollArea,
+    QScrollArea, QStackedWidget, QPushButton,
 )
 
 try:
@@ -25,11 +26,12 @@ from config.settings import (
     T, CESIUM_ION_TOKEN, MAPTILER_KEY, RESOURCE_DIR, FONT_MONO, FONT_MONO_ALT,
     APP_CODENAME
 )
+from .globe import EarthGlobe
 from .vision import EvidenceGraph
 from PyQt6.QtWidgets import QTabWidget
 from .widgets import (
     LiveClock, ScoreGauge, StatCard, MiniBar, SeverityPill, Chip, PulseDot,
-    GeoFallback, tint
+    tint
 )
 
 
@@ -238,7 +240,7 @@ class DashboardView(QWidget):
         cp_lay.setSpacing(8)
 
         head = QHBoxLayout()
-        globe_hdr = QLabel("▸  SENTINEL GEO-TRACK  ·  LIVE GLOBE")
+        globe_hdr = QLabel("▸  EARTH")
         globe_hdr.setObjectName("SectionHeader")
         head.addWidget(globe_hdr)
         head.addStretch(1)
@@ -246,24 +248,94 @@ class DashboardView(QWidget):
         head.addWidget(self.chip_geo)
         cp_lay.addLayout(head)
 
-        if WEB_OK:
-            self.web = QWebEngineView()
-            s = self.web.settings()
-            s.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.WebGLEnabled, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.Accelerated2dCanvasEnabled, True)
-            s.setAttribute(QWebEngineSettings.WebAttribute.ErrorPageEnabled, False)
-            self._load_globe()
-            self.web.setMinimumHeight(380)
-            cp_lay.addWidget(self.web, stretch=1)
-        else:
-            self.geo = GeoFallback("PyQt6-WebEngine not installed · pip install PyQt6-WebEngine")
-            self.geo.setMinimumHeight(380)
-            cp_lay.addWidget(self.geo, stretch=1)
+        # Always draw the local sphere first. WebEngine can import successfully
+        # even when its child renderer cannot start on this machine.
+        self.maps = QStackedWidget()
+        self.geo = EarthGlobe()
+        self.maps.addWidget(self.geo)
+        cp_lay.addWidget(self.maps, stretch=1)
+        self.web = None
+        self._probe = QTimer(self)
+        self._probe.setInterval(350)
+        self._probe.timeout.connect(self._check_web)
+        self._timeout = QTimer(self)
+        self._timeout.setSingleShot(True)
+        self._timeout.timeout.connect(self._offline)
+        self.web_button = QPushButton("Online 3D")
+        self.web_button.setToolTip("Load Cesium and online map tiles")
+        self.web_button.clicked.connect(self._toggle_map)
+        self.web_button.setVisible(WEB_OK)
+        head.addWidget(self.web_button)
         return center_panel
+
+    def _toggle_map(self):
+        if self.web is not None:
+            self._offline(failed=False)
+            return
+        try:
+            self.web = QWebEngineView()
+            self.maps.addWidget(self.web)
+            self.web.settings().setAttribute(
+                QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+            self.web.loadFinished.connect(self._web_loaded)
+            self.web.renderProcessTerminated.connect(self._web_terminated)
+            self.web_button.setText("Cancel 3D")
+            self._timeout.start(15000)
+            self._load_globe()
+        except (OSError, RuntimeError, ValueError):
+            self._offline()
+
+    def _web_loaded(self, ok):
+        if self.sender() is not self.web:
+            return
+        if not ok:
+            self._offline()
+        else:
+            self._probe.start()
+
+    def _check_web(self):
+        web = self.web
+        if web is None:
+            return
+
+        def ready(state):
+            if self.web is not web or not self._probe.isActive():
+                return
+            if state == "offline":
+                self._offline()
+            elif state == "ready":
+                self._probe.stop()
+                self._timeout.stop()
+                self.maps.setCurrentWidget(web)
+                self.web_button.setText("Offline")
+                self._sync_points()
+
+        web.page().runJavaScript("""
+            window.__sentinelGlobe && window.drawRoute ? 'ready' :
+            (window.drawRoute ? 'offline' : 'loading')
+        """, ready)
+
+    def _web_terminated(self, *_):
+        if self.sender() is self.web:
+            self._offline()
+
+    def _offline(self, failed=True):
+        self._probe.stop()
+        self._timeout.stop()
+        self.maps.setCurrentWidget(self.geo)
+        self.web_button.setText("Retry 3D" if failed else "Online 3D")
+        self.web_button.setToolTip("3D unavailable · Offline Earth is active" if failed
+                                   else "Load Cesium and online map tiles")
+        if self.web is not None:
+            old, self.web = self.web, None
+            self.maps.removeWidget(old)
+            old.deleteLater()
+
+    def _sync_points(self):
+        if self.web is None or self.maps.currentWidget() is not self.web:
+            return
+        payload = json.dumps(self.geo.points, allow_nan=False)
+        self.web.page().runJavaScript(f"window.drawRoute && drawRoute({payload});")
 
     def _build_stats(self):
         stat_grid = QGridLayout()
@@ -329,22 +401,16 @@ class DashboardView(QWidget):
         from config.settings import CACHE_DIR
         src = Path(RESOURCE_DIR) / "cesium_globe.html"
         out = Path(CACHE_DIR) / "cesium_globe.rendered.html"
-        try:
-            html = src.read_text(encoding="utf-8")
-            html = html.replace("__CESIUM_TOKEN__", CESIUM_ION_TOKEN)
-            html = html.replace("__MAPTILER_KEY__", MAPTILER_KEY)
-            # Real Earth at Night texture, embedded so file:// can load it.
-            tex = Path(RESOURCE_DIR) / "earth_night.jpg"
-            if tex.is_file():
-                data = base64.b64encode(tex.read_bytes()).decode("ascii")
-                html = html.replace("__EARTH_NIGHT__", "data:image/jpeg;base64," + data)
-            out.write_text(html, encoding="utf-8")
-            self.web.load(QUrl.fromLocalFile(str(out.resolve())))
-        except Exception as e:
-            self.web.setHtml(
-                f"<html><body style='background:#05070a;color:#ff4d6d;"
-                f"font-family:monospace;padding:40px;'>Globe load failed: {e}</body></html>"
-            )
+        html = src.read_text(encoding="utf-8")
+        html = html.replace("__CESIUM_TOKEN__", CESIUM_ION_TOKEN)
+        html = html.replace("__MAPTILER_KEY__", MAPTILER_KEY)
+        # Real Earth at Night texture, embedded so file:// can load it.
+        tex = Path(RESOURCE_DIR) / "earth_night.jpg"
+        if tex.is_file():
+            data = base64.b64encode(tex.read_bytes()).decode("ascii")
+            html = html.replace("__EARTH_NIGHT__", "data:image/jpeg;base64," + data)
+        out.write_text(html, encoding="utf-8")
+        self.web.load(QUrl.fromLocalFile(str(out.resolve())))
 
     # ─── Public API ───────────────────────────────────────────────────
     def set_ollama_status(self, ok, info):
@@ -366,6 +432,8 @@ class DashboardView(QWidget):
         """result = dict from engines.run_forensic()"""
         self._last_result = result
         self.views.setCurrentIndex(0)
+        self.geo.set_points([])
+        self._sync_points()
         self.set_scope("FILE")
 
         fi = result.get("file") or {}
@@ -430,7 +498,10 @@ class DashboardView(QWidget):
     def reset(self):
         self._last_result = None
         self.views.setCurrentIndex(0)
+        self.geo.set_points([])
+        self._sync_points()
         self.graph.bind([])
+        self.set_scope("FILE")
         self.gauge.reset()
         for card, title, sub in [
             (self.card_file,   "—", "no file loaded"),
@@ -508,33 +579,19 @@ class DashboardView(QWidget):
     def pin_file_location(self, lon, lat, label):
         """If a file has GPS EXIF, pin it on the globe."""
         self.views.setCurrentIndex(1)
-        if WEB_OK and hasattr(self, "web"):
-            import json
-            # Werte als JSON übergeben – der Dateiname stammt aus der untersuchten Datei (JS-Injection)
-            js = (f"pinLocation({float(lon)}, {float(lat)}, {json.dumps(str(label))}); "
-                  f"flyTo({float(lon)}, {float(lat)}, 2500000);")
-            self.web.page().runJavaScript(js)
-            self.chip_geo.set(f"GEO · {float(lat):.2f} / {float(lon):.2f}", "ok")
-        elif not WEB_OK:
-            self.geo.add_pin(lon, lat, label)
-            self.chip_geo.set(f"GEO · {float(lat):.2f} / {float(lon):.2f}", "ok")
+        self.geo.set_points([{"lon": float(lon), "lat": float(lat), "label": str(label)}])
+        self._sync_points()
+        self.chip_geo.set(f"GEO · {float(lat):.2f} / {float(lon):.2f}", "ok")
 
     def show_route(self, route):
         """Bewegungsprofil (core.geo.build_route) auf dem Globus zeichnen."""
         points = route.get("points", [])
         if points:
             self.views.setCurrentIndex(1)
-        if not (WEB_OK and hasattr(self, "web")):
-            if not WEB_OK:
-                for p in points:
-                    self.geo.add_pin(p["lon"], p["lat"], p["name"])
-                self.chip_geo.set(f"ROUTE · {len(points)} PINS", "warn")
-                return True
-            return False
-        import json
         flags = {leg["to_id"]: leg["flag"] for leg in route.get("legs", [])}
         pts = [{"lon": float(p["lon"]), "lat": float(p["lat"]), "label": str(p["name"]),
                 "flag": flags.get(p["id"])} for p in points]
-        self.web.page().runJavaScript(f"window.drawRoute && drawRoute({json.dumps(pts)});")
+        self.geo.set_points(pts)
+        self._sync_points()
         self.chip_geo.set(f"ROUTE · {len(pts)} PINS", "warn")
         return True

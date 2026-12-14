@@ -6,7 +6,7 @@
 """
 import threading
 
-from PyQt6.QtCore import Qt, QObject, pyqtSignal
+from PyQt6.QtCore import Qt, QObject, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QColor, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
@@ -171,6 +171,7 @@ class MainWindow(QMainWindow):
         self.content_scroll.setWidgetResizable(True)
         self.content_scroll.setWidget(self.stack)
         self.stack.currentChanged.connect(self._view_changed)
+        self.dashboard.views.currentChanged.connect(self._reveal_globe)
         body.addWidget(self.content_scroll, stretch=1)
 
         body_w = QWidget()
@@ -189,6 +190,15 @@ class MainWindow(QMainWindow):
         self.stack.updateGeometry()
         self.content_scroll.horizontalScrollBar().setValue(0)
         self.content_scroll.verticalScrollBar().setValue(0)
+        self._reveal_globe()
+
+    def _reveal_globe(self):
+        if self.stack.currentWidget() is self.dashboard and self.dashboard.views.currentIndex() == 1:
+            QTimer.singleShot(0, self._scroll_to_globe)
+
+    def _scroll_to_globe(self):
+        if self.dashboard.maps.isVisible():
+            self.content_scroll.ensureWidgetVisible(self.dashboard.views, 4, 4)
 
     def _build_sidebar(self):
         side = QWidget()

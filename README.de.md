@@ -1,7 +1,7 @@
-<p align="center"><a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/wordmark.de.svg" width="100%" alt="SENTINEL-F 3.0.1 · Digitale Forensik von DGKN@Labs"></a></p>
+<p align="center"><a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2"><img src="docs/brand/wordmark.de.svg" width="100%" alt="SENTINEL-F 3.0.2 · Digitale Forensik von DGKN@Labs"></a></p>
 
 <p align="center">
-  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/version-badge.svg" alt="Version 3.0.1"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2"><img src="docs/brand/version-badge.svg" alt="Version 3.0.2"></a>
   <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img src="docs/brand/build-badge.svg" alt="Windows build · GitHub Actions"></a><br>
   <a href="#download"><img src="docs/brand/windows-badge.svg" alt="Windows 10 / 11 x64"></a>
   <a href="NOTICE"><img src="docs/brand/license-badge.svg" alt="GPL-3.0+ · Attribution"></a>
@@ -13,46 +13,46 @@
 
 SENTINEL-F ist eine Windows-Anwendung für die statische Dateianalyse und die Bearbeitung forensischer Fälle. Du kannst einen verdächtigen Anhang untersuchen, eingebettete Dateien verfolgen, gemeinsame Indikatoren erkennen und einen signierten Fallstand übergeben. Die Grundfunktionen laufen auch ohne KI-Modell und ARTEX-Server.
 
-**[Behoben in 3.0.1](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1)** · Das Fenster passt sich beim Start an die verfügbare Arbeitsfläche an, auch bei hoher Anzeigeskalierung. Du kannst es am Rand verkleinern und über die Windows-Titelleiste maximieren und wiederherstellen. Nach einem Update oder einer Neuinstallation erneuert SENTINEL-F beim Start die Dateizugriffsrechte des isolierten Analyseprozesses.
+**[Behoben in 3.0.2](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2)** · Unter **Dashboard → Geo · Globe** siehst du die Erde auch ohne Internet oder WebGL. Der Globus zeigt GPS-Markierungen und Routen weiter an, wenn die Webansicht nicht starten kann.
 
 **[Download](#download)** · [Screenshots](#screenshots) · [Erster Fall](#erster-fall) · [Analyseumfang](#analyseumfang) · [KI und Schnittstellen](#ki-und-schnittstellen) · [Berichte](#berichte-und-falljournal) · [Datenschutz](#isolation-und-datenschutz) · [Build](#build-und-tests)
 
 ## Download
 
-**Update auf 3.0.1** · Schließe SENTINEL-F und installiere das Setup im bisherigen Programmordner. Warte nach dem Start auf **SANDBOX · VERIFIED**. Deine Fälle und Berichte bleiben im bisherigen Benutzerdatenordner. Die portable Version hat einen eigenen Datenordner.
+**Update auf 3.0.2** · Schließe SENTINEL-F und installiere das Setup im bisherigen Programmordner. Warte nach dem Start auf **SANDBOX · VERIFIED**. Deine Fälle und Berichte bleiben im bisherigen Benutzerdatenordner. Die portable Version hat einen eigenen Datenordner.
 
-| Windows 10 / 11 · x64 | Größe | Verwendung |
-|---|---:|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Setup-win64.exe) | 179,6 MiB | Installation mit Startmenü und optionalem Kontextmenü |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Portable-win64.zip) | 279,1 MiB | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SHA256SUMS.txt) | 203 B | Prüfsummen für beide Pakete |
+| Windows 10 / 11 · x64 | Verwendung |
+|---|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | Installation mit Startmenü und optionalem Kontextmenü |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | Vollständig entpacken und `DGKN-FileForensic.exe` starten |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | Prüfsummen für beide Pakete |
 
 **Die Windows-Programme tragen keine Herausgebersignatur.** Prüfe vor dem Start die Quelle und vergleiche den SHA-256-Wert mit der veröffentlichten Prüfsumme. Ein übereinstimmender Hash bestätigt die Übereinstimmung der Dateien. Er belegt nicht die Identität des Herausgebers.
 
 ```powershell
-Get-FileHash .\SENTINEL-F-3.0.1-Setup-win64.exe -Algorithm SHA256
-Get-FileHash .\SENTINEL-F-3.0.1-Portable-win64.zip -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.2-Setup-win64.exe -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.2-Portable-win64.zip -Algorithm SHA256
 ```
 
 ## Screenshots
 
-Die Aufnahmen zeigen SENTINEL-F 3.0.1 unter Windows mit synthetischen Beispieldaten.
+Die Aufnahmen zeigen SENTINEL-F 3.0.2 unter Windows mit synthetischen Beispieldaten.
 
 ### Evidence Graph
 
-![SENTINEL-F VISION · Evidence Graph](docs/screenshots/3.0.1/vision-dashboard.png)
+![SENTINEL-F VISION · Evidence Graph](docs/screenshots/3.0.2/vision-dashboard.png)
 
 **E5** zeigt Absender, Empfänger und Betreff der Beispielmail. Die durchgezogene Linie verbindet die Datei mit erfassten Daten. Die gestrichelte Linie zu **E2** kennzeichnet die Bewertung. Über **View in AI analyst** öffnest du die Quelle lokal, ohne eine Anfrage an ein Modell zu senden.
 
 ### Geo · Globe
 
-![Dashboard mit Nachtansicht von Europa und Afrika](docs/screenshots/3.0.1/vision-globe.png)
+![Dashboard mit Nachtansicht von Europa und Afrika](docs/screenshots/3.0.2/vision-globe.png)
 
-Die Aufnahme zeigt die 2D-Ansicht mit der mitgelieferten NASA-Nachtaufnahme. Für die interaktive 3D-Ansicht benötigt die App WebGL und Zugriff auf die Online-Kartendienste.
+Ziehe mit der Maus, um die Erde zu drehen. Mit dem Mausrad zoomst du, ein Doppelklick setzt die Ansicht zurück. Die NASA-Nachtaufnahme liegt im Programmpaket. **Online 3D** startet die optionale Cesium-Ansicht mit WebGL und externen Kartendiensten. Bei einem Ladefehler bleibt der lokale Globus sichtbar.
 
 ### Case workbench
 
-![Fallübersicht mit fünf Analysen und gemeinsamen Indikatoren](docs/screenshots/3.0.1/vision-workbench.png)
+![Fallübersicht mit fünf Analysen und gemeinsamen Indikatoren](docs/screenshots/3.0.2/vision-workbench.png)
 
 Vier der fünf Dateien enthalten dieselbe Domain und URL. Die Tabelle unten links zeigt, wie oft jeder Indikator im Fall vorkommt.
 
@@ -137,7 +137,7 @@ Prüfung aus dem Projektordner mit Python und `cryptography>=48` nach dem Entpac
 python .\scripts\verify_signature.py .\case\manifest.json
 ```
 
-Vergleiche beide Schlüsselfingerabdrücke mit einem unabhängigen, vertrauenswürdigen Nachweis. Das Prüfprogramm akzeptiert auch ältere Berichte mit reiner Ed25519-Signatur. Bei einem Fallexport aus Version 3.0.1 muss **SIG-2** mit Ed25519 und ML-DSA-65 vorliegen. [Signaturformat](docs/REPORT-SIGNATURES.md) · [Windows-Signierung](docs/SIGNING.md)
+Vergleiche beide Schlüsselfingerabdrücke mit einem unabhängigen, vertrauenswürdigen Nachweis. Das Prüfprogramm akzeptiert auch ältere Berichte mit reiner Ed25519-Signatur. Bei einem Fallexport aus Version 3.0.2 muss **SIG-2** mit Ed25519 und ML-DSA-65 vorliegen. [Signaturformat](docs/REPORT-SIGNATURES.md) · [Windows-Signierung](docs/SIGNING.md)
 
 Der Name des Prüfers beruht auf einer Selbstauskunft. Wer die Datenbank kontrolliert, kann die lokale Kette umschreiben oder kürzen. Sichere signierte Zwischenstände unabhängig vom Rechner. Beim Löschen eines Falls wird sein Journal entfernt. Die zugehörigen Analysen bleiben ohne Fallzuordnung erhalten.
 
@@ -174,7 +174,7 @@ python -m pytest tests -q
 .\scripts\build_windows.ps1
 ```
 
-Beim [Windows-Build für v3.0.1](https://github.com/dogenc/SENTINEL-F/actions/runs/49394921070) bestanden **393 Tests**, 11 wurden übersprungen. Die Tests prüfen unter anderem die Fenstergröße und die Sandbox-Berechtigungen nach einer Neuinstallation. Die fertige EXE bestand auch den Selbsttest für hybride Berichtssignaturen.
+Der [Windows-Build](https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml) prüft den lokalen Globus, GPS-Markierungen und den Ausfall der Webansicht. Er testet auch die Fenstergröße, die Sandbox und die hybride Berichtssignatur.
 
 ## Lizenz und Entwicklung
 

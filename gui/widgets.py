@@ -2,7 +2,7 @@
 ╔══════════════════════════════════════════════════════════════╗
 ║          REUSABLE GUI COMPONENTS                             ║
 ║  LiveClock · ScoreGauge · StatCard · MiniBar · SeverityPill  ║
-║  PulseDot · Chip · DropZone · GeoFallback                    ║
+║  PulseDot · Chip · DropZone                                  ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 import datetime
@@ -475,104 +475,6 @@ class MiniBar(QWidget):
         w = max(2.0, self.width() * pct)
         p.setBrush(QBrush(QColor(self._col)))
         p.drawRoundedRect(QRectF(0, 0, w, self.height()), 2.5, 2.5)
-        p.end()
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Geo fallback — painted radar globe when the Cesium layer is unavailable
-# ═══════════════════════════════════════════════════════════════════════════════
-class GeoFallback(QWidget):
-    """Wireframe globe with graticule, rotating sweep and optional pins."""
-
-    def __init__(self, reason="3-D globe unavailable", parent=None):
-        super().__init__(parent)
-        self._angle = 0.0
-        self._reason = reason
-        self._pins = []                      # (lon, lat, label)
-        self._t = QTimer(self)
-        self._t.timeout.connect(self._tick)
-        self._t.start(40)
-
-    def set_reason(self, text):
-        self._reason = text
-        self.update()
-
-    def add_pin(self, lon, lat, label=""):
-        self._pins.append((float(lon), float(lat), str(label)))
-        self.update()
-
-    def _tick(self):
-        self._angle = (self._angle + 0.35) % 360.0
-        self.update()
-
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, h = self.width(), self.height()
-        p.fillRect(self.rect(), QColor(T['bg']))
-
-        cx, cy = w / 2, h / 2
-        r = min(w, h) * 0.36
-
-        # background grid
-        p.setPen(QPen(QColor(T['grid']), 1))
-        for x in range(0, w, 32):
-            p.drawLine(x, 0, x, h)
-        for y in range(0, h, 32):
-            p.drawLine(0, y, w, y)
-
-        # globe glow
-        grad = QRadialGradient(QPointF(cx, cy), r * 1.5)
-        grad.setColorAt(0.0, tint(T['accent'], 26))
-        grad.setColorAt(0.65, tint(T['cyan'], 10))
-        grad.setColorAt(1.0, tint(T['bg'], 0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(grad))
-        p.drawEllipse(QRectF(cx - r * 1.5, cy - r * 1.5, r * 3, r * 3))
-
-        # sphere
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor(T['accent_dim']), 1.4))
-        p.drawEllipse(QRectF(cx - r, cy - r, r * 2, r * 2))
-
-        # graticule
-        p.setPen(QPen(tint(T['accent_dim'], 110), 1))
-        for lat in (-60, -30, 0, 30, 60):
-            ry = r * math.cos(math.radians(lat))
-            yy = cy - r * math.sin(math.radians(lat))
-            p.drawEllipse(QRectF(cx - ry, yy - ry * 0.16, ry * 2, ry * 0.32))
-        for i in range(6):
-            lon = self._angle + i * 30
-            rx = abs(r * math.cos(math.radians(lon)))
-            p.drawEllipse(QRectF(cx - rx, cy - r, rx * 2, r * 2))
-
-        # sweep
-        ang = math.radians(-self._angle * 2)
-        p.setPen(QPen(QColor(T['accent']), 1.6))
-        p.drawLine(QPointF(cx, cy), QPointF(cx + r * math.cos(ang), cy + r * math.sin(ang)))
-        p.setPen(QPen(tint(T['accent'], 60), 1))
-        p.drawLine(QPointF(cx, cy),
-                   QPointF(cx + r * math.cos(ang - 0.25), cy + r * math.sin(ang - 0.25)))
-
-        # pins
-        for lon, lat, label in self._pins:
-            lx = cx + r * math.cos(math.radians(lat)) * math.sin(math.radians(lon + self._angle))
-            ly = cy - r * math.sin(math.radians(lat))
-            p.setPen(QPen(QColor(T['cyan']), 1))
-            p.setBrush(QBrush(QColor(T['accent'])))
-            p.drawEllipse(QPointF(lx, ly), 3.4, 3.4)
-            if label:
-                p.setPen(QPen(QColor(T['cyan']), 1))
-                p.setFont(QFont(FONT_MONO, 7))
-                p.drawText(QRectF(lx + 7, ly - 8, 150, 14),
-                           Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, label)
-
-        # caption
-        p.setPen(QPen(QColor(T['text_mute']), 1))
-        p.setFont(QFont(FONT_MONO, 8))
-        p.drawText(QRectF(0, h - 34, w, 14), Qt.AlignmentFlag.AlignCenter,
-                    "OFFLINE GEO MODEL · WIREFRAME")
-        p.drawText(QRectF(0, h - 20, w, 14), Qt.AlignmentFlag.AlignCenter, self._reason)
         p.end()
 
 

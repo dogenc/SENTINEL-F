@@ -1,7 +1,7 @@
-<p align="center"><a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.1 · Digital Forensics by DGKN@Labs"></a></p>
+<p align="center"><a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2"><img src="docs/brand/wordmark.svg" width="100%" alt="SENTINEL-F 3.0.2 · Digital Forensics by DGKN@Labs"></a></p>
 
 <p align="center">
-  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1"><img src="docs/brand/version-badge.svg" alt="Version 3.0.1"></a>
+  <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2"><img src="docs/brand/version-badge.svg" alt="Version 3.0.2"></a>
   <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img src="docs/brand/build-badge.svg" alt="Windows build · GitHub Actions"></a><br>
   <a href="#download"><img src="docs/brand/windows-badge.svg" alt="Windows 10 / 11 x64"></a>
   <a href="NOTICE"><img src="docs/brand/license-badge.svg" alt="GPL-3.0+ · Attribution"></a>
@@ -13,46 +13,46 @@
 
 A Windows desktop application for static file analysis and case review. Examine an attachment, trace its embedded files, compare indicators across a case and export a signed record of your findings. The core workflow runs without an AI model or an ARTEX server.
 
-**[Fixed in 3.0.1](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.1)** · The window now fits the available desktop at high display scaling. Drag the edges to resize it or use the standard Windows controls to maximize and restore it. After an update or reinstall, SENTINEL-F refreshes the isolated worker’s file permissions at startup.
+**[Fixed in 3.0.2](https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2)** · Open **Dashboard → Geo · Globe** to see Earth without internet access or WebGL. GPS pins and routes stay visible even when the web renderer cannot start.
 
 **[Download](#download)** · [Screenshots](#screenshots) · [First case](#first-case) · [Analysis coverage](#analysis-coverage) · [AI and integrations](#ai-and-integrations) · [Reports](#reports-and-case-journals) · [Privacy](#isolation-and-privacy) · [Build](#build-and-test)
 
 ## Download
 
-**Updating to 3.0.1** · Close SENTINEL-F and run Setup in the existing installation folder. Wait for **SANDBOX · VERIFIED** at startup. Cases and reports remain in the existing user data folder. The portable version stores its data separately.
+**Updating to 3.0.2** · Close SENTINEL-F and run Setup in the existing installation folder. Wait for **SANDBOX · VERIFIED** at startup. Cases and reports remain in the existing user data folder. The portable version stores its data separately.
 
-| Windows 10 / 11 · x64 | Size | Use |
-|---|---:|---|
-| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Setup-win64.exe) | 179.6 MiB | Install with a Start menu entry and optional Explorer integration |
-| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SENTINEL-F-3.0.1-Portable-win64.zip) | 279.1 MiB | Extract the entire archive and run `DGKN-FileForensic.exe` |
-| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.1/SHA256SUMS.txt) | 203 B | Checksums for both packages |
+| Windows 10 / 11 · x64 | Use |
+|---|---|
+| [**Setup EXE**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Setup-win64.exe) | Install with a Start menu entry and optional Explorer integration |
+| [**Portable ZIP**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SENTINEL-F-3.0.2-Portable-win64.zip) | Extract the entire archive and run `DGKN-FileForensic.exe` |
+| [**SHA256SUMS.txt**](https://github.com/dogenc/SENTINEL-F/releases/download/v3.0.2/SHA256SUMS.txt) | Checksums for both packages |
 
 **The Windows binaries are unsigned.** Check the release source and compare the SHA-256 digest before running either package. A matching hash confirms that the bytes match the listed release. It does not authenticate the publisher.
 
 ```powershell
-Get-FileHash .\SENTINEL-F-3.0.1-Setup-win64.exe -Algorithm SHA256
-Get-FileHash .\SENTINEL-F-3.0.1-Portable-win64.zip -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.2-Setup-win64.exe -Algorithm SHA256
+Get-FileHash .\SENTINEL-F-3.0.2-Portable-win64.zip -Algorithm SHA256
 ```
 
 ## Screenshots
 
-These screenshots show SENTINEL-F 3.0.1 on Windows with synthetic sample data.
+These screenshots show SENTINEL-F 3.0.2 on Windows with synthetic sample data.
 
 ### Evidence Graph
 
-![SENTINEL-F VISION · Evidence Graph](docs/screenshots/3.0.1/vision-dashboard.png)
+![SENTINEL-F VISION · Evidence Graph](docs/screenshots/3.0.2/vision-dashboard.png)
 
 **E5** shows the sender, recipient and subject of the sample message. A solid line links the file to recorded data. The dashed line to **E2** indicates an assessment. **View in AI analyst** opens the selected source locally without sending a prompt.
 
 ### Geo · Globe
 
-![Dashboard showing Europe and Africa at night](docs/screenshots/3.0.1/vision-globe.png)
+![Dashboard showing Europe and Africa at night](docs/screenshots/3.0.2/vision-globe.png)
 
-This capture shows the 2D view with the bundled NASA Earth at Night image. The interactive 3D view requires WebGL and access to online map services.
+Drag to rotate, use the wheel to zoom and double-click to reset. The NASA Earth at Night image ships with the app. **Online 3D** starts the optional Cesium viewer with WebGL and external map services. If loading fails, the local globe stays visible.
 
 ### Case workbench
 
-![Case workbench with five analyses and shared indicators](docs/screenshots/3.0.1/vision-workbench.png)
+![Case workbench with five analyses and shared indicators](docs/screenshots/3.0.2/vision-workbench.png)
 
 Four of the five files share the same domain and URL. The lower-left table shows how many files contain each indicator.
 
@@ -137,7 +137,7 @@ From the repository root, with Python and `cryptography>=48` installed, extract 
 python .\scripts\verify_signature.py .\case\manifest.json
 ```
 
-Check both key fingerprints against an independently trusted record. The verifier also accepts legacy Ed25519-only reports. For a 3.0.1 case export, expect **SIG-2** with Ed25519 and ML-DSA-65. [Signature format](docs/REPORT-SIGNATURES.md) · [Windows code signing](docs/SIGNING.md)
+Check both key fingerprints against an independently trusted record. The verifier also accepts legacy Ed25519-only reports. For a 3.0.2 case export, expect **SIG-2** with Ed25519 and ML-DSA-65. [Signature format](docs/REPORT-SIGNATURES.md) · [Windows code signing](docs/SIGNING.md)
 
 Examiner names are self-declared. Anyone who controls the database could rewrite or truncate the local journal. Retain signed snapshots outside the workstation. Deleting a case deletes its journal and leaves its analyses unassigned.
 
@@ -174,7 +174,7 @@ python -m pytest tests -q
 .\scripts\build_windows.ps1
 ```
 
-The [v3.0.1 Windows build](https://github.com/dogenc/SENTINEL-F/actions/runs/49394921070) recorded **393 passed and 11 skipped** across the application and sandbox suites. The tests cover window resizing and sandbox permissions after reinstall. The packaged EXE also passed the hybrid report signing self-test.
+The [Windows build](https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml) tests the offline globe, GPS pins and web renderer failures alongside window sizing, the sandbox and hybrid report signing.
 
 ## License and credits
 
