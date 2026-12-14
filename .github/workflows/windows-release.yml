@@ -220,9 +220,13 @@ jobs:
           name: SENTINEL-F ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
           generate_release_notes: true
           body: |
-            ## SENTINEL-F 2.0.0 · Case Workbench
+            ## SENTINEL-F 3.0.0 · VISION
 
-            ![SENTINEL-F](https://raw.githubusercontent.com/dogenc/SENTINEL-F/v2.0.0/docs/brand/wordmark.svg)
+            - Explore the numbered evidence for a report in Dashboard → Evidence Graph. Solid links represent recorded data. Dashed links represent an assessment or context.
+            - Inspect a selected source in AI Analyst without sending a prompt. Search by reference, type or text.
+            - GPS pins and routes open the globe. Without coordinates the dashboard opens on evidence.
+
+            ![SENTINEL-F](https://raw.githubusercontent.com/dogenc/SENTINEL-F/v3.0.0/docs/brand/wordmark.svg)
 
             - Review a case by score, search history and pivot on indicators shared by distinct SHA-256 values. Press Ctrl+K to navigate.
             - Record examiner notes and export a signed manifest with journal links and result digests.
@@ -230,7 +234,7 @@ jobs:
             - Review chronology, alternative explanations and missing evidence with three separate prompts to one Ollama model.
             - Match a digest against loaded ARTEX findings. Send a historical report to the Ghidra bridge without reopening the sample.
 
-            [Scope, checks and limitations](https://github.com/dogenc/SENTINEL-F/blob/v2.0.0/docs/case-workbench.md)
+            [Scope, checks and limitations](https://github.com/dogenc/SENTINEL-F/blob/v3.0.0/docs/case-workbench.md)
 
             A detector gives evidence, not a guarantee. A clean result cannot prove that a file is harmless.
 

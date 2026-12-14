@@ -17,6 +17,8 @@ from PyQt6.QtWidgets import (
 from config.settings import T, FONT_MONO, OLLAMA_MODEL
 from engines.ollama_client import OllamaClient, ToolsUnsupported
 from engines import detective
+from .vision import Sources
+from PyQt6.QtWidgets import QSplitter
 
 
 def format_tool_event(name, args, outcome=None):
@@ -72,6 +74,9 @@ class _Bridge(QObject):
 
 
 class AIPanel(QWidget):
+    sourcesChanged = pyqtSignal(list)
+    _discard_stream = False
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.client = OllamaClient()
@@ -229,7 +234,14 @@ class AIPanel(QWidget):
             "'RUN SECOND-OPINION' to have the local AI review the findings.\n"
             " ▸  Or use the chat box below for freeform forensic questions."
         )
-        root.addWidget(self.txt, stretch=1)
+        split = QSplitter()
+        split.addWidget(self.txt)
+        self.sources = Sources()
+        self.sourcesChanged.connect(self.sources.bind)
+        split.addWidget(self.sources)
+        split.setSizes([720, 280])
+        split.setStretchFactor(0, 1)
+        root.addWidget(split, stretch=1)
 
         # Chat input
         input_frame = QFrame()
@@ -407,9 +419,25 @@ class AIPanel(QWidget):
         self.lbl_resources.setToolTip(f"{info}\nStart Ollama with: ollama serve")
 
     # ─── Result ingestion ────────────────────────────────────────────
+    def _publish_sources(self):
+        try:
+            rows = self.evidence() if (self._last_result or {}).get("ok") else []
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+            # Incomplete legacy reports can still be opened in Analysis.
+            rows = []
+            self.txt.appendPlainText("Source index unavailable for this report.")
+        self.sourcesChanged.emit(rows)
+
+    def _change_report(self):
+        self._discard_stream = self._busy
+        self._verify_ev = None
+        self.txt.clear()
+
     def load_result(self, result):
+        self._change_report()
         self._last_result = result
         self._context = {}
+        self._publish_sources()
         self.btn_analyze.setEnabled(bool(result and result.get("ok")))
         self.btn_detective.setEnabled(bool(result and result.get("ok")))
         self._sync_tools()
@@ -425,12 +453,16 @@ class AIPanel(QWidget):
         self._context.update({k: v for k, v in (("similar", similar), ("previous", previous),
                                                 ("case_rows", case_rows)) if v is not None})
 
+        self._publish_sources()
+
     def evidence(self):
         return detective.build_evidence(self._last_result or {}, **self._context)
 
     def reset(self):
+        self._change_report()
         self._last_result = None
         self._context = {}
+        self._publish_sources()
         self.btn_analyze.setEnabled(False)
         self.btn_detective.setEnabled(False)
         self.chk_tools.setChecked(False)
@@ -635,6 +667,8 @@ class AIPanel(QWidget):
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_tool_event(self, text):
+        if self._discard_stream:
+            return
         self.txt.appendPlainText(text)
 
     def _unload_model(self):
@@ -665,6 +699,8 @@ class AIPanel(QWidget):
 
     # ─── Output helpers ──────────────────────────────────────────────
     def _append_token(self, text):
+        if self._discard_stream:
+            return
         self.txt.moveCursor(QTextCursor.MoveOperation.End)
         self.txt.insertPlainText(text)
         self.txt.moveCursor(QTextCursor.MoveOperation.End)
@@ -686,6 +722,7 @@ class AIPanel(QWidget):
         )
 
     def _set_idle(self):
+        self._discard_stream = False
         self._busy = False
         self.btn_analyze.setEnabled(bool(self._last_result and self._last_result.get("ok")))
         self.btn_detective.setEnabled(bool(self._last_result and self._last_result.get("ok")))
@@ -695,6 +732,9 @@ class AIPanel(QWidget):
         self._refresh_resources()
 
     def _on_done(self):
+        if self._discard_stream:
+            self._set_idle()
+            return
         self._set_idle()
         if self._verify_ev is not None:
             answer = self.txt.toPlainText()[self._answer_start:]
@@ -709,6 +749,9 @@ class AIPanel(QWidget):
         self.txt.appendPlainText("")
 
     def _on_failed(self, err):
+        if self._discard_stream:
+            self._set_idle()
+            return
         self._verify_ev = None
         self._set_idle()
         self.txt.appendPlainText(f"\n[ERROR] {err}\n")

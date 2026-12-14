@@ -105,6 +105,8 @@ class MainWindow(QMainWindow):
         self.dashboard = DashboardView(self)
         self.analysis  = AnalysisView(self)
         self.ai_panel  = AIPanel(self)
+        self.ai_panel.sourcesChanged.connect(self.dashboard.graph.bind)
+        self.dashboard.graph.inspect.connect(self._inspect_source)
         self.copytrace = CopyTraceView(self)
         self.thumbnails = ThumbnailsView(self)
         self.log_view  = self._build_log_view()
@@ -292,6 +294,10 @@ class MainWindow(QMainWindow):
         b.clicked.connect(lambda _, i=idx: self._goto(i))
         self.btn_group.addButton(b, idx)
         return b
+
+    def _inspect_source(self, key):
+        self._goto(2)
+        self.ai_panel.sources.reveal(key)
 
     def _goto(self, idx):
         self.stack.setCurrentIndex(idx)

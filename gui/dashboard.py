@@ -25,6 +25,8 @@ from config.settings import (
     T, CESIUM_ION_TOKEN, MAPTILER_KEY, RESOURCE_DIR, FONT_MONO, FONT_MONO_ALT,
     APP_CODENAME
 )
+from .vision import EvidenceGraph
+from PyQt6.QtWidgets import QTabWidget
 from .widgets import (
     LiveClock, ScoreGauge, StatCard, MiniBar, SeverityPill, Chip, PulseDot,
     GeoFallback, tint
@@ -70,7 +72,14 @@ class DashboardView(QWidget):
         grid_wrap = QHBoxLayout()
         grid_wrap.setSpacing(11)
         grid_wrap.addWidget(self._build_assessment())
-        grid_wrap.addWidget(self._build_globe(), stretch=1)
+        self.views = QTabWidget()
+        self.views.setDocumentMode(True)
+        self.views.setStyleSheet("QTabBar::tab { background:#0b1c2a; color:#aecadb; padding:8px 18px; }"
+                                 "QTabBar::tab:selected { background:#123647; color:#7efaff; border-bottom:2px solid #35e5ff; }")
+        self.graph = EvidenceGraph()
+        self.views.addTab(self.graph, "Evidence Graph")
+        self.views.addTab(self._build_globe(), "Geo · Globe")
+        grid_wrap.addWidget(self.views, stretch=1)
         root.addLayout(grid_wrap, stretch=1)
 
         root.addLayout(self._build_stats())
@@ -85,14 +94,14 @@ class DashboardView(QWidget):
 
         left_col = QVBoxLayout()
         left_col.setSpacing(1)
-        l1 = QLabel("OPERATION DESIGNATION")
+        l1 = QLabel("DGKN@LABS   /   VISION")
         l1.setObjectName("CardTitle")
-        l2 = QLabel(f"▶ {APP_CODENAME}  ·  FILE-FORENSIC INTELLIGENCE SUITE")
+        l2 = QLabel(f"▶ {APP_CODENAME}  ·  Evidence overview")
         l2.setStyleSheet(
             f"color:{T['accent']}; font-size:12pt; font-weight:bold; letter-spacing:2px;"
             f"font-family:'{FONT_MONO}','{FONT_MONO_ALT}',monospace;"
         )
-        l3 = QLabel("TIER-1 · CLEAR-EYES · OPERATOR-GRADE FORENSIC TELEMETRY")
+        l3 = QLabel("Recorded data  /  Assessments  /  Case context")
         l3.setStyleSheet(f"color:{T['text_mute']}; font-size:8pt; letter-spacing:2px;")
         left_col.addWidget(l1)
         left_col.addWidget(l2)
@@ -339,6 +348,8 @@ class DashboardView(QWidget):
     def load_result(self, result):
         """result = dict from engines.run_forensic()"""
         self._last_result = result
+        self.views.setCurrentIndex(0)
+        self.set_scope("FILE")
 
         fi = result.get("file") or {}
         self.card_file.set_value(
@@ -401,6 +412,8 @@ class DashboardView(QWidget):
 
     def reset(self):
         self._last_result = None
+        self.views.setCurrentIndex(0)
+        self.graph.bind([])
         self.gauge.reset()
         for card, title, sub in [
             (self.card_file,   "—", "no file loaded"),
@@ -477,6 +490,7 @@ class DashboardView(QWidget):
 
     def pin_file_location(self, lon, lat, label):
         """If a file has GPS EXIF, pin it on the globe."""
+        self.views.setCurrentIndex(1)
         if WEB_OK and hasattr(self, "web"):
             import json
             # Werte als JSON übergeben – der Dateiname stammt aus der untersuchten Datei (JS-Injection)
@@ -491,6 +505,8 @@ class DashboardView(QWidget):
     def show_route(self, route):
         """Bewegungsprofil (core.geo.build_route) auf dem Globus zeichnen."""
         points = route.get("points", [])
+        if points:
+            self.views.setCurrentIndex(1)
         if not (WEB_OK and hasattr(self, "web")):
             if not WEB_OK:
                 for p in points:

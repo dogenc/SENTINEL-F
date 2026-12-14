@@ -14,7 +14,7 @@ GLASS_MID  = "#0affffff"   # halber Glanz (≈4 %)
 HAIRLINE   = "#1fffffff"   # Lichtkante (≈12 %)
 HAIRLINE_2 = "#0dffffff"   # ruhige Kante (≈5 %)
 RING       = "#3335ff8a"   # Accent-Ring, transparentes Phosphor-Grün
-WASH       = "#1f35ff8a"   # Auswahl-Wäsche in Listen
+WASH       = "#3034bdea"   # Auswahl-Wäsche in Listen
 GLOSS_BTN_TOP = "#1f2b3a"  # hellster Button-Stop
 GLOSS_BTN_MID = "#161e28"
 GLOSS_BTN_LOW = "#0f151d"
@@ -29,7 +29,7 @@ def qss_main():
         outline: 0;
     }}
 
-    QMainWindow, QWidget#RootFrame, QStackedWidget#ContentStack {{
+    QMainWindow, QWidget#DashboardView, QWidget#RootFrame, QStackedWidget#ContentStack {{
         background: {T['bg']};
     }}
 
@@ -171,9 +171,9 @@ def qss_main():
     }}
     QPushButton#NavBtn:checked {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #183a39, stop:1 #102324);
-        color: {T['accent']};
-        border-left: 3px solid {T['accent']};
+                    stop:0 #124458, stop:1 #092334);
+        color: #82f6ff;
+        border-left: 3px solid #35e5ff;
     }}
     QLabel#SidebarSection {{
         color: #9eb4c9;
@@ -309,9 +309,8 @@ def qss_main():
     }}
     QTableWidget::item {{ padding: 3px 4px; }}
     QTableWidget::item:selected {{
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 {WASH}, stop:1 {HAIRLINE_2});
-        color: {T['accent']};
+        background: #14405a;
+        color: #f3fcff;
     }}
     QHeaderView::section {{
         background: qlineargradient(x1:0, y1:0, x2:0, y2:1,

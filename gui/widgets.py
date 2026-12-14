@@ -286,7 +286,7 @@ class ScoreGauge(QWidget):
 
         arc_rect = rect.adjusted(0, 0, 0, 0)
 
-        if self._display < 0.5:
+        if self._display < 0.5 and self._level == "—":
             # Idle radar sweep — the dial is alive before the first file
             pen = QPen(QColor(T['accent']), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
             pen.setColor(tint(T['accent'], 150))
@@ -294,13 +294,13 @@ class ScoreGauge(QWidget):
             p.drawArc(arc_rect, int((90 - self._sweep) * 16), int(-40 * 16))
         else:
             # Score arc, drawn as 100 small segments with the risk ramp
-            steps = max(1, int(round(self._display)))
+            steps = max(0, min(100, int(round(self._display))))
             span = -3.6
             for i in range(steps):
-                col = ramp_color(i / 100.0) if steps < 100 or i >= 1 else ramp_color(0.0)
+                col = ramp_color(steps / 100.0)
                 pen = QPen(col, 9, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
                 p.setPen(pen)
-                p.drawArc(arc_rect, int((90 - i * 3.6) * 16), int(span * 16 * 1.06))
+                p.drawArc(arc_rect, int((90 - i * 3.6) * 16), int(span * 16 * (0.50 if i % 4 == 3 else 1.03)))
             # Soft dot at the leading end of the arc
             end = math.radians(90 - self._display * 3.6)
             r_mid = side / 2
