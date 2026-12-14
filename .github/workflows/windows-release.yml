@@ -190,9 +190,14 @@ jobs:
           $pfx = Join-Path $env:RUNNER_TEMP "sentinel-sign.pfx"
           if (Test-Path $pfx) { Remove-Item $pfx -Force }
 
-      - uses: actions/upload-artifact@v4
+      # Release assets go directly to Releases. Do not duplicate them in Actions storage.
+      - name: Save short-lived CI preview
+        if: github.ref_type != 'tag' && !startsWith(github.ref, 'refs/heads/release/') && !inputs.release
+        continue-on-error: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@v4
         with:
           name: SENTINEL-F-windows
+          retention-days: 2
           path: |
             dist/SENTINEL-F-*-Setup-win64.exe
             dist/SENTINEL-F-*-Portable-win64.zip
@@ -215,6 +220,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/') || inputs.release
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: SENTINEL-F ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
