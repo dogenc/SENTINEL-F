@@ -36,7 +36,9 @@ def flow():
     yield wait_for(lambda: cap.analysis_done(file), 45000)
     assert cap.analysis_done(file)
     cap.goto(0)
-    yield delay(3000)
+    w.dashboard.views.setCurrentIndex(1)
+    yield delay(8500)
+    assert w.dashboard.web.isVisible()
     cap.shot("v2-dashboard.png")
     ids = [row["id"] for row in db.list_analyses()]
     assert len(ids) >= 1
