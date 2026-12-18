@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://github.com/dogenc/SENTINEL-F/releases/tag/v3.0.2"><img src="docs/brand/version-badge.svg" alt="Version 3.0.2"></a>
   <a href="https://github.com/dogenc/SENTINEL-F/actions/workflows/windows-release.yml"><img src="docs/brand/build-badge.svg" alt="Windows build · GitHub Actions"></a><br>
+  <a href="#download"><img src="docs/readme/language.svg" alt="Python 3.12"></a>
   <a href="#download"><img src="docs/brand/windows-badge.svg" alt="Windows 10 / 11 x64"></a>
   <a href="NOTICE"><img src="docs/brand/license-badge.svg" alt="GPL-3.0+ · Attribution"></a>
 </p>
